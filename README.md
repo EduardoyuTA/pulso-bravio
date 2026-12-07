@@ -1,0 +1,89 @@
+# PULSO BRAVIO
+
+Jogo de luta 2D no estilo fliperama dos anos 90, com pixel art própria e ambientado no **Porto de Manaus ao pôr do sol**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
+
+**Jogar online:** https://claude.ai/artifact/SdnkLtebzzVbpubuidMAgL
+
+![Tela de luta](telas/03-luta.png)
+
+## Como jogar
+
+- **Online:** abra o link acima.
+- **No computador:** o jogo carrega as imagens com `fetch`, então precisa de um servidor local (abrir o `index.html` com dois cliques não funciona em todos os navegadores):
+
+```bash
+cd jogo
+python -m http.server 8000
+# abra http://localhost:8000
+```
+
+### Modos
+
+- **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
+- **2 jogadores:** dois jogadores no mesmo teclado.
+- **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta).
+
+Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música e locutor.
+
+### Controles (1 jogador)
+
+| Ação | Tecla |
+|---|---|
+| Andar / pular / agachar | `←` `→` `↑` `↓` |
+| Soco / soco forte | `Z` / `A` |
+| Chute / chute forte | `X` / `S` |
+| Especial | `C` ou `↓ ↘ →` + soco |
+| Supergolpe (barra SUPER cheia) | `D` |
+| Defender | segurar para trás |
+| Confirmar / pausar | `Enter` |
+
+### Controles (2 jogadores)
+
+| | Movimento | Golpes |
+|---|---|---|
+| Jogador 1 | `W` `A` `S` `D` | `F` `R` `G` `T` `H` `Y` |
+| Jogador 2 | setas | `J` `U` `K` `I` `L` `O` |
+
+No celular aparecem botões na tela.
+
+## Lutadores
+
+| Lutador | Estilo | Especial | Supergolpe |
+|---|---|---|---|
+| **Íris** | Boxe ágil | Maré de Punhos | Tempestade de Punhos |
+| **Breu** | Força com manoplas de latão | Estouro de Latão | Martelo do Porto |
+| **Dália** | Capoeira | Giro Violeta | Ciranda Violeta |
+| **Faísca** | Kickboxing de longo alcance | Curto-Circuito | Descarga Total |
+
+## Estrutura
+
+```
+jogo/            O jogo em si (index.html + assets/)
+  assets/        Cenário, telas de título/seleção, sprites (.webp), efeitos e sprites.json
+codigo/          Scripts Python (Pillow) de importação de artes e geração de telas
+telas/           Capturas das telas de início, seleção e luta
+artes/           Artes originais
+  Pulso-Bravio-Artes/<Lutador>/
+    animacoes.json   Lista de animações (célula 384x320, origem nos pés em 192,290)
+    folhas/          Uma folha PNG por animação
+    quadros/         Os mesmos quadros recortados, um PNG por quadro
+    efeitos/         Efeito do especial (4 quadros)
+    Visualizar.html  Visualizador das animações
+  Previa.mp4         Prévia das animações
+  *.png              Cenário do porto, arte de capa e quarteto de lutadores
+```
+
+### Atualizar os sprites do jogo
+
+Depois de mudar as folhas em `artes/Pulso-Bravio-Artes`, gere os assets do jogo de novo:
+
+```bash
+pip install pillow
+python codigo/importar_artes.py artes/Pulso-Bravio-Artes jogo/assets
+```
+
+O script junta as folhas de cada lutador em um `.webp`, escala 1,45x e atualiza `jogo/assets/sprites.json`.
+
+---
+
+Arte e direção: Eduardo.

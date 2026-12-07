@@ -1,0 +1,19 @@
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Saídas temporárias dos scripts
+/out/
+/tmp/
+*.log
+
+# Editores
+.vscode/
+.idea/

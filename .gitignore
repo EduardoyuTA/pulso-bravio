@@ -17,3 +17,6 @@ venv/
 # Editores
 .vscode/
 .idea/
+
+# Node
+node_modules/

@@ -89,6 +89,9 @@ def run(src, assets, SC):
                  'body': t['body'], 'reach': t['reach'], 'front': t['front']} for t in v['frames']]} for n, v in anims.items()}}
         print(cid, j['personagem'], {n: len(v['frames']) for n, v in anims.items()})
     json.dump(meta, open(os.path.join(assets, 'sprites.json'), 'w'), ensure_ascii=False)
+    # caixas de vulnerabilidade por quadro (ver caixas_combate.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import caixas_combate; caixas_combate.run(assets)
 
 if __name__ == '__main__':
     run(sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 1.45)

@@ -1,0 +1,11 @@
+{
+  "name": "pulso-bravio",
+  "private": true,
+  "description": "Jogo de luta 2D em HTML5 Canvas",
+  "scripts": {
+    "test": "node testes/combate.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

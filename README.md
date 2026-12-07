@@ -21,7 +21,7 @@ python -m http.server 8000
 
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
-- **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta).
+- **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
 
 Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música e locutor.
 
@@ -32,7 +32,7 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música e
 | Andar / pular / agachar | `←` `→` `↑` `↓` |
 | Soco / soco forte | `Z` / `A` |
 | Chute / chute forte | `X` / `S` |
-| Especial | `C` ou `↓ ↘ →` + soco |
+| Especial | `C` ou `↓ ↘ →` + soco (a meia-lua precisa ser rápida e o soco logo em seguida) |
 | Supergolpe (barra SUPER cheia) | `D` |
 | Defender | segurar para trás |
 | Confirmar / pausar | `Enter` |
@@ -60,7 +60,8 @@ No celular aparecem botões na tela.
 ```
 jogo/            O jogo em si (index.html + assets/)
   assets/        Cenário, telas de título/seleção, sprites (.webp), efeitos e sprites.json
-codigo/          Scripts Python (Pillow) de importação de artes e geração de telas
+codigo/          Scripts Python (Pillow) de importação de artes, caixas de combate e geração de telas
+testes/          Testes automáticos de combate (Node + Playwright)
 telas/           Capturas das telas de início, seleção e luta
 artes/           Artes originais
   Pulso-Bravio-Artes/<Lutador>/
@@ -73,6 +74,25 @@ artes/           Artes originais
   *.png              Cenário do porto, arte de capa e quarteto de lutadores
 ```
 
+## Regras de combate
+
+- Todo golpe tem três fases contadas no mesmo relógio da animação (60 atualizações por segundo): **preparação** (sem dano), **impacto** (o único intervalo em que o golpe acerta) e **recuperação** (sem dano). Os tempos ficam em `CH.<lutador>.moves` no `index.html` (`s`, `a`, `r`, em quadros).
+- O quadro de impacto é o de maior alcance do membro. Quando a escolha automática erra, o golpe indica o quadro com `imp` e a área com `box` (`[x0, x1, y0, y1]` para a frente e para cima a partir dos pés).
+- Golpe aéreo: depois da recuperação o lutador volta à pose de salto; tocar o chão encerra o ataque. Um ataque por salto, e cada execução acerta no máximo uma vez.
+- A área atingível de cada quadro vem do próprio desenho (`hurt` no `sprites.json`, gerado por `codigo/caixas_combate.py`): pontas de cabelo, fitas e roupa solta não contam, e a mão ou o pé que está golpeando não pode ser atingido durante o impacto.
+- Contatos são resolvidos em duas etapas: primeiro o jogo lista todos os contatos válidos dos dois lutadores naquele quadro, depois aplica todos. Dois golpes no mesmo quadro se trocam; duplo nocaute é empate de round.
+- Meia-lua: `↓` ainda pressionado até 18 quadros antes do `→`, e o soco até 6 quadros depois do `→` (ajustável em `CMD`). A frente é para onde o lutador está virado, e o histórico é apagado ao virar de lado, ao soltar o especial e a cada round.
+
+## Testes
+
+```bash
+npm install          # instala o Playwright
+npx playwright install chromium
+npm test
+```
+
+`testes/combate.test.mjs` abre o jogo num navegador sem janela, avança a simulação quadro a quadro e confere os golpes aéreos, a troca simultânea, a defesa, o comando de especial, projéteis, supergolpe, queda e partidas inteiras CPU contra CPU.
+
 ### Atualizar os sprites do jogo
 
 Depois de mudar as folhas em `artes/Pulso-Bravio-Artes`, gere os assets do jogo de novo:
@@ -82,7 +102,7 @@ pip install pillow
 python codigo/importar_artes.py artes/Pulso-Bravio-Artes jogo/assets
 ```
 
-O script junta as folhas de cada lutador em um `.webp`, escala 1,45x e atualiza `jogo/assets/sprites.json`.
+O script junta as folhas de cada lutador em um `.webp`, escala 1,45x, atualiza `jogo/assets/sprites.json` e recalcula as áreas atingíveis de cada quadro (`codigo/caixas_combate.py`).
 
 ---
 

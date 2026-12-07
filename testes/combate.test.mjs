@@ -1,0 +1,184 @@
+// Testes de combate do Pulso Bravio.
+// Uso (na raiz do repositório):  node testes/combate.test.mjs
+// Precisa do Playwright com Chromium (npm i -D playwright && npx playwright install chromium).
+// Abre jogo/index.html?teste num navegador sem janela, servindo a pasta jogo/ como o servidor do README,
+// e avança a simulação quadro a quadro (60 atualizações por segundo) pelo gancho window.PB.
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../jogo');
+const TYPES={'.html':'text/html','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'};
+const browser=await chromium.launch();
+const page=await browser.newPage({viewport:{width:1152,height:648}});
+await page.route('http://pulso.teste/**',r=>{const f=path.join(ROOT,decodeURIComponent(new URL(r.request().url()).pathname));
+  if(!fs.existsSync(f))return r.fulfill({status:404,body:''});
+  r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
+await page.goto('http://pulso.teste/index.html?teste');
+await page.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+
+// helpers that run inside the page
+await page.evaluate(()=>{PB.manual(true);
+  const H=window.H={};
+  H.fight=(a,b,mode='2p')=>{PB.match(a,b,mode);PB.phase='fight';PB.hitstop=0;for(const k in PB.held)PB.held[k]=false;return [PB.P1,PB.P2]};
+  H.step=(n=1)=>{for(let i=0;i<n;i++)PB.update()};
+  H.tap=k=>{PB.down(k);PB.up(k)};
+  H.place=(x1,x2)=>{PB.P1.x=x1;PB.P2.x=x2;PB.P1.face=x2>x1?1:-1;PB.P2.face=-PB.P1.face};
+  // runs until the hitstop is over so the clock of the fighters moves again
+  H.settle=()=>{let g=0;while(PB.hitstop>0&&g++<60)PB.update()};
+  // ↓ ↘ → : 'gap' frames between steps, then 'wait' frames before the caller presses the punch
+  H.motion=(pre,fwd,wait=0,gap=2)=>{PB.down(pre+'down');H.step(gap);PB.down(pre+fwd);H.step(gap);PB.up(pre+'down');H.step(1+wait)};
+  H.release=pre=>{for(const k of ['left','right','down','up'])PB.up(pre+k)};
+});
+
+let pass=0,fail=0;const out=[];
+async function test(name,fn){try{const r=await page.evaluate(fn);if(r===true){pass++;out.push('  ok   '+name)}else{fail++;out.push('  FALHA '+name+'  → '+JSON.stringify(r))}}
+  catch(e){fail++;out.push('  ERRO '+name+'  → '+e.message.split('\n')[0])}}
+
+/* ---------- 1. golpes aéreos ---------- */
+await test('8 golpes aéreos: preparação sem caixa, impacto com caixa, recuperação sem caixa, quadro e colisão no mesmo relógio',()=>{
+  const bad=[];
+  for(const id of ['iris','breu','dalia','faisca'])for(const mv of ['jp','jk']){
+    H.fight(id,id==='breu'?'iris':'breu','treino');const A=PB.P1,m=PB.CH[id].moves[mv];
+    A.st='jump';A.y=200;A.vy=0;PB.startMove(A,mv);
+    for(let t=0;t<m.len;t++){A.t=t;const fr=PB.curFrame(A),hb=PB.hitbox(A),inImpact=t>=m.act[0]&&t<m.act[1];
+      if(!!hb!==inImpact)bad.push(id+'.'+mv+' t='+t+' caixa='+!!hb);
+      if(inImpact&&fr!==m.frames[m.k])bad.push(id+'.'+mv+' t='+t+' quadro errado no impacto');
+      if(!inImpact&&fr===m.frames[m.k]&&m.frames.length>1)bad.push(id+'.'+mv+' t='+t+' pose de impacto fora da janela')}
+    if(!(m.act[0]>0&&m.act[1]<m.len))bad.push(id+'.'+mv+' sem preparação ou recuperação')}
+  return bad.length?bad.slice(0,6):true});
+
+await test('Íris salta e chuta Breu: joelho não acerta, perna estendida acerta uma vez',()=>{
+  const [I,B]=H.fight('iris','breu','treino');H.place(500,640);
+  I.st='jump';I.y=120;I.vy=2;I.vx=0;I.airUsed=true;PB.startMove(I,'jk');const m=I.mv;
+  const hp0=B.hp,log=[];
+  for(let i=0;i<m.len+2&&I.st!=='idle';i++){I.vy=Math.min(I.vy,1);I.y=Math.max(I.y,100);B.x=640;H.step();H.settle();log.push([I.t,B.hp])}
+  const firstHit=log.findIndex(([t,hp])=>hp<hp0);const hitT=firstHit<0?-1:log[firstHit][0];
+  const hits=new Set(log.map(l=>l[1])).size-1;
+  return hitT>=m.act[0]&&hitT<m.act[1]&&hits===1||{hitT,act:m.act,hits,log:log.slice(0,14)}});
+
+await test('Entrar no alcance durante a recuperação do chute aéreo não causa dano',()=>{
+  const [I,B]=H.fight('iris','breu','treino');H.place(400,900);
+  I.st='jump';I.y=150;I.vy=0;I.airUsed=true;PB.startMove(I,'jk');const m=I.mv,hp0=B.hp;
+  for(let i=0;i<m.len;i++){I.y=150;I.vy=0;if(I.t>=m.act[1])B.x=I.x+150;H.step()}
+  return B.hp===hp0||{hp:B.hp}});
+
+await test('Chute aéreo que erra: sem dano e volta à pose de salto até aterrissar',()=>{
+  const [I,B]=H.fight('iris','breu','treino');H.place(300,900);
+  PB.down('up');H.step();PB.up('up');H.step(6);H.tap('k');H.step();const hp0=B.hp,st=[];
+  for(let i=0;i<60&&I.st!=='idle';i++){H.step();st.push(I.st)}
+  const backToJump=st.indexOf('jump')>0&&st.indexOf('airatk')<st.indexOf('jump');
+  return B.hp===hp0&&backToJump&&I.st==='idle'&&I.mv===null||{hp:B.hp,st:st.join(',')}});
+
+await test('Aterrissar antes do fim encerra o ataque aéreo e só um golpe por salto',()=>{
+  const [I]=H.fight('iris','breu','treino');H.place(300,900);
+  PB.down('up');H.step();PB.up('up');H.step(30);H.tap('k');H.step();const a=I.st;
+  for(let i=0;i<20&&I.st!=='idle';i++)H.step();
+  const landed=I.st==='idle'&&I.mv===null&&I.y===0;
+  PB.down('up');H.step();PB.up('up');H.step(4);H.tap('p');H.step(2);const first=I.st;H.step(I.mv?I.mv.len+1:1);H.tap('k');H.step(2);
+  return a==='airatk'&&landed&&first==='airatk'&&I.st==='jump'||{a,landed,first,now:I.st}});
+
+/* ---------- 2. golpes simultâneos ---------- */
+// both moves are started so that their impact windows begin on the same simulation step
+const trade=(a,b,mv,dist,flip)=>page.evaluate(([a,b,mv,dist,flip])=>{const [P1,P2]=H.fight(a,b);if(flip)H.place(600+dist,600);else H.place(600,600+dist);
+  const s1=PB.CH[a].moves[mv].s,s2=PB.CH[b].moves[mv].s,h1=P1.hp,h2=P2.hp;
+  if(s1>=s2){PB.startMove(P1,mv);H.step(s1-s2);PB.startMove(P2,mv)}else{PB.startMove(P2,mv);H.step(s2-s1);PB.startMove(P1,mv)}
+  H.step(Math.min(s1,s2)+1);H.settle();return {p1:h1-P1.hp,p2:h2-P2.hp}},[a,b,mv,dist,flip]);
+async function testN(name,fn){try{const r=await fn();if(r===true){pass++;out.push('  ok   '+name)}else{fail++;out.push('  FALHA '+name+'  → '+JSON.stringify(r))}}
+  catch(e){fail++;out.push('  ERRO '+name+'  → '+e.message.split('\n')[0])}}
+await testN('Dois golpes válidos no mesmo quadro: os dois acertam, dos dois lados',async()=>{
+  const r=[];for(const [a,b] of [['iris','iris'],['breu','breu'],['iris','breu'],['dalia','faisca']])for(const flip of [0,1]){
+    const x=await trade(a,b,'jab',150,flip);r.push(a+'/'+b+(flip?' inv':'')+': '+x.p1+'/'+x.p2);if(!(x.p1>0&&x.p2>0))return r}
+  return true});
+await testN('Troca simétrica: mesmo resultado com lados e controles invertidos',async()=>{
+  const r=[];for(const [a,b] of [['iris','breu'],['dalia','faisca'],['breu','faisca']])for(const mv of ['jab','kick','strong','hkick'])for(const d of [150,200,250]){
+    const x=await trade(a,b,mv,d,0),y=await trade(b,a,mv,d,1);if(x.p1!==y.p2||x.p2!==y.p1)r.push(a+'/'+b+' '+mv+' '+d+' '+JSON.stringify([x,y]))}
+  return r.length?r:true});
+await test('Só o golpe com alcance acerta (chute lateral do Faísca contra chute da Íris, de longe)',()=>{
+  const r=[];for(const flip of [0,1]){const [P1,P2]=H.fight('faisca','iris');flip?H.place(690,400):H.place(400,690);PB.startMove(P1,'kick');PB.startMove(P2,'kick');
+    const h1=P1.hp,h2=P2.hp;for(let i=0;i<16;i++){H.step();H.settle()}r.push([h1-P1.hp,h2-P2.hp])}
+  return r.every(([a,b])=>a===0&&b>0)||r});
+await test('Golpe que entra antes ainda interrompe o outro',()=>{
+  const [P1,P2]=H.fight('iris','breu');H.place(600,750);PB.startMove(P1,'jab');H.step(1);PB.startMove(P2,'strong');
+  const h1=P1.hp;for(let i=0;i<30;i++){H.step();H.settle()}
+  return P1.hp===h1&&P2.hp<100||{p1:P1.hp,p2:P2.hp,st:P2.st}});
+await test('Defesa alta e baixa, empurrão e dano de defesa',()=>{
+  const r={};
+  let [A,D]=H.fight('iris','breu');H.place(600,750);PB.down('2right');H.step();PB.startMove(A,'jab');H.step(A.mv.act[0]);H.settle();
+  r.alta=[D.st,100-D.hp];PB.up('2right');
+  [A,D]=H.fight('iris','breu');H.place(600,750);PB.down('2right');H.step();PB.startMove(A,'ckick');H.step(A.mv.act[0]);H.settle();
+  r.baixaEmPe=[D.st];PB.up('2right');
+  [A,D]=H.fight('iris','breu');H.place(600,750);PB.down('2right');PB.down('2down');H.step();PB.startMove(A,'ckick');const x0=D.x;H.step(A.mv.act[0]);H.settle();H.step(3);
+  r.baixaAgachado=[D.st,100-D.hp,Math.round(D.x-x0)];PB.up('2right');PB.up('2down');
+  return r.alta[0]==='bstun'&&r.alta[1]===0&&r.baixaEmPe[0]!=='bstun'&&r.baixaAgachado[0]==='bstun'&&r.baixaAgachado[2]>0||r});
+await test('Duplo nocaute vira empate de round sem ponto para ninguém',()=>{
+  const [P1,P2]=H.fight('iris','iris','2p');H.place(600,750);P1.hp=P2.hp=3;PB.startMove(P1,'strong');PB.startMove(P2,'strong');
+  for(let i=0;i<20;i++)H.step();const msg=PB.msg;for(let i=0;i<400&&PB.phase!=='end';i++)H.step();
+  return msg==='DUPLO K.O.!'&&PB.winner===null&&PB.msg==='EMPATE'&&P1.wins===0&&P2.wins===0||{msg,end:PB.msg,w:[P1.wins,P2.wins]}});
+await test('Troca de golpes conta um dano, uma faísca e um combo por contato',()=>{
+  const [P1,P2]=H.fight('iris','iris');H.place(600,750);PB.startMove(P1,'jab');PB.startMove(P2,'jab');H.step(4);const c=PB.lastHits;H.settle();H.step(5);
+  return c.length===2&&P1.combo===1&&P2.combo===1&&100-P1.hp===4&&100-P2.hp===4||{n:c.length,combo:[P1.combo,P2.combo],hp:[P1.hp,P2.hp]}});
+
+/* ---------- 3. comando de especial ---------- */
+await test('Meia-lua rápida + soco sai o especial, dos dois lados',()=>{
+  const r=[];for(const flip of [0,1]){const [P1]=H.fight('iris','breu','treino');flip?H.place(800,500):H.place(400,700);H.step(2);
+    H.motion('',flip?'left':'right');PB.down('p');H.step(2);r.push(P1.mvn);PB.up('p');H.release('')}
+  return r.join()==='spec,spec'||r});
+await test('Meia-lua, espera longa e soco sai soco normal',()=>{
+  const [P1]=H.fight('iris','breu','treino');H.place(400,700);H.step(2);H.motion('','right',20);H.release('');H.step(1);PB.down('p');H.step(2);PB.up('p');
+  return P1.mvn==='jab'||P1.mvn});
+await test('Segurar para a frente depois da meia-lua não deixa o especial armado',()=>{
+  const [P1]=H.fight('iris','breu','treino');H.place(400,700);H.step(2);H.motion('','right',10);PB.down('p');H.step(2);PB.up('p');H.release('');
+  return P1.mvn==='jab'||P1.mvn});
+await test('Meia-lua lenta demais (↘ a → em mais de 18 quadros) não conta',()=>{
+  const [P1]=H.fight('iris','breu','treino');H.place(400,700);H.step(2);H.motion('','right',0,20);PB.down('p');H.step(2);PB.up('p');H.release('');
+  return P1.mvn==='jab'||P1.mvn});
+await test('Metade do comando de um lado e metade depois de cruzar não vale',()=>{
+  const [P1,P2]=H.fight('iris','breu','treino');H.place(400,700);H.step(2);
+  PB.down('down');H.step(2);PB.down('right');H.step(2);PB.up('down');PB.up('right');
+  H.place(700,400);H.step(1);PB.down('left');H.step(1);PB.down('p');H.step(2);PB.up('p');H.release('');
+  return P1.mvn==='jab'||P1.mvn});
+await test('Histórico de um jogador não interfere no outro (versus local)',()=>{
+  const [P1,P2]=H.fight('iris','faisca','2p');H.place(400,700);H.step(2);H.motion('','right');PB.down('2p');H.step(2);PB.up('2p');H.release('');
+  const a=P2.mvn;H.step(40);H.motion('2','left');PB.down('2p');H.step(2);PB.up('2p');H.release('2');
+  return a==='jab'&&P2.mvn==='spec'&&P1.mvn!=='spec'||{a,b:P2.mvn,p1:P1.mvn}});
+await test('Atalho de especial continua funcionando e entradas são limpas no novo round',()=>{
+  const [P1]=H.fight('breu','iris','treino');H.place(400,700);H.step(2);H.tap('s');H.step(2);const a=P1.mvn;
+  H.step(40);H.motion('','right');const had=P1.dirs.length>0;PB.startRound();const cleared=PB.P1.dirs.length===0&&had;
+  return a==='spec'&&cleared||{a,cleared}});
+
+/* ---------- 4. alcance ---------- */
+await test('Alcance: rasteira da Dália é baixa e o chute do Faísca tem vantagem de distância',()=>{
+  const reach=(a,mv,d)=>{let best=0;for(let dist=80;dist<420;dist+=2){const [A,D]=H.fight(a,d,'treino');H.place(400,400+dist);PB.startMove(A,mv);A.t=A.mv.act[0];
+    const hb=PB.hitbox(A),hs=PB.hurt(D);if(hb&&hs.some(h=>hb.x0<h.x1&&hb.x1>h.x0&&hb.y0<h.y1&&hb.y1>h.y0))best=dist}return best};
+  const sweep=(()=>{const [A]=H.fight('dalia','iris','treino');PB.startMove(A,'ckick');A.t=A.mv.act[0];const hb=PB.hitbox(A);return 592-hb.y0})();
+  const fk=reach('faisca','kick','iris'),others=['iris','breu','dalia'].map(a=>reach(a,'kick','iris'));
+  return sweep<80&&fk>=Math.max(...others)+30||{sweepTop:sweep,fk,others}});
+
+/* ---------- especiais, projéteis, supergolpes, queda ---------- */
+await test('Projétil do especial acerta de longe e pode ser defendido',()=>{
+  let [A,D]=H.fight('iris','breu');H.place(300,800);PB.startMove(A,'spec');let g=0;while(D.hp===100&&g++<200){H.step()}const hit=100-D.hp;
+  [A,D]=H.fight('iris','breu');H.place(300,800);PB.down('2right');H.step();PB.startMove(A,'spec');g=0;let blk=false;while(g++<200){H.step();if(D.st==='bstun')blk=true}PB.up('2right');
+  return hit>0&&blk&&D.hp>=97||{hit,blk,hp:D.hp}});
+await test('Supergolpe da Dália encaixa os 5 golpes (36 de dano)',()=>{
+  const [A,D]=H.fight('dalia','faisca');H.place(400,560);A.meter=100;H.tap('x');let g=0,drops=0,hp=D.hp;
+  while(g++<600&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
+  return drops===5&&100-D.hp===36||{drops,hp:D.hp}});
+await test('Rasteira derruba, lutador levanta e volta a agir',()=>{
+  const [A,D]=H.fight('dalia','iris');H.place(400,640);PB.startMove(A,'ckick');const seen=new Set();let g=0;
+  while(g++<200){H.step();seen.add(D.st);if(seen.has('rise')&&D.st==='idle')break}
+  return ['fall','down','rise'].every(s=>seen.has(s))&&D.st==='idle'||[...seen]});
+
+/* ---------- 5. partida inteira ---------- */
+await test('CPU contra CPU até o fim: rounds, vitória e tela de resultado',()=>{
+  PB.match('iris','breu','1p');PB.P1.cpu=true;let g=0;while(PB.scene!=='result'&&g++<60*60*8)PB.update();
+  return PB.scene==='result'&&(PB.P1.wins===2||PB.P2.wins===2)||{scene:PB.scene,w:[PB.P1.wins,PB.P2.wins],round:PB.round}});
+await test('Dália contra Faísca (CPU) termina e a revanche começa do zero',()=>{
+  PB.match('dalia','faisca','1p');PB.P1.cpu=true;let g=0;while(PB.scene!=='result'&&g++<60*60*8)PB.update();
+  const ended=PB.scene==='result';for(let i=0;i<50;i++)PB.update();PB.down('start');PB.update();PB.up('start');
+  return ended&&PB.scene==='fight'&&PB.P1.wins===0&&PB.P2.wins===0&&PB.round===1||{ended,scene:PB.scene,w:[PB.P1.wins,PB.P2.wins]}});
+
+console.log(out.join('\n'));
+console.log(`\n${pass} passaram, ${fail} falharam`+(pageErrors.length?`\nerros na página: ${pageErrors.join(' | ')}`:''));
+await browser.close();process.exit(fail||pageErrors.length?1:0);

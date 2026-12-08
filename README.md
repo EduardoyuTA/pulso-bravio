@@ -81,6 +81,8 @@ artes/           Artes originais
 - Golpe aéreo: depois da recuperação o lutador volta à pose de salto; tocar o chão encerra o ataque. Um ataque por salto, e cada execução acerta no máximo uma vez.
 - A área atingível de cada quadro vem do próprio desenho (`hurt` no `sprites.json`, gerado por `codigo/caixas_combate.py`): pontas de cabelo, fitas e roupa solta não contam, e a mão ou o pé que está golpeando não pode ser atingido durante o impacto.
 - Contatos são resolvidos em duas etapas: primeiro o jogo lista todos os contatos válidos dos dois lutadores naquele quadro, depois aplica todos. Dois golpes no mesmo quadro se trocam; duplo nocaute é empate de round.
+- Canto: quando o adversário está encostado na borda e não pode recuar, o empurrão do golpe (acertado ou defendido) afasta quem bateu. Sem isso, golpes rápidos viravam sequência infinita.
+- Supergolpe: invulnerável até o impacto do último golpe. A recuperação desse último golpe fica aberta, e quem defende sai do atordoamento logo (`SUPER_BLK`), então um supergolpe defendido pode ser punido.
 - Meia-lua: `↓` ainda pressionado até 18 quadros antes do `→`, e o soco até 6 quadros depois do `→` (ajustável em `CMD`). A frente é para onde o lutador está virado, e o histórico é apagado ao virar de lado, ao soltar o especial e a cada round.
 
 ## Testes
@@ -91,7 +93,15 @@ npx playwright install chromium
 npm test
 ```
 
-`testes/combate.test.mjs` abre o jogo num navegador sem janela, avança a simulação quadro a quadro e confere os golpes aéreos, a troca simultânea, a defesa, o comando de especial, projéteis, supergolpe, queda e partidas inteiras CPU contra CPU.
+`testes/combate.test.mjs` abre o jogo num navegador sem janela, avança a simulação quadro a quadro e confere os golpes aéreos, a troca simultânea, a defesa, o comando de especial, projéteis, supergolpe (inclusive a punição quando defendido), canto sem sequência infinita, queda e partidas inteiras CPU contra CPU.
+
+### Equilíbrio
+
+```bash
+npm run equilibrio        # ou: node testes/equilibrio.mjs 200
+```
+
+Põe a CPU contra a CPU em todos os pares de lutadores, dos dois lados, e mostra a porcentagem de vitórias. Mede o lutador junto com o estilo da CPU, então vale como termômetro e não substitui jogar.
 
 ### Atualizar os sprites do jogo
 

@@ -162,13 +162,32 @@ await test('Projétil do especial acerta de longe e pode ser defendido',()=>{
   [A,D]=H.fight('iris','breu');H.place(300,800);PB.down('2right');H.step();PB.startMove(A,'spec');g=0;let blk=false;while(g++<200){H.step();if(D.st==='bstun')blk=true}PB.up('2right');
   return hit>0&&blk&&D.hp>=97||{hit,blk,hp:D.hp}});
 await test('Supergolpe da Dália encaixa os 5 golpes (36 de dano)',()=>{
-  const [A,D]=H.fight('dalia','faisca');H.place(400,560);A.meter=100;H.tap('x');let g=0,drops=0,hp=D.hp;
+  const [A,D]=H.fight('dalia','iris');H.place(400,560);A.meter=100;H.tap('x');let g=0,drops=0,hp=D.hp;
   while(g++<600&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
   return drops===5&&100-D.hp===36||{drops,hp:D.hp}});
 await test('Rasteira derruba, lutador levanta e volta a agir',()=>{
   const [A,D]=H.fight('dalia','iris');H.place(400,640);PB.startMove(A,'ckick');const seen=new Set();let g=0;
   while(g++<200){H.step();seen.add(D.st);if(seen.has('rise')&&D.st==='idle')break}
   return ['fall','down','rise'].every(s=>seen.has(s))&&D.st==='idle'||[...seen]});
+
+await test('Supergolpe defendido pode ser punido na recuperação do último golpe',()=>{
+  const r={};
+  for(const id of ['iris','breu','faisca']){ // a Dália começa com rasteira, que pega quem defende em pé
+    const [A,D]=H.fight(id,'iris');H.place(400,560);A.meter=100;PB.down('2right');H.tap('x');
+    let g=0,open=0,hit=false;const hp0=A.hp;
+    while(g++<600){const last=!(A.supQ&&A.supQ.length)&&A.mv&&A.mv.sup&&A.mv.kd;
+      if(last&&A.st==='atk'&&A.inv===0&&!['bstun','hit'].includes(D.st)){open++;
+        if(!hit){PB.up('2right');D.x=A.x+150; // chega perto e bate
+          PB.down('2p');H.step();PB.up('2p');hit=true;continue}}
+      H.step();if(hit&&PB.hitstop===0&&A.st!=='atk'&&g>60)break}
+    PB.up('2right');r[id]={open,dano:hp0-A.hp};}
+  return Object.values(r).every(x=>x.open>0&&x.dano>0)||r});
+await test('Encostado no canto, soco fraco repetido não vira sequência infinita',()=>{
+  const r={};
+  for(const corner of [0,1]){const [A,D]=H.fight('iris','breu','2p');corner?H.place(1082-150,1082):H.place(400,550);
+    let g=0,max=0;while(g++<900&&D.hp>0){if(['idle','walk'].includes(A.st)&&PB.hitstop===0)H.tap('p');H.step();max=Math.max(max,A.combo||0)}
+    r[corner?'canto':'meio']={max,hp:D.hp}}
+  return r.canto.max<=r.meio.max&&r.canto.max<=8&&r.canto.hp>50||r});
 
 /* ---------- 5. partida inteira ---------- */
 await test('CPU contra CPU até o fim: rounds, vitória e tela de resultado',()=>{

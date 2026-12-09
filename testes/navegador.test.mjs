@@ -104,6 +104,26 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   check('Íris → ↓ mostra Brasa antes de confirmar; Enter leva à luta com Brasa',pre===true&&fight.scene==='fight'&&fight.p1==='brasa'&&fight.id==='brasa'||{pre,fight});
   check('Seleção sem erros no console',errs.length===0||errs);
   await pg.close()}
+
+/* ---------- VS, resultado e final do arcade: retratos grandes no visual da seleção ---------- */
+{const pg=await browser.newPage({viewport:{width:1152,height:648}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.route('http://pulso.teste/**',r=>{const u=new URL(r.request().url()),f=path.join(ROOT,decodeURIComponent(u.pathname));
+    if(!fs.existsSync(f))return r.fulfill({status:404,body:''});
+    r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+  await pg.goto('http://pulso.teste/index.html?teste=carga');
+  await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+  await pg.waitForFunction(()=>['faisca','lastro'].every(i=>PB.loaded.includes(i+'_grande')),null,{timeout:10000}).catch(()=>{});
+  const at=(sc,fn,arg)=>pg.evaluate(([sc,fn,arg])=>{PB.manual(true);new Function('arg',fn)(arg);PB.scene=sc;for(let i=0;i<5;i++)PB.update();
+    return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r({...PB.SCVIEW,scene:PB.scene}))))},[sc,fn,arg]);
+  const vs=await at('vs',"PB.match('faisca','lastro','1p')");
+  check('VS mostra os retratos grandes: Faísca à esquerda, Lastro à direita',vs.scene==='vs'&&vs.left==='faisca'&&vs.right==='lastro'&&vs.arts.join()==='faisca,lastro'||vs);
+  const won=await pg.evaluate(()=>{PB.match('faisca','lastro','1p');let g=0;while(PB.scene!=='result'&&g++<4000){PB.P2.hp=0;PB.update()}for(let i=0;i<60;i++)PB.update();
+    return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r({...PB.SCVIEW,scene:PB.scene}))))});
+  check('Resultado mostra o retrato grande de quem venceu',won.scene==='result'&&won.winner==='faisca'&&won.arts[0]==='faisca'&&won.title==='VOCÊ VENCEU!'||won);
+  const end=await at('ending',"PB.match('faisca','lastro','arcade');PB.startArcade('faisca')");
+  check('Final do arcade mostra o retrato grande do campeão',end.scene==='ending'&&end.winner==='faisca'&&end.arts[0]==='faisca'&&end.title==='CAMPEÃO'||end);
+  check('Telas de VS, resultado e final sem erros no console',errs.length===0||errs);
+  await pg.close()}
 await browser.close();
 console.log(out.join('\n')+`\n\n${pass} passaram, ${fail} falharam`);
 process.exit(fail?1:0);

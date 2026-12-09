@@ -208,6 +208,14 @@ await test('Garança e Lastro na seleção: grade 4 + 3 e retratos carregados',(
   const ids=Object.keys(PB.CH);const miss=['garanca','lastro'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
   return miss.length===0&&ids.length===7||{ids,miss}});
 
+/* ---------- arenas ---------- */
+await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fixa vale',()=>{
+  const S=PB.S,old=S.arena,seq=[];
+  S.arena=0;for(let i=0;i<4;i++){PB.pickArena();seq.push(PB.arena)}
+  S.arena=2;PB.pickArena();const fixed=PB.arena;S.arena=1;PB.pickArena();const fixed1=PB.arena;S.arena=old;
+  const alt=seq[0]!==seq[1]&&seq[1]!==seq[2]&&seq[0]===seq[2];
+  return PB.ARENAS.length===2&&alt&&fixed===1&&fixed1===0||{seq,fixed,fixed1}});
+
 /* ---------- 5. partida inteira ---------- */
 await test('CPU contra CPU até o fim: rounds, vitória e tela de resultado',()=>{
   PB.match('iris','breu','1p');PB.P1.cpu=true;let g=0;while(PB.scene!=='result'&&g++<60*60*8)PB.update();

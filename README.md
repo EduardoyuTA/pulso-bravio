@@ -1,6 +1,6 @@
 # PULSO BRAVIO
 
-Jogo de luta 2D no estilo fliperama dos anos 90, com pixel art própria e ambientado no **Porto de Manaus ao pôr do sol**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
+Jogo de luta 2D no estilo fliperama dos anos 90, com pixel art própria com duas arenas: **Porto de Manaus ao pôr do sol** e **Pátio das Oficinas após a chuva**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
 
 **Jogar online:** https://claude.ai/artifact/SdnkLtebzzVbpubuidMAgL
 
@@ -23,7 +23,7 @@ python -m http.server 8000
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
 
-Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música e locutor.
+Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, locutor e arena (alternar a cada luta, ou fixar o Porto de Manaus ou o Pátio das Oficinas).
 
 ### Controles (1 jogador)
 

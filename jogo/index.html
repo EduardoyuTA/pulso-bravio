@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulso Bravio</title>
-<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, jogado no navegador contra o computador. O jogador controla Íris contra Breu num cais ao pôr do sol, com socos, chutes, golpe especial, rounds e cronômetro. Lembra os clássicos jogos de luta de arcade.">
+<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, num cais de Manaus ao pôr do sol. Sete lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou em modo treino, com controles de toque no celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -25,28 +25,50 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 .help{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;font-size:10px;color:#cdb9d8;max-width:1100px;text-align:center}
 .help b{color:var(--org);font-weight:400}
 kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width:3px;border-radius:4px;padding:2px 6px;color:#fff}
-.touch{display:none;position:absolute;inset:auto 0 0 0;height:42%;pointer-events:none}
-.touch button{pointer-events:auto;position:absolute;border:2px solid #fff6;background:#0007;color:#fff;font:10px "Press Start 2P",monospace;
-  border-radius:50%;width:15%;aspect-ratio:1;touch-action:none;user-select:none;-webkit-user-select:none}
-@media (pointer:coarse){.touch{display:block}.help .kb{display:none}}
+.touch,.rot{display:none}
+/* celular e tablet: o jogo ocupa a tela toda e os controles ficam por cima, nos cantos */
+@media (pointer:coarse){
+  body{padding:0;gap:0;min-height:100dvh;justify-content:center;background:#000}
+  .help{display:none}
+  .cab{width:100vw;height:100dvh;padding:0;border-radius:0;box-shadow:none;background:#000}
+  .screen{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+  canvas{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,100dvh*16/9);height:auto;aspect-ratio:16/9}
+  .touch{display:block;position:absolute;inset:0;pointer-events:none;--u:min(9vw,16dvh)}
+  .touch button{pointer-events:auto;position:absolute;width:var(--u);height:var(--u);padding:0;border:2px solid #fff5;border-radius:50%;
+    background:#120a1c66;color:#fff;font:calc(var(--u)*.15)/1.25 "Press Start 2P",monospace;text-shadow:0 1px 0 #000;
+    touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .touch button.on{background:#ff9a2e99;border-color:#ffd21f}
+  .touch .sp{border-color:#2fd1bd99}.touch .su{border-color:#ffd21f99}
+  .touch .start{width:calc(var(--u)*1.3);height:calc(var(--u)*.55);border-radius:10px;left:50%;bottom:1.5dvh;transform:translateX(-50%);font-size:calc(var(--u)*.14)}
+  .stick{pointer-events:auto;position:absolute;left:0;bottom:0;width:38vw;height:62dvh;touch-action:none}
+  .stick .base{position:absolute;left:calc(var(--u)*.35);bottom:calc(var(--u)*.3);width:calc(var(--u)*2.3);height:calc(var(--u)*2.3);border-radius:50%;
+    border:2px solid #fff5;background:#120a1c55}
+  .stick .knob{position:absolute;left:50%;top:50%;width:45%;height:45%;margin:-22.5% 0 0 -22.5%;border-radius:50%;background:#fff6;border:2px solid #fff9}
+}
+/* tela mais alta que 16:9 (tablet): o jogo sobe e os controles ganham a faixa de baixo */
+@media (pointer:coarse) and (max-aspect-ratio:16/9){canvas{top:0;transform:translateX(-50%)}}
+@media (pointer:coarse) and (orientation:portrait){
+  canvas{top:6dvh;transform:translateX(-50%)}
+  .rot{display:flex;position:absolute;inset:1.5dvh 0 auto;justify-content:center;font:10px/1.4 "Press Start 2P",monospace;color:#ffd21f;text-align:center;pointer-events:none}
+  .touch{--u:min(16vw,9dvh)}
+  .touch .start{bottom:auto;top:calc(6dvh + 56.25vw + 2dvh)}
+}
 </style>
 </head>
 <body>
 <div class="cab"><div class="screen" id="scr">
   <canvas id="c" width="1152" height="648" tabindex="0" aria-label="Pulso Bravio, jogo de luta"></canvas>
   <div class="touch" id="touch">
-    <button data-k="left"  style="left:2%;bottom:22%;width:11%">◀</button>
-    <button data-k="right" style="left:20%;bottom:22%;width:11%">▶</button>
-    <button data-k="up"    style="left:11%;bottom:48%;width:11%">▲</button>
-    <button data-k="down"  style="left:11%;bottom:2%;width:11%">▼</button>
-    <button data-k="p" style="right:30%;bottom:36%;width:11%">SOCO</button>
-    <button data-k="P" style="right:17%;bottom:50%;width:11%">FORTE</button>
-    <button data-k="k" style="right:30%;bottom:6%;width:11%">CHUTE</button>
-    <button data-k="K" style="right:17%;bottom:20%;width:11%">FORTE</button>
-    <button data-k="s" style="right:4%;bottom:35%;width:11%">ESP.</button>
-    <button data-k="x" style="right:4%;bottom:62%;width:11%">SUPER</button>
-    <button data-k="start" style="right:44%;bottom:4%;width:9%;border-radius:10px;aspect-ratio:2">START</button>
+    <div class="stick" id="stick"><div class="base"><div class="knob" id="knob"></div></div></div>
+    <button data-k="P" style="right:calc(var(--u)*2.5);bottom:calc(var(--u)*1.5)">SOCO<br>FORTE</button>
+    <button data-k="K" style="right:calc(var(--u)*1.35);bottom:calc(var(--u)*1.75)">CHUTE<br>FORTE</button>
+    <button data-k="x" class="su" style="right:calc(var(--u)*.2);bottom:calc(var(--u)*2)">SUPER</button>
+    <button data-k="p" style="right:calc(var(--u)*2.7);bottom:calc(var(--u)*.3)">SOCO</button>
+    <button data-k="k" style="right:calc(var(--u)*1.55);bottom:calc(var(--u)*.45)">CHUTE</button>
+    <button data-k="s" class="sp" style="right:calc(var(--u)*.4);bottom:calc(var(--u)*.75)">ESP.</button>
+    <button data-k="start" class="start">PAUSA</button>
   </div>
+  <div class="rot">↻ Deitado, a tela fica maior</div>
 </div></div>
 <div class="help">
   <span class="kb"><kbd>←</kbd><kbd>→</kbd> andar &nbsp; <kbd>↑</kbd> pular &nbsp; <kbd>↓</kbd> agachar</span>
@@ -201,8 +223,26 @@ addEventListener('keydown',e=>{const k=(use2P()?KEYS2P:KEYS)[e.code];if(!k)retur
 addEventListener('keyup',e=>{const a=KEYS[e.code],b=KEYS2P[e.code];if(a)up(a);if(b)up(b)});
 addEventListener('blur',()=>{for(const k in held)held[k]=false});
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();au();down(k);b.setPointerCapture(e.pointerId)});
-  b.addEventListener('pointerup',()=>up(k));b.addEventListener('pointercancel',()=>up(k))});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();au();goFull();down(k);b.classList.add('on');b.setPointerCapture(e.pointerId)});
+  const off=()=>{up(k);b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
+/* direcional de toque: arrastar a partir do centro da base dá as 8 direções (diagonais incluídas) */
+{const zone=document.getElementById('stick'),knob=document.getElementById('knob'),base=zone.querySelector('.base');let pid=null,cur={};
+  const set=st=>{for(const k of ['left','right','up','down']){if(st[k]&&!cur[k])down(k);if(!st[k]&&cur[k])up(k)}cur=st};
+  const move=e=>{const r=base.getBoundingClientRect(),R=r.width/2;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);const d=Math.hypot(dx,dy);
+    if(d>R){dx*=R/d;dy*=R/d}knob.style.transform=`translate(${dx}px,${dy}px)`;
+    if(d<R*.28){set({});return}const a=Math.atan2(dy,dx),s=Math.round(a/(Math.PI/4)); // 8 setores
+    const dirs={0:['right'],1:['right','down'],2:['down'],3:['left','down'],4:['left'],'-4':['left'],'-3':['left','up'],'-2':['up'],'-1':['right','up']};
+    const st={};for(const k of dirs[s])st[k]=true;set(st)};
+  zone.addEventListener('pointerdown',e=>{e.preventDefault();au();goFull();if(pid!=null)return;pid=e.pointerId;zone.setPointerCapture(pid);move(e)});
+  zone.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e)});
+  const end=e=>{if(e.pointerId!==pid)return;pid=null;knob.style.transform='';set({})};
+  zone.addEventListener('pointerup',end);zone.addEventListener('pointercancel',end)}
+/* no celular, o primeiro toque pede tela cheia deitada (o navegador pode recusar, e tudo segue igual) */
+let fullTried=false;
+function goFull(){if(fullTried||!matchMedia('(pointer:coarse)').matches)return;fullTried=true;
+  try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;const p=rq&&rq.call(el);
+    const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+    if(p&&p.then)p.then(lock).catch(()=>{});else lock()}catch(e){}}
 let padPrev=[{},{}];
 function pollPad(){const ps=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];ps.slice(0,2).forEach((p,idx)=>pad1(p,idx))}
 function pad1(p,idx){const pre=idx===1&&MODE==='2p'?'2':'';
@@ -529,7 +569,7 @@ function inp0(f){const q=MODE==='2p'&&f===P2?'2':'';return f.cpu?f.ai.in:{l:held
 
 function applyHit(a,d,m,cx,cy,isProj,blk){
   const dir=isProj?Math.sign(m.vx||a.face):(d.x>a.x?1:-1);
-  if(blk==null?blocking(d,m):blk){d.hp=Math.max(1,d.hp-(m.chip||0));d.st='bstun';d.t=0;d.pusher=isProj?null:a;d.stun=m.sup&&m.kd?SUPER_BLK:Math.round(m.stun*.6);d.vx=dir*m.push*.9;d.lastLow=!!inp0(d).d;
+  if(blk==null?blocking(d,m):blk){d.hp=Math.max(1,d.hp-(m.chip||0));d.st='bstun';d.t=0;d.pusher=isProj?null:a;d.stun=m.sup&&m.kd?SUPER_BLK:Math.round(m.stun*(isProj&&!m.sup?.4:.6));d.vx=dir*m.push*(isProj&&!m.sup?.4:.9);d.lastLow=!!inp0(d).d;
     addSpark(cx,cy,'b',dir);if(S.snd&&AC)HSFX.block();if(!m.sup)gainMeter(a,2);gainMeter(d,3);hitstop=Math.max(hitstop,4);d.hs=4;if(!isProj&&Math.abs(a.x-d.x)<200&&a.y===0)a.x-=dir*4;return true}
   // combo: a hit that lands while the opponent is still reeling continues the chain
   const chain=d.st==='hit'||(d.st==='fall'&&d.hp>0);a.combo=chain?(a.combo||1)+1:1;
@@ -555,22 +595,23 @@ function stepParts(){for(const p of parts){p.t++;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p
   for(const s of sparks)s.t++;sparks=sparks.filter(s=>s.t<14)}
 
 /* ---------- AI ---------- */
-const DIF=[{re:26,blk:.25,agg:.45,sp:.15},{re:14,blk:.55,agg:.62,sp:.25},{re:7,blk:.82,agg:.78,sp:.35}];
+// pun: chance de punir um golpe errado na recuperação; read: quanto cada repetição do mesmo golpe do adversário aumenta a defesa
+const DIF=[{re:26,blk:.25,agg:.45,sp:.15,pun:.12,read:.03},{re:14,blk:.55,agg:.62,sp:.25,pun:.5,read:.08},{re:7,blk:.82,agg:.78,sp:.35,pun:.85,read:.12}];
 const STYLE={
   // Íris: pressão de boxeadora, cola no adversário e encaixa sequências rápidas
-  iris:{ideal:135,adv:.9,retreat:.08,chain:['jab','jab','strong'],aa:'strong',aaP:1,blkMul:1.12,jumpMul:.6,ginga:0,wait:.1,spMode:'mid'},
+  iris:{ideal:135,adv:.9,retreat:.08,chain:['jab','jab','strong'],aa:'strong',aaP:1,blkMul:1.1,jumpMul:.6,ginga:0,wait:.1,spMode:'mid'},
   // Breu: tanque paciente, espera o adversário chegar e pune com golpes pesados
   breu:{ideal:170,adv:.5,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:.7,jumpMul:.6,ginga:0,wait:.5,spMode:'close'},
   // Dália: ginga de capoeira, vai e volta, rasteira e pulo com chute
-  dalia:{ideal:195,adv:.65,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:.8,jumpMul:1.7,ginga:1,wait:.15,spMode:'rush'},
+  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:1,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
   // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
-  brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.2,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
+  brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.15,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
-  faisca:{ideal:245,adv:.55,retreat:.85,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1,jumpMul:.8,ginga:0,wait:.15,spMode:'far'},
+  faisca:{ideal:245,adv:.55,retreat:.45,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:.9,jumpMul:.8,ginga:0,wait:.15,spMode:'far'},
   // Garança: esquiva, entra e sai da distância e derruba com varreduras baixas e a Vazante
-  garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:.9,jumpMul:.9,ginga:1,wait:.15,spMode:'rush'},
+  garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:.95,jumpMul:.8,ginga:1,wait:.15,spMode:'rush'},
   // Lastro: caratê de base baixa, firme no meio da tela, golpes secos e a Âncora rasteira pelo chão
-  lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:1.05,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'}};
+  lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:1.12,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'}};
 function ai(f){
   const o=opp(f),D=DIF[S.dif],a=f.ai,st=f.c.ai,ST=STYLE[f.id],dx=o.x-f.x,dist=Math.abs(dx);
   const fwd=dx>0?'r':'l',back=dx>0?'l':'r';
@@ -584,12 +625,37 @@ function ai(f){
   // anti-aéreo: adversário pulando em cima
   const air=(o.st==='jump'||o.st==='airatk')&&o.y!==0;
   if(air&&canAct(f)&&dist<240&&!a.aaCd){a.aaCd=45;if(Math.random()<D.blk*ST.aaP){press(ST.aa);a.in=I;a.act='wait';a.t=10;return}}
-  // defesa: decide uma vez por ataque
-  const atk=o.st==='atk'||o.st==='airatk';const pr=projs.find(p=>p.o===o&&Math.abs(p.x-f.x)<330);
-  if(atk||pr){const id=atk?'a'+o.atkId:'pr';
-    if(a.blk!==id){a.blk=id;a.willBlock=Math.random()<Math.min(.95,D.blk*ST.blkMul);a.willJump=pr&&Math.random()<D.blk*.5*(ST.jumpMul>1?1.4:1)}
-    if(a.willBlock&&dist<330){I[back]=true;I.d=atk&&!!o.mv.low;a.in=I;return}
-    if(a.willJump&&pr){I.u=true;I[fwd]=true;a.in=I;return}}
+  // leitura: guarda os últimos golpes do adversário; quem repete o mesmo golpe fica previsível
+  const atk=o.st==='atk'||o.st==='airatk';
+  if(atk&&a.seen!==o.atkId){a.seen=o.atkId;(a.hist=a.hist||[]).push(o.mvn);if(a.hist.length>6)a.hist.shift()}
+  const habit=n=>(a.hist||[]).filter(h=>h===n).length;
+  // punição: o golpe do adversário terminou o impacto e ele ainda está se recuperando
+  const prLive=projs.some(p=>p.o===o&&!p.dying);
+  if(o.st==='atk'&&o.mv&&o.t>=o.mv.act[1]&&canAct(f)&&!prLive){
+    if(a.pun!==o.atkId){a.pun=o.atkId;a.willPun=Math.random()<Math.min(.95,D.pun+habit(o.mvn)*D.read)}
+    const left=o.mv.len-o.t;
+    if(a.willPun){
+      if(dist<st.range+10){press(left>9?ST.chain[ST.chain.length-1]:'jab');a.willPun=false;a.act='wait';a.t=8;a.in=I;return}
+      if(o.mv.proj&&left>16&&dist<420){I.u=true;I[fwd]=true;a.jk=true;a.willPun=false;a.act='wait';a.t=30;a.in=I;return}
+      if(left>10&&dist<st.range+90){I[fwd]=true;a.in=I;return}}}
+  // defesa: decide uma vez por ataque (ou por projétil)
+  const pr=projs.find(p=>p.o===o&&!p.dying&&Math.abs(p.x-f.x)<330);
+  if(pr){const id='pr'+(pr.id||(pr.id=++projN)),pb=projBox(pr),eta=(Math.abs(pr.x-f.x)-(pb.x1-pb.x0)/2-140)/Math.max(1,Math.abs(pr.vx)); // quadros até o impacto
+    const mySp=f.c.moves.spec,myPr=projs.some(p=>p.o===f&&!p.dying);
+    if(a.blk!==id){a.blk=id;const rd=habit('spec')*D.read;
+      a.willBlock=Math.random()<Math.min(.95,D.blk*1.3*ST.blkMul+rd); // projétil se vê de longe: defende mais que golpe
+      // resposta: projétil contra projétil (eles se anulam) ou investida que atravessa o projétil
+      a.willCounter=Math.random()<Math.min(.85,D.sp*1.2+rd*2);
+      // só dá para pular projétil rasteiro; os da altura do peito passam acima de qualquer pulo
+      a.willJump=!!pr.m.low&&Math.random()<Math.min(.9,D.blk*.5*(ST.jumpMul>1?1.4:1)+rd*1.5)}
+    if(a.willCounter&&canAct(f)){
+      if(mySp.proj&&!myPr&&eta>mySp.s+3&&eta<50){press('spec');a.willCounter=false;a.act='wait';a.t=10;a.in=I;return}
+      if(mySp.rush&&eta>1&&eta<24&&dist<430){press('spec');a.willCounter=false;a.act='wait';a.t=10;a.in=I;return}}
+    if(a.willJump&&Math.abs(pr.x-f.x)<340&&Math.abs(pr.x-f.x)>250&&canAct(f)){I.u=true;I[fwd]=true;a.jk=true;a.willJump=false;a.in=I;return}
+    if(a.willBlock){if(eta<5){I[back]=true;I.d=!!pr.m.low}else if(dist>st.range+40)I[fwd]=true;a.in=I;return}}
+  else if(atk){const id='a'+o.atkId;
+    if(a.blk!==id){a.blk=id;a.willBlock=Math.random()<Math.min(.95,D.blk*ST.blkMul+habit(o.mvn)*D.read)}
+    if(a.willBlock&&dist<330){I[back]=true;I.d=!!(o.mv.low||(o.mv.proj&&o.c.sp.low));a.in=I;return}}
   else a.blk=-1;
   // sequência: o golpe entrou, emenda o próximo do estilo
   if(o.st==='hit'&&canAct(f)){
@@ -604,7 +670,11 @@ function ai(f){
       const sp=ST.spMode==='rush'?(dist>180&&dist<400?.35:0):ST.spMode==='close'?(dist<300?.3:0):ST.spMode==='far'?.25:.12;
       a.act=r<jp?'jumpin':r<jp+D.sp*sp*2?'spec':r<jp+D.sp*sp*2+ST.wait?(ST.ginga?'ginga':'wait'):ST.ginga&&r>.9?'ginga':'fwd'}
     else a.act=ST.spMode==='far'&&r<D.sp*2.4?'spec':r<ST.adv+.25?'fwd':'wait';
+    // adversário que só solta especial de longe: encurta a distância em vez de esperar
+    if(habit('spec')>=3&&dist>st.range+20&&(a.act==='wait'||a.act==='back'||a.act==='ginga')&&Math.random()<D.agg+.15)a.act='fwd';
     a.fire=true}
+  // com projétil do adversário vindo, pular de longe é cair em cima dele
+  if(a.act==='jumpin'&&projs.some(p=>p.o===o&&!p.dying&&Math.sign(p.vx)===Math.sign(f.x-p.x)))a.act='fwd';
   const act=a.act;
   if(act==='fwd'){if(f.id!=='breu'||tick%3)I[fwd]=true}
   else if(act==='back'){I[back]=true}
@@ -629,13 +699,14 @@ function findContacts(){const out=[];
     const c=contactAt(hb,hs);if(c)out.push({a,d,m:a.mv,cx:c.cx,cy:c.cy,blk:blocking(d,a.mv),proj:null})}
   for(const p of projs){if(p.dying)continue;const d=opp(p.o);if(out.some(c=>c.d===d))continue; // one contact per victim per step
     const hs=hurt(d);if(!hs||d.inv>0)continue;const m={...p.m,vx:p.vx};
+    if(d.st==='atk'&&d.mv&&d.mv.rush&&d.t<d.mv.act[1])continue; // investida especial atravessa projéteis
     if(hs.some(h=>ov(projBox(p),h)))out.push({a:p.o,d,m,cx:p.x+Math.sign(p.vx)*20,cy:p.y,blk:blocking(d,m),proj:p})}
   return out}
 function resolveHits(list){koSfx=false;if(list.length)lastHits=list.map(c=>({a:c.a===P1?1:2,blk:c.blk,proj:!!c.proj}));
   for(const c of list){applyHit(c.a,c.d,c.m,c.cx,c.cy,!!c.proj,c.blk);
     if(c.proj){c.proj.dying=true;c.proj.dt=0}else c.a.hitDone=true}
   return list}
-let koSfx=false,lastHits=[];
+let koSfx=false,lastHits=[],projN=0;
 
 /* ---------- update ---------- */
 function stepFight(){
@@ -958,7 +1029,7 @@ let last=0,acc=0,manual=false;
 function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
   while(acc>=1000/60){if(!manual)update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
-if(/teste/.test(location.search)){window.PB={CH,CMD,get META(){return META},
+if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get projs(){return projs},get scene(){return scene},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
@@ -967,7 +1038,7 @@ if(/teste/.test(location.search)){window.PB={CH,CMD,get META(){return META},
   frames(id,anim){return animO(id,anim).frames}}}
 
 /* mouse / touch on menus */
-cv.addEventListener('pointerdown',e=>{au();cv.focus();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+cv.addEventListener('pointerdown',e=>{au();goFull();cv.focus();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
   if(scene==='title'){const s=W/971;if(y>(452-28)*s&&y<(498-28)*s){menu=0;pressed.start=true}else if(y>(505-28)*s&&y<(548-28)*s){menu=1;pressed.start=true}}
   else if(scene==='select'&&SEL&&!locked){
     CELLS.forEach((c,i)=>{if(x>SEL.x+c[0]*SEL.s&&x<SEL.x+c[2]*SEL.s&&y>SEL.y+c[1]*SEL.s&&y<SEL.y+c[3]*SEL.s){if(selCur===i)pressed.start=true;else{selCur=i;SFX.menu()}}})}

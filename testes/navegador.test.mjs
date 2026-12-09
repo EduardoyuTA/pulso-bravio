@@ -18,8 +18,9 @@ function check(name,r){if(r===true){pass++;out.push('  ok   '+name)}else{fail++;
   const list=sw.slice(sw.indexOf('const BASE'),sw.indexOf('];',sw.indexOf('const BASE')));
   const base=[...list.matchAll(/'((?:assets\/)?[\w\-./]+\.(?:html|json|jpg|png|webp|woff2|webmanifest))'/g)].map(x=>x[1]).filter(f=>!f.includes('${'));
   const sprites=fs.readdirSync(path.join(ROOT,'assets')).filter(f=>/_parado\.webp$/.test(f));
+  const IDS_SW=(sw.match(/const IDS = \[([^\]]*)\]/)||['',''])[1].split(',').filter(x=>x.trim()).length; // um _parado.webp por lutador do sw.js
   const absent=base.filter(f=>!fs.existsSync(path.join(ROOT,f)));
-  check('Service worker sem erro de sintaxe e com todos os arquivos da lista',ok===true&&!absent.length&&sprites.length===7||{ok,absent,sprites})}
+  check('Service worker sem erro de sintaxe e com todos os arquivos da lista',ok===true&&!absent.length&&sprites.length===IDS_SW||{ok,absent,sprites})}
 {const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   check('Nada vem de fora (fontes locais, joga offline)',!/https?:\/\/(?!claude\.ai)[^"' ]+\.(css|woff2|js)|fonts\.googleapis/.test(html)||'link externo no index.html')}
 
@@ -38,7 +39,7 @@ await page.addInitScript(()=>{window.PADS=[];
 const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
 await page.goto('http://pulso.teste/index.html?teste=carga');
 await page.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
-const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro'];
+const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso'];
 const sheets=()=>IDS.filter(id=>got.includes('/assets/'+id+'.webp'));
 check('Antes do título não baixa nenhuma folha inteira de lutador nem arena',
   sheets().length===0&&!got.some(p=>/arena\.jpg|oficinas\.jpg/.test(p))&&IDS.every(id=>got.includes('/assets/'+id+'_parado.webp'))||{got});

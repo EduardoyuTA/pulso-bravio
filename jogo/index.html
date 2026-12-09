@@ -87,14 +87,19 @@ const A={};let META=null;
 const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro'];
 // quem não está pintado na select.jpg usa assets/<id>_retrato.png
 const EXTRA=IDS.slice(4);
-const files=['arena.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...EXTRA.map(i=>i+'_retrato.png')];
+const files=['arena.jpg','oficinas.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...EXTRA.map(i=>i+'_retrato.png')];
 function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
 
 /* ---------- settings ---------- */
-const S={dif:1,time:99,snd:true,mus:true,voz:true};
+const S={dif:1,time:99,snd:true,mus:true,voz:true,arena:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pb_cfg')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('pb_cfg',JSON.stringify(S))}catch(e){}}
 const DIFN=['FÁCIL','NORMAL','DIFÍCIL'],TIMES=[60,99,0];
+/* arenas (arte do Eduardo); S.arena: 0 = alterna a cada luta, 1+ = arena fixa */
+const ARENAS=[{img:'arena',name:'PORTO DE MANAUS',sub:'PÔR DO SOL'},{img:'oficinas',name:'PÁTIO DAS OFICINAS',sub:'APÓS A CHUVA'}];
+const ARENAOPT=['ALTERNAR',...ARENAS.map(a=>a.name)];
+let arena=0,arenaTurn=0;
+function pickArena(){arena=S.arena>0?S.arena-1:arenaTurn++%ARENAS.length}
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -855,7 +860,7 @@ function hud(){
 
 function drawFight(){
   X.save();if(shake)X.translate(Math.round(Math.sin(tick*2.7)*shake),Math.round(Math.cos(tick*3.9)*shake*.55));
-  X.drawImage(A.arena,0,0,W,H);
+  X.drawImage(A[ARENAS[arena].img],0,0,W,H);
   for(const f of [P1,P2])shadowAt(f);
   const order=P1.st==='atk'?[P2,P1]:[P1,P2];for(const f of order)drawF(f);
   for(const p of projs)drawProj(p);drawParts();for(const s of sparks)drawSpark(s);
@@ -881,8 +886,8 @@ function drawTitle(){const im=menu===0?A.title_a:A.title_b;X.drawImage(im,0,0,W,
 function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   X.fillStyle='#1d1030';oct(W/2-300,90,600,470,24);X.fill();X.strokeStyle='#ffd21f';X.lineWidth=4;oct(W/2-300,90,600,470,24);X.stroke();
   gradTxt('OPÇÕES',W/2,140,54,'#fff6c2','#ff9a2e');
-  const rows=[['DIFICULDADE',DIFN[S.dif]],['TEMPO',S.time===0?'SEM LIMITE':S.time+' S'],['EFEITOS',S.snd?'LIGADOS':'DESLIGADOS'],['MÚSICA',S.mus?'LIGADA':'DESLIGADA'],['LOCUTOR',S.voz?'LIGADO':'DESLIGADO'],['VOLTAR','']];
-  rows.forEach(([a,b],i)=>{const y=205+i*54,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-28,540,56)}
+  const rows=[['DIFICULDADE',DIFN[S.dif]],['TEMPO',S.time===0?'SEM LIMITE':S.time+' S'],['EFEITOS',S.snd?'LIGADOS':'DESLIGADOS'],['MÚSICA',S.mus?'LIGADA':'DESLIGADA'],['LOCUTOR',S.voz?'LIGADO':'DESLIGADO'],['ARENA',ARENAOPT[S.arena]],['VOLTAR','']];
+  rows.forEach(([a,b],i)=>{const y=195+i*48,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-24,540,48)}
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt('◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
 let SEL=null;
@@ -934,8 +939,8 @@ function drawVS(){X.fillStyle='#120a1c';X.fillRect(0,0,W,H);const k=Math.min(1,p
   drawIdle(P1ID,250-(1-k)*300,H-120,1.6,false,tick);drawIdle(P2ID,W-250+(1-k)*300,H-120,1.6,true,tick);
   gradTxt(CH[P1ID].name,250,H-70,48,'#fff6c2',CH[P1ID].col);gradTxt(CH[P2ID].name,W-250,H-70,48,'#fff6c2',CH[P2ID].col);
   txt(CH[P1ID].sp.name,250,H-28,11,'#f6e7c6','center','#120a1c','Press Start 2P',4);txt(CH[P2ID].sp.name,W-250,H-28,11,'#f6e7c6','center','#120a1c','Press Start 2P',4);
-  gradTxt('VS',W/2,H/2-40,140*(1.6-.6*k),'#fff6c2','#ff4a2e');txt('PORTO DE MANAUS',W/2,H/2+80,16,'#f6e7c6','center','#120a1c','Press Start 2P',4);
-  txt('PÔR DO SOL',W/2,H/2+110,12,'#ffb24a','center','#120a1c','Press Start 2P',4)}
+  gradTxt('VS',W/2,H/2-40,140*(1.6-.6*k),'#fff6c2','#ff4a2e');txt(ARENAS[arena].name,W/2,H/2+80,16,'#f6e7c6','center','#120a1c','Press Start 2P',4);
+  txt(ARENAS[arena].sub,W/2,H/2+110,12,'#ffb24a','center','#120a1c','Press Start 2P',4)}
 /* training aid: vulnerable areas (blue), attack area while active (red) or still to come (dashed) */
 function drawBoxes(){X.save();X.lineWidth=2;
   for(const f of [P1,P2]){const hs=hurt(f)||[];X.strokeStyle='rgba(80,190,255,.95)';X.fillStyle='rgba(80,190,255,.16)';
@@ -981,10 +986,11 @@ function update(){
     if((ok&&modeSel===3)||esc||take('k')){scene='title';SFX.menu()}
     else if(ok){SFX.ok();MODE=['1p','2p','treino'][modeSel];dummy=0;scene='select';selCur=0;selCur2=1;locked='';locked2='';pt=0;clearPressed();for(const k in held)held[k]=false}
   }else if(scene==='options'){
-    if(take('up')){optSel=(optSel+5)%6;SFX.menu()}if(take('down')){optSel=(optSel+1)%6;SFX.menu()}
+    if(take('up')){optSel=(optSel+6)%7;SFX.menu()}if(take('down')){optSel=(optSel+1)%7;SFX.menu()}
     const l=take('left'),r=take('right');
-    if(l||r){const d=r?1:-1;if(optSel===0)S.dif=(S.dif+3+d)%3;if(optSel===1){const T=[60,99,0];S.time=T[(T.indexOf(S.time)+3+d)%3]}if(optSel===2)S.snd=!S.snd;if(optSel===3)S.mus=!S.mus;if(optSel===4){S.voz=!S.voz;if(S.voz)say('Lutem!')}saveCfg();SFX.menu()}
-    if((ok&&optSel===5)||esc||take('k')){scene='title';SFX.menu()}else if(ok&&optSel>=2&&optSel<=4){const k=['snd','mus','voz'][optSel-2];S[k]=!S[k];saveCfg();SFX.menu()}
+    if(l||r){const d=r?1:-1;if(optSel===0)S.dif=(S.dif+3+d)%3;if(optSel===1){const T=[60,99,0];S.time=T[(T.indexOf(S.time)+3+d)%3]}if(optSel===2)S.snd=!S.snd;if(optSel===3)S.mus=!S.mus;if(optSel===4){S.voz=!S.voz;if(S.voz)say('Lutem!')}if(optSel===5)S.arena=(S.arena+ARENAOPT.length+d)%ARENAOPT.length;saveCfg();SFX.menu()}
+    if((ok&&optSel===6)||esc||take('k')){scene='title';SFX.menu()}else if(ok&&optSel>=2&&optSel<=4){const k=['snd','mus','voz'][optSel-2];S[k]=!S[k];saveCfg();SFX.menu()}
+    else if(ok&&optSel===5){S.arena=(S.arena+1)%ARENAOPT.length;saveCfg();SFX.menu()}
   }else if(scene==='select'&&MODE==='2p'){
     pt++;
     if(!locked){{const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
@@ -994,14 +1000,14 @@ function update(){
     if(take('2k')&&locked2)locked2='';
     if(take('k')){if(locked)locked='';else scene='title'}
     if(esc){scene='title'}
-    if(locked&&locked2){if(!cpuRoll){cpuRoll=-1;pt=0}else if(pt>50){cpuRoll=0;scene='vs';pt=0}}
+    if(locked&&locked2){if(!cpuRoll){cpuRoll=-1;pt=0}else if(pt>50){cpuRoll=0;pickArena();scene='vs';pt=0}}
   }else if(scene==='select'){
     pt++;
     if(!locked){
       {const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
       if(ok){P1ID=IDS[selCur];const others=IDS.filter(i=>i!==P1ID);P2ID=others[Math.floor(Math.random()*others.length)];locked=P1ID;cpuRoll=50;pt=0;SFX.ok()}
       if(esc||take('k')){scene='title'}
-    }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){scene='vs';pt=0}}
+    }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){pickArena();scene='vs';pt=0}}
   }else if(scene==='vs'){pt++;if(pt>110||(pt>30&&ok)){startMatch();clearPressed()}}
   else if(scene==='fight'){
     if(paused){if(take('up')||take('down')){pauseSel^=1;SFX.menu()}
@@ -1032,7 +1038,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get projs(){return projs},get scene(){return scene},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
-  get MODE(){return MODE},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
+  get MODE(){return MODE},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
   manual(v){manual=v},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
   frames(id,anim){return animO(id,anim).frames}}}

@@ -15,14 +15,14 @@ await page.route('http://pulso.teste/**',r=>{const f=path.join(ROOT,decodeURICom
   r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
 await page.goto('http://pulso.teste/index.html?teste');
 await page.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
-const res=await page.evaluate(N=>{PB.manual(true);const ids=['iris','breu','dalia','faisca'],tot={},pair={};
+const res=await page.evaluate(N=>{PB.manual(true);const ids=Object.keys(PB.CH),tot={},pair={};
   for(const id of ids)tot[id]=[0,0];
   for(const a of ids)for(const b of ids){if(a===b)continue;
     for(let r=0;r<N;r++){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;while(PB.scene!=='result'&&g++<60*60*8)PB.update();
       const w=PB.P1.wins>PB.P2.wins?a:b,l=w===a?b:a;tot[w][0]++;tot[w][1]++;tot[l][1]++;
       const k=[a,b].sort().join(' x ');pair[k]=pair[k]||{};pair[k][w]=(pair[k][w]||0)+1}}
-  return {tot,pair}},N);
-console.log('Vitórias ('+N*6+' lutas por lutador):');
+  return {tot,pair,n:ids.length}},N);
+console.log('Vitórias ('+N*2*(res.n-1)+' lutas por lutador):');
 for(const [id,[w,n]] of Object.entries(res.tot))console.log('  '+id.padEnd(7)+String(Math.round(100*w/n)).padStart(3)+'%');
 console.log('\nPares:');for(const [k,v] of Object.entries(res.pair))console.log('  '+k.padEnd(16)+Object.entries(v).map(([id,w])=>id+' '+w).join('  '));
 await browser.close();

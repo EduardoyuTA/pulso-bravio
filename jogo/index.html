@@ -62,8 +62,8 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 const cv=document.getElementById('c'),X=cv.getContext('2d');
 const W=1152,H=648,GROUND=592,LEFT=70,RIGHT=W-70;
 const A={};let META=null;
-const IDS=['iris','breu','dalia','faisca'];
-const files=['arena.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png')];
+const IDS=['iris','breu','dalia','faisca','brasa'];
+const files=['arena.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),'brasa_retrato.png'];
 function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
 
 /* ---------- settings ---------- */
@@ -255,6 +255,19 @@ const CH={
    jk:{anim:'jk',air:1,s:5,a:7,r:9,depth:90,dmg:9,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,imp:1,depth:70,dmg:6,stun:14,push:5,high:1},
    spec:{anim:'spec',s:10,a:24,r:12,rush:1,dmg:13,stun:20,push:12,kd:1}}},
+ brasa:{name:'BRASA',w:48,walk:[4.1,3.4],jump:[-17,4.9],col:'#ff5a2a',cell:4,
+  sp:{type:'proj',name:'ESTALO DE BRASA',speed:11,life:110,dmg:10,chip:2,stun:17,push:9,y:200},
+  ai:{range:180,pick:['jab','strong','kick','cpunch','hkick','jab'],spec:.4,jump:.08},
+  moves:{
+   jab:{anim:'jab',s:3,a:3,r:6,depth:72,dmg:4,stun:13,push:6},
+   strong:{anim:'strong',s:5,a:4,r:11,depth:88,dmg:9,stun:18,push:10},
+   kick:{anim:'kick',s:5,a:4,r:10,depth:85,dmg:7,stun:15,push:8},
+   hkick:{anim:'hkick',s:8,a:5,r:15,depth:100,dmg:11,stun:19,push:11},
+   cpunch:{anim:'cpunch',s:3,a:3,r:6,depth:75,dmg:4,stun:12,push:5,crouch:1},
+   ckick:{anim:'ckick',s:6,a:5,r:12,depth:105,dmg:7,stun:16,push:7,low:1,kd:1,crouch:1},
+   jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:95,dmg:8,stun:16,push:6,high:1},
+   jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:80,dmg:7,stun:15,push:5,high:1},
+   spec:{anim:'spec',s:13,a:4,r:15,proj:1,dmg:10,stun:17,push:9}}},
  faisca:{name:'FAÍSCA',w:54,walk:[3.8,2.8],jump:[-18.5,5.4],col:'#c8ff2e',cell:3,armor:1.15,
   sp:{type:'proj',name:'CURTO-CIRCUITO',speed:10,life:90,dmg:8,chip:2,stun:16,push:7,y:215},
   ai:{range:230,pick:['kick','hkick','kick','ckick','hkick','jab'],spec:.5,jump:.15},
@@ -314,6 +327,7 @@ const SUPER={
   iris:{name:'TEMPESTADE DE PUNHOS',seq:['jab','strong','jab','strong','jab','spec'],dmg:[5,5,5,5,5,13]},
   breu:{name:'MARTELO DO PORTO',seq:['strong','hkick','strong','spec'],dmg:[7,8,8,16]},
   dalia:{name:'CIRANDA VIOLETA',seq:['ckick','kick','hkick','kick','spec'],dmg:[5,5,6,5,15]},
+  brasa:{name:'LABAREDA DE PALMAS',seq:['jab','strong','kick','strong','spec'],dmg:[5,6,5,6,15]},
   faisca:{name:'DESCARGA TOTAL',seq:['kick','hkick','kick','hkick','spec'],dmg:[5,6,5,6,15]}};
 let cutin=null;
 function gainMeter(f,v){if(phase==='fight')f.meter=Math.min(100,(f.meter||0)+v)}
@@ -347,10 +361,10 @@ function drawCutin(){if(!cutin)return;const c=cutin,f=c.f,t=c.t,r=f!==P1,col=f.c
   X.fillStyle='rgba(18,10,28,.55)';for(let y=0;y<H;y+=8)X.fillRect(0,y,W,3);X.restore();
   X.strokeStyle='#120a1c';X.lineWidth=8;X.beginPath();X.moveTo(-40,bandY-bh/2+40);X.lineTo(W+40,bandY-bh/2-40);X.moveTo(-40,bandY+bh/2+40);X.lineTo(W+40,bandY+bh/2-40);X.stroke();
   // rosto
-  const fs=250,fx=r?W-fs-70:70,fy=bandY-fs/2-10,cc=CELLS[f.c.cell];
+  const fs=250,fx=r?W-fs-70:70,fy=bandY-fs/2-10,pp=portrait(f.c.cell);
   X.fillStyle='#120a1c';X.fillRect(fx-10,fy-10,fs+20,fs+20);X.strokeStyle='#ffd21f';X.lineWidth=6;X.strokeRect(fx-4,fy-4,fs+8,fs+8);
   X.save();X.beginPath();X.rect(fx,fy,fs,fs);X.clip();X.imageSmoothingEnabled=false;const z=1+t*.004;
-  X.drawImage(A.select,cc[0]+8,cc[1]+8,cc[2]-cc[0]-16,cc[3]-cc[1]-16,fx-(z-1)*fs/2,fy-(z-1)*fs/2,fs*z,fs*z);X.restore();
+  X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],fx-(z-1)*fs/2,fy-(z-1)*fs/2,fs*z,fs*z);X.restore();
   // nome do golpe
   const tx=r?fx-40:fx+fs+40,al=r?'right':'left';
   txt('SUPERGOLPE',tx,bandY-50,18,'#120a1c',al,'#fff6c2','Press Start 2P',6);
@@ -519,6 +533,8 @@ const STYLE={
   breu:{ideal:170,adv:.5,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:.7,jumpMul:.6,ginga:0,wait:.5,spMode:'close'},
   // Dália: ginga de capoeira, vai e volta, rasteira e pulo com chute
   dalia:{ideal:195,adv:.65,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:.8,jumpMul:1.7,ginga:1,wait:.15,spMode:'rush'},
+  // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
+  brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.2,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
   faisca:{ideal:245,adv:.55,retreat:.85,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1,jumpMul:.8,ginga:0,wait:.15,spMode:'far'}};
 function ai(f){
@@ -709,7 +725,7 @@ function hud(){
     const px=r?W-114:14;
     // portrait
     X.fillStyle='#120a1c';oct(px-4,10,104,104,12);X.fill();X.strokeStyle=col;X.lineWidth=4;oct(px,14,96,96,10);X.stroke();
-    X.save();oct(px+3,17,90,90,9);X.clip();const cc=CELLS[f.c.cell];X.drawImage(A.select,cc[0]+8,cc[1]+8,cc[2]-cc[0]-16,cc[3]-cc[1]-16,px+3,17,90,90);X.restore();
+    X.save();oct(px+3,17,90,90,9);X.clip();X.imageSmoothingEnabled=false;const pp=portrait(f.c.cell);X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],px+3,17,90,90);X.restore();
     // name tab + bar
     const bw=400,bx=r?W-122-bw:122,by=58;
     X.fillStyle='#120a1c';X.beginPath();
@@ -764,8 +780,20 @@ function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   rows.forEach(([a,b],i)=>{const y=205+i*54,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-28,540,56)}
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt('◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
-let SEL=null;const CELLS=[[324,105,486,268],[490,105,649,268],[326,277,484,440],[491,277,648,440]];
+let SEL=null;
+// retratos pintados na select.jpg (Íris, Breu, Dália, Faísca); a Brasa usa brasa_retrato.png
+const PORT=[[324,105,486,268],[490,105,649,268],[326,277,484,440],[491,277,648,440]];
+function portrait(i){if(i<PORT.length){const c=PORT[i],sz=c[3]-c[1]-38;return[A.select,(c[0]+c[2]-sz)/2,c[1]+30,sz,sz]}const im=A.brasa_retrato;return[im,0,0,im.width,im.height]}
+// grade de seleção em duas linhas (3 + 2), desenhada por cima da grade pintada
+const GRID=[[0,1,2],[3,4]],CS=104,CG=10,GX=486.5,GY=110;
+const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*(CS+CG+56);return[x,y,x+CS,y+CS]});
+function gridMove(i,dx,dy){let r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i);
+  if(dx){const g=GRID[r];return g[(c+dx+g.length)%g.length]}r=(r+dy+GRID.length)%GRID.length;return GRID[r][Math.min(c,GRID[r].length-1)]}
 function cellRect(g,i){const c=CELLS[i];return[g.x+c[0]*g.s,g.y+c[1]*g.s,(c[2]-c[0])*g.s,(c[3]-c[1])*g.s]}
+function drawGrid(g){const x0=g.x+318*g.s,y0=g.y+98*g.s;X.fillStyle='#17102a';X.fillRect(x0,y0,(655-318)*g.s,(448-98)*g.s);
+  IDS.forEach((id,i)=>{const r=cellRect(g,i);X.fillStyle='#120a1c';X.fillRect(r[0]-4,r[1]-4,r[2]+8,r[3]+8);X.strokeStyle=CH[id].col;X.lineWidth=3;X.strokeRect(r[0]-2,r[1]-2,r[2]+4,r[3]+4);
+    X.save();X.imageSmoothingEnabled=false;const p=portrait(i);X.drawImage(p[0],p[1],p[2],p[3],p[4],r[0],r[1],r[2],r[3]);X.restore();
+    txt(CH[id].name,r[0]+r[2]/2,r[1]+r[3]+18,16,'#f6e7c6','center','#120a1c','Bungee',4)})}
 function drawIdle(id,x,y,scale,flip,t){const fr=anim(id,'idle'),q=fr[Math.floor(t/rate(id,'idle'))%fr.length],s=SC*scale;
   X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(A[id],q.x,q.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
 function sidePanel(id,left){const x0=left?0:W-372;const g=X.createLinearGradient(x0,0,x0+372,0);
@@ -775,7 +803,7 @@ function sidePanel(id,left){const x0=left?0:W-372;const g=X.createLinearGradient
   X.strokeStyle=c;X.lineWidth=4;X.stroke();X.restore();gradTxt(CH[id].name,x0+186,H-62,40,'#fff6c2',c)}
 function drawSelect(){const g=cover(A.select);SEL=g;
   // hide the painted 1P / CPU tags; the live ones are drawn below
-  for(const i of [0,1]){const r=cellRect(g,i);X.fillStyle='#17102a';if(i===0)X.fillRect(r[0]-10,r[1]-14,86,62);else X.fillRect(r[0]+r[2]-76,r[1]-14,86,62)}
+  drawGrid(g);
   if(MODE==='2p'){const a=locked||IDS[selCur],b=locked2||IDS[selCur2];if(a!=='iris')sidePanel(a,true);if(b!=='breu')sidePanel(b,false);
     const tag=(i,label,col,right)=>{const r=cellRect(g,i);X.fillStyle=col;const tx=right?r[0]+r[2]-66:r[0]-4;X.fillRect(tx,r[1]-6,70,28);X.strokeStyle='#120a1c';X.lineWidth=3;X.strokeRect(tx,r[1]-6,70,28);
       txt(label,tx+35,r[1]+8,18,'#fff','center','#120a1c','Bungee',4)};
@@ -785,7 +813,7 @@ function drawSelect(){const g=cover(A.select);SEL=g;
     const note=locked&&locked2?CH[locked].name+'  VS  '+CH[locked2].name:'J1: WASD + F   •   J2: SETAS + J';
     X.fillStyle='rgba(18,10,28,.88)';X.fillRect(W/2-300,H-46,600,36);txt(note,W/2,H-28,12,locked&&locked2?'#ffd21f':'#f6e7c6','center','#120a1c','Press Start 2P',3);return}
   if(P1ID!=='iris')sidePanel(P1ID,true);
-  const cpuShown=locked?(cpuRoll>0?IDS.filter(i=>i!==P1ID)[Math.floor(tick/5)%3]:P2ID):null;
+  const cpuShown=locked?(cpuRoll>0?IDS.filter(i=>i!==P1ID)[Math.floor(tick/5)%(IDS.length-1)]:P2ID):null;
   if(locked&&cpuShown!=='breu')sidePanel(cpuShown,false);
   const tag=(i,label,col,right)=>{const r=cellRect(g,i);X.fillStyle=col;const tx=right?r[0]+r[2]-66:r[0]-4;X.fillRect(tx,r[1]-6,70,28);X.strokeStyle='#120a1c';X.lineWidth=3;X.strokeRect(tx,r[1]-6,70,28);
     txt(label,tx+35,r[1]+8,18,'#fff','center','#120a1c','Bungee',4)};
@@ -854,9 +882,9 @@ function update(){
     if((ok&&optSel===5)||esc||take('k')){scene='title';SFX.menu()}else if(ok&&optSel>=2&&optSel<=4){const k=['snd','mus','voz'][optSel-2];S[k]=!S[k];saveCfg();SFX.menu()}
   }else if(scene==='select'&&MODE==='2p'){
     pt++;
-    if(!locked){if(take('left')||take('right')){selCur^=1;SFX.menu()}if(take('up')||take('down')){selCur^=2;SFX.menu()}
+    if(!locked){{const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
       if(ok){if(locked2===IDS[selCur])SFX.block();else{locked=P1ID=IDS[selCur];SFX.ok()}}}
-    if(!locked2){if(take('2left')||take('2right')){selCur2^=1;SFX.menu()}if(take('2up')||take('2down')){selCur2^=2;SFX.menu()}
+    if(!locked2){{const dx=take('2left')?-1:take('2right')?1:0,dy=take('2up')?-1:take('2down')?1:0;if(dx||dy){selCur2=gridMove(selCur2,dx,dy);SFX.menu()}}
       if(take('2p')){if(locked===IDS[selCur2])SFX.block();else{locked2=P2ID=IDS[selCur2];SFX.ok()}}}
     if(take('2k')&&locked2)locked2='';
     if(take('k')){if(locked)locked='';else scene='title'}
@@ -865,7 +893,7 @@ function update(){
   }else if(scene==='select'){
     pt++;
     if(!locked){
-      if(take('left')||take('right')){selCur^=1;SFX.menu()}if(take('up')||take('down')){selCur^=2;SFX.menu()}
+      {const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
       if(ok){P1ID=IDS[selCur];const others=IDS.filter(i=>i!==P1ID);P2ID=others[Math.floor(Math.random()*others.length)];locked=P1ID;cpuRoll=50;pt=0;SFX.ok()}
       if(esc||take('k')){scene='title'}
     }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){scene='vs';pt=0}}

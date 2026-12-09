@@ -214,9 +214,17 @@ await test('Supergolpes da Garança e do Lastro encaixam todos os golpes',()=>{
     while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
     r[id]={drops,dano:100-D.hp}}
   return r.garanca.drops===5&&r.garanca.dano===36&&r.lastro.drops===4&&r.lastro.dano===37||r});
-await test('Garança e Lastro na seleção: grade 4 + 3 e retratos carregados',()=>{
-  const ids=Object.keys(PB.CH);const miss=['garanca','lastro'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
-  return miss.length===0&&ids.length===7||{ids,miss}});
+await test('Garança, Lastro e Pulso na seleção: grade 4 + 4 e retratos carregados',()=>{
+  const ids=Object.keys(PB.CH);const miss=['garanca','lastro','pulso'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
+  return miss.length===0&&ids.length===8||{ids,miss}});
+await test('Pulso Ascendente: avança e derruba; defendido em pé tira pouco; Taquicardia encaixa os 5 golpes',()=>{
+  let [A,D]=H.fight('pulso','iris');H.place(300,520);PB.startMove(A,'spec');const seen=new Set();let g=0;
+  while(g++<120){H.step();seen.add(D.st)}const dano=100-D.hp,kd=seen.has('fall')||seen.has('down');
+  [A,D]=H.fight('pulso','iris');H.place(300,520);PB.down('2right');H.step();PB.startMove(A,'spec');g=0;let blk=false;
+  while(g++<120){H.step();if(D.st==='bstun')blk=true}PB.up('2right');const chip=100-D.hp;
+  [A,D]=H.fight('pulso','iris');H.place(400,560);A.meter=100;H.tap('x');g=0;let drops=0,hp=D.hp;
+  while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
+  return dano>=12&&kd&&blk&&chip<=3&&drops===5&&100-D.hp===36||{dano,kd,blk,chip,drops,sup:100-D.hp}});
 
 /* ---------- arenas ---------- */
 await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fixa vale',()=>{
@@ -227,13 +235,13 @@ await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fix
   return PB.ARENAS.length===2&&alt&&fixed===1&&fixed1===0||{seq,fixed,fixed1}});
 
 /* ---------- modo arcade ---------- */
-await test('Arcade: escolhe no menu, enfrenta os outros 6 sem repetir, perde, continua e chega à tela final',()=>{
+await test('Arcade: escolhe no menu, enfrenta todos os outros sem repetir, perde, continua e chega à tela final',()=>{
   const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
   PB.scene='title';key('start');                // LUTAR → modo de jogo (ARCADE é a primeira opção)
   key('start');if(PB.MODE!=='arcade')return {mode:PB.MODE};
   key('right');key('start');const me=PB.P1ID,arc=PB.ARC;
   const order=arc&&arc.order.slice();
-  if(!order||order.length!==6||new Set(order).size!==6||order.includes(me))return {order,me};
+  const n=Object.keys(PB.CH).length-1;if(!order||order.length!==n||new Set(order).size!==n||order.includes(me))return {order,me};
   const seen=[];let lost=false,g=0;
   while(PB.scene!=='ending'&&g++<40){
     let h=0;while(PB.scene!=='fight'&&h++<600)PB.update();

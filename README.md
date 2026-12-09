@@ -76,6 +76,7 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 | **Brasa** | Contra-ataque com golpes de palma | Estalo de Brasa | Labareda de Palmas |
 | **Garança** | Esquiva e chutes de varredura | Vazante (carrinho baixo) | Pororoca |
 | **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Âncora do Cais |
+| **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Taquicardia |
 
 ## Estrutura
 

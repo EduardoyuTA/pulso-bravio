@@ -68,6 +68,42 @@ check('Dois controles no modo 2 jogadores: o segundo comanda o J2; controle desl
   return r.join()==='true,true,false,true,false,false,false'||r}));
 
 check('Sem erros no console',pageErrors.length===0||pageErrors);
+
+/* ---------- tela de seleção: prévia ao navegar, mesma id na arte, na ficha, na moldura e na escolha ---------- */
+{const pg=await browser.newPage({viewport:{width:1152,height:648}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.route('http://pulso.teste/**',r=>{const u=new URL(r.request().url()),f=path.join(ROOT,decodeURIComponent(u.pathname));
+    if(!fs.existsSync(f))return r.fulfill({status:404,body:''});
+    r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+  await pg.goto('http://pulso.teste/index.html?teste=carga');
+  await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+  const key=async k=>{await pg.keyboard.press(k);await pg.waitForTimeout(60)};
+  const view=()=>pg.evaluate(()=>({...PB.SELVIEW,scene:PB.scene,locked:PB.locked}));
+  const want=id=>pg.evaluate(id=>({name:PB.CH[id].name,style:(PB.META.chars[id].style||'').toUpperCase(),special:PB.CH[id].sp.name}),id);
+  const shows=async id=>{await pg.waitForFunction(id=>PB.SELVIEW&&PB.SELVIEW.cursor===id&&PB.SELVIEW.art===id,id,{timeout:5000}).catch(()=>{});
+    const v=await view(),w=await want(id);return v.cursor===id&&v.art===id&&v.name===w.name&&v.style===w.style&&v.special===w.special&&v.scene==='select'&&!v.locked||{id,v,w}};
+  // título → modo → 1 JOGADOR → seleção
+  await key('Enter');await key('ArrowDown');await key('Enter');await pg.waitForFunction(()=>PB.scene==='select');
+  const start=await shows('iris');const v0=await view();
+  check('Seleção abre com Íris em destaque: ÍRIS / BOXE VELOZ / ESPECIAL · MARÉ DE PUNHOS',start===true&&v0.style==='BOXE VELOZ'&&v0.special==='MARÉ DE PUNHOS'||{start,v0});
+  // percorre os 8 com as setas, sem confirmar: cada passo troca retrato e ficha na hora
+  const path8=[['ArrowRight','breu'],['ArrowRight','dalia'],['ArrowRight','faisca'],['ArrowDown','pulso'],['ArrowLeft','lastro'],['ArrowLeft','garanca'],['ArrowLeft','brasa'],['ArrowUp','iris']];
+  const walk=[];for(const [k,id] of path8){await key(k);walk.push(await shows(id))}
+  check('As setas percorrem os 8 lutadores e cada um mostra o próprio retrato e a ficha certa, sem sair da seleção',walk.every(r=>r===true)||walk.filter(r=>r!==true));
+  // mouse sobre uma miniatura troca a prévia; toque na miniatura mostra a prévia e não confirma
+  const cell=i=>pg.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),c=[[0,1,2,3],[4,5,6,7]],row=i<4?0:1,col=i%4,CS=140,CG=14,x=784-(4*CS+3*CG)/2+col*(CS+CG)+CS/2,y=148+row*(CS+46)+CS/2;
+    return[r.left+x*r.width/1152,r.top+y*r.height/648]},i);
+  let [mx,my]=await cell(6);await pg.mouse.move(mx,my);const hover=await shows('lastro');
+  [mx,my]=await cell(2);await pg.evaluate(([x,y])=>{const c=document.querySelector('canvas');c.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerType:'touch',bubbles:true}))},[mx,my]);
+  await pg.waitForTimeout(100);const tap=await shows('dalia');
+  check('Mouse por cima e toque na miniatura mostram a prévia sem confirmar',hover===true&&tap===true||{hover,tap});
+  // fluxo completo: de Íris, ↓ destaca Brasa, a arte dela aparece antes do Enter, e a luta começa com Brasa
+  [mx,my]=await cell(0);await pg.mouse.move(mx,my);await shows('iris');await pg.mouse.move(2,2);
+  await key('ArrowDown');const pre=await shows('brasa');
+  await key('Enter');await pg.waitForFunction(()=>PB.scene==='fight',null,{timeout:20000}).catch(()=>{});
+  const fight=await pg.evaluate(()=>({scene:PB.scene,p1:PB.P1ID,id:PB.P1&&PB.P1.id}));
+  check('Íris → ↓ mostra Brasa antes de confirmar; Enter leva à luta com Brasa',pre===true&&fight.scene==='fight'&&fight.p1==='brasa'&&fight.id==='brasa'||{pre,fight});
+  check('Seleção sem erros no console',errs.length===0||errs);
+  await pg.close()}
 await browser.close();
 console.log(out.join('\n')+`\n\n${pass} passaram, ${fail} falharam`);
 process.exit(fail?1:0);

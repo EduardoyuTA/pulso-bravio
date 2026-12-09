@@ -4,10 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulso Bravio</title>
-<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, num cais de Manaus ao pôr do sol. Sete lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou em modo treino, com controles de toque no celular.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, no Porto de Manaus e no Pátio das Oficinas. Sete lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou com controle de videogame, em modo treino, com controles de toque no celular e para jogar offline.">
+<meta name="description" content="Jogo de luta 2D em pixel art, estilo fliperama dos anos 90. Sete lutadores, 1 ou 2 jogadores, teclado, toque ou controle de videogame.">
+<meta name="theme-color" content="#140c1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icones/icone-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
+/* fontes locais (SIL OFL, ver assets/fontes/LEIA.txt): o jogo abre sem internet */
+@font-face{font-family:"Bungee";src:url(assets/fontes/bungee.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Press Start 2P";src:url(assets/fontes/press-start-2p.woff2) format("woff2");font-display:swap}
 /* VOICE: fliperama anos 90, festa no cais ao pôr do sol
    IDEA: um gabinete de arcade escuro com a tela acesa no centro
    PICTURE: o próprio jogo, em tela cheia 16:9
@@ -78,6 +86,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
   <span class="kb"><kbd>Enter</kbd> confirmar / pausar</span>
   <span>2 jogadores: <b>J1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>F</kbd><kbd>R</kbd><kbd>G</kbd><kbd>T</kbd><kbd>H</kbd><kbd>Y</kbd> &nbsp; <b>J2</b> setas + <kbd>J</kbd><kbd>U</kbd><kbd>K</kbd><kbd>I</kbd><kbd>L</kbd><kbd>O</kbd></span>
   <span>Treino: <kbd>T</kbd> muda o boneco &nbsp; <kbd>V</kbd> mostra as caixas de golpe</span>
+  <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>Start</b> pausa</span>
 </div>
 <script>
 {
@@ -87,8 +96,23 @@ const A={};let META=null;
 const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro'];
 // quem não está pintado na select.jpg usa assets/<id>_retrato.png
 const EXTRA=IDS.slice(4);
-const files=['arena.jpg','oficinas.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...EXTRA.map(i=>i+'_retrato.png')];
+/* carga em duas etapas: antes do título só o que os menus usam (telas, retratos e a folha pequena do
+   parado de cada lutador); a folha inteira de cada lutador e a arena baixam quando a luta é escolhida */
+const files=['title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'_parado.webp'),...EXTRA.map(i=>i+'_retrato.png')];
 function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
+const LOADS={},FAILS={};
+function need(f){const key=f.split('.')[0];if(A[key])return Promise.resolve(A[key]);
+  if(!LOADS[f]&&!(FAILS[f]>performance.now()))LOADS[f]=img(f).then(i=>A[key]=i,e=>{delete LOADS[f];FAILS[f]=performance.now()+3000;throw e});
+  return LOADS[f]||Promise.reject()}
+function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{})}
+const fighterReady=id=>!!(A[id]&&A[id+'_fx']);
+const matchReady=()=>fighterReady(P1ID)&&fighterReady(P2ID)&&!!A[ARENAS[arena].img];
+/* depois que a primeira luta começa (ou já de cara, quando instalado como app), baixa o resto do elenco
+   devagar em segundo plano; o service worker guarda tudo e o jogo passa a abrir sem internet com qualquer lutador */
+let allQueued=false;
+function prefetchAll(){if(allQueued)return;allQueued=true;let i=0;
+  const next=()=>{if(i>=IDS.length*2+ARENAS.length)return;const k=i++,f=k<IDS.length?IDS[k]+'.webp':k<IDS.length*2?IDS[k-IDS.length]+'_fx.png':ARENAS[k-IDS.length*2].img+'.jpg';
+    need(f).catch(()=>{}).finally(()=>setTimeout(next,200))};next()}
 
 /* ---------- settings ---------- */
 const S={dif:1,time:99,snd:true,mus:true,voz:true,arena:0};
@@ -99,7 +123,7 @@ const DIFN=['FÁCIL','NORMAL','DIFÍCIL'],TIMES=[60,99,0];
 const ARENAS=[{img:'arena',name:'PORTO DE MANAUS',sub:'PÔR DO SOL'},{img:'oficinas',name:'PÁTIO DAS OFICINAS',sub:'APÓS A CHUVA'}];
 const ARENAOPT=['ALTERNAR',...ARENAS.map(a=>a.name)];
 let arena=0,arenaTurn=0;
-function pickArena(){arena=S.arena>0?S.arena-1:arenaTurn++%ARENAS.length}
+function pickArena(){arena=S.arena>0?S.arena-1:arenaTurn++%ARENAS.length;need(ARENAS[arena].img+'.jpg').catch(()=>{})}
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -248,12 +272,32 @@ function goFull(){if(fullTried||!matchMedia('(pointer:coarse)').matches)return;f
   try{const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;const p=rq&&rq.call(el);
     const lock=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
     if(p&&p.then)p.then(lock).catch(()=>{});else lock()}catch(e){}}
-let padPrev=[{},{}];
-function pollPad(){const ps=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];ps.slice(0,2).forEach((p,idx)=>pad1(p,idx))}
-function pad1(p,idx){const pre=idx===1&&MODE==='2p'?'2':'';
-  const ax=p.axes[0]||0,ay=p.axes[1]||0,b=i=>p.buttons[i]&&p.buttons[i].pressed;
-  const st={left:ax<-.5||b(14),right:ax>.5||b(15),up:ay<-.5||b(12),down:ay>.5||b(13),p:b(2),P:b(3),k:b(0),K:b(1),s:b(5)||b(7),x:b(4)||b(6),start:b(9)};
-  const pv=padPrev[idx];for(const k in st){const kk=k==='start'?k:pre+k;if(st[k]&&!pv[k])down(kk);if(!st[k]&&pv[k])up(kk)}padPrev[idx]=st}
+/* ---------- controle de videogame (Gamepad API, mapeamento "standard": Xbox, PlayStation, Switch Pro, 8BitDo...) ----------
+   Cada controle fica com a vaga em que foi ligado: o 1º é o J1, o 2º é o J2 (no modo 2 jogadores).
+   Fora do modo 2 jogadores, qualquer controle comanda o J1 e também navega nos menus.
+   Botões na luta (posição no controle): baixo = chute, direita = chute forte, esquerda = soco, cima = soco forte,
+   R1/R2 = especial, L1/L2 = super, Start = confirmar/pausar, Select/Back = voltar.
+   No treino, R3 (clicar o direcional direito) muda o boneco e L3 mostra as caixas. */
+const PADMAP={k:[0],K:[1],p:[2],P:[3],s:[5,7],x:[4,6],start:[9],esc:[8],tg:[11],hb:[10]};
+let padSlots=[],padPrev={},padNote=null;
+addEventListener('gamepadconnected',e=>{if(!padSlots.includes(e.gamepad.index))padSlots.push(e.gamepad.index);
+  padNote={t:tick,txt:'CONTROLE '+(padSlots.indexOf(e.gamepad.index)+1)+' CONECTADO'}});
+addEventListener('gamepaddisconnected',e=>{padSlots=padSlots.filter(i=>i!==e.gamepad.index);padNote={t:tick,txt:'CONTROLE DESCONECTADO'}});
+function padState(p){const ax=p.axes[0]||0,ay=p.axes[1]||0,b=i=>{const q=p.buttons[i];return !!q&&(q.pressed||q.value>.5)};
+  const st={left:ax<-.5||b(14),right:ax>.5||b(15),up:ay<-.6||b(12),down:ay>.6||b(13)};
+  for(const k in PADMAP)st[k]=PADMAP[k].some(b);
+  // nos menus o botão de baixo (A/✕) confirma e o da direita (B/○) volta, como nos consoles
+  if(scene!=='fight'){st.p=b(0)||b(2);st.k=b(1)}
+  return st}
+function pollPad(){const all=navigator.getGamepads?navigator.getGamepads():[];const want={};
+  for(const p of all){if(!p||!p.connected)continue;if(!padSlots.includes(p.index))padSlots.push(p.index); // Chrome só avisa depois do 1º botão
+    const slot=padSlots.indexOf(p.index),two=MODE==='2p'&&use2P();if(slot>1&&two)continue;
+    const pre=two&&slot===1?'2':'',st=padState(p);
+    for(const k in st){if(!st[k])continue;const kk=k==='start'||k==='esc'||k==='tg'||k==='hb'?k:pre+k;want[kk]=true}}
+  // aperta só na borda (de solto para apertado) e solta o que o controle deixou de segurar, inclusive se ele desligar
+  for(const k in want)if(!padPrev[k]){au();down(k)}
+  for(const k in padPrev)if(!want[k])up(k);
+  padPrev=want}
 function take(k){const v=pressed[k];pressed[k]=false;return v}
 function clearPressed(){for(const k in pressed)pressed[k]=false;for(const k in pAt)pAt[k]=null}
 
@@ -904,8 +948,10 @@ function drawGrid(g){const x0=g.x+318*g.s,y0=g.y+98*g.s;X.fillStyle='#17102a';X.
   IDS.forEach((id,i)=>{const r=cellRect(g,i);X.fillStyle='#120a1c';X.fillRect(r[0]-4,r[1]-4,r[2]+8,r[3]+8);X.strokeStyle=CH[id].col;X.lineWidth=3;X.strokeRect(r[0]-2,r[1]-2,r[2]+4,r[3]+4);
     X.save();X.imageSmoothingEnabled=false;const p=portrait(i);X.drawImage(p[0],p[1],p[2],p[3],p[4],r[0],r[1],r[2],r[3]);X.restore();
     txt(CH[id].name,r[0]+r[2]/2,r[1]+r[3]+16,12,'#f6e7c6','center','#120a1c','Bungee',4)})}
-function drawIdle(id,x,y,scale,flip,t){const fr=anim(id,'idle'),q=fr[Math.floor(t/rate(id,'idle'))%fr.length],s=SC*scale;
-  X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(A[id],q.x,q.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
+function drawIdle(id,x,y,scale,flip,t){const fr=anim(id,'idle'),i=Math.floor(t/rate(id,'idle'))%fr.length,q=fr[i],s=SC*scale;
+  // enquanto a folha inteira não chegou, usa a folha pequena do parado (mesmos quadros, mesma escala)
+  const small=!A[id]&&META.chars[id].idleSheet,im=small?A[id+'_parado']:A[id],o=small?small.frames[i]:q;if(!im)return;
+  X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(im,o.x,o.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
 function sidePanel(id,left){const x0=left?0:W-372;const g=X.createLinearGradient(x0,0,x0+372,0);
   g.addColorStop(left?0:1,'rgba(20,12,34,.98)');g.addColorStop(left?1:0,'rgba(20,12,34,.75)');X.fillStyle=g;X.fillRect(x0,78,372,H-78);
   drawIdle(id,x0+186,H-92,1.25,!left,tick);
@@ -940,7 +986,10 @@ function drawVS(){X.fillStyle='#120a1c';X.fillRect(0,0,W,H);const k=Math.min(1,p
   gradTxt(CH[P1ID].name,250,H-70,48,'#fff6c2',CH[P1ID].col);gradTxt(CH[P2ID].name,W-250,H-70,48,'#fff6c2',CH[P2ID].col);
   txt(CH[P1ID].sp.name,250,H-28,11,'#f6e7c6','center','#120a1c','Press Start 2P',4);txt(CH[P2ID].sp.name,W-250,H-28,11,'#f6e7c6','center','#120a1c','Press Start 2P',4);
   gradTxt('VS',W/2,H/2-40,140*(1.6-.6*k),'#fff6c2','#ff4a2e');txt(ARENAS[arena].name,W/2,H/2+80,16,'#f6e7c6','center','#120a1c','Press Start 2P',4);
-  txt(ARENAS[arena].sub,W/2,H/2+110,12,'#ffb24a','center','#120a1c','Press Start 2P',4)}
+  txt(ARENAS[arena].sub,W/2,H/2+110,12,'#ffb24a','center','#120a1c','Press Start 2P',4);
+  if(pt>40&&!matchReady()){const off=navigator.onLine===false;
+    txt(off?'SEM INTERNET: ESTE LUTADOR AINDA NÃO FOI BAIXADO':'CARREGANDO'+'...'.slice(0,1+Math.floor(tick/20)%3),W/2,H/2+160,12,off?'#ff8a2a':'#cdb9d8','center','#120a1c','Press Start 2P',3);
+    if(off)txt('ESC / SELECT VOLTA À SELEÇÃO',W/2,H/2+186,10,'#cdb9d8','center','#120a1c','Press Start 2P',3)}}
 /* training aid: vulnerable areas (blue), attack area while active (red) or still to come (dashed) */
 function drawBoxes(){X.save();X.lineWidth=2;
   for(const f of [P1,P2]){const hs=hurt(f)||[];X.strokeStyle='rgba(80,190,255,.95)';X.fillStyle='rgba(80,190,255,.16)';
@@ -994,9 +1043,9 @@ function update(){
   }else if(scene==='select'&&MODE==='2p'){
     pt++;
     if(!locked){{const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
-      if(ok){if(locked2===IDS[selCur])SFX.block();else{locked=P1ID=IDS[selCur];SFX.ok()}}}
+      if(ok){if(locked2===IDS[selCur])SFX.block();else{locked=P1ID=IDS[selCur];needFighter(P1ID);SFX.ok()}}}
     if(!locked2){{const dx=take('2left')?-1:take('2right')?1:0,dy=take('2up')?-1:take('2down')?1:0;if(dx||dy){selCur2=gridMove(selCur2,dx,dy);SFX.menu()}}
-      if(take('2p')){if(locked===IDS[selCur2])SFX.block();else{locked2=P2ID=IDS[selCur2];SFX.ok()}}}
+      if(take('2p')){if(locked===IDS[selCur2])SFX.block();else{locked2=P2ID=IDS[selCur2];needFighter(P2ID);SFX.ok()}}}
     if(take('2k')&&locked2)locked2='';
     if(take('k')){if(locked)locked='';else scene='title'}
     if(esc){scene='title'}
@@ -1005,10 +1054,12 @@ function update(){
     pt++;
     if(!locked){
       {const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
-      if(ok){P1ID=IDS[selCur];const others=IDS.filter(i=>i!==P1ID);P2ID=others[Math.floor(Math.random()*others.length)];locked=P1ID;cpuRoll=50;pt=0;SFX.ok()}
+      if(ok){P1ID=IDS[selCur];let others=IDS.filter(i=>i!==P1ID);if(navigator.onLine===false&&others.some(i=>A[i]))others=others.filter(i=>A[i]);P2ID=others[Math.floor(Math.random()*others.length)];locked=P1ID;cpuRoll=50;pt=0;needFighter(P1ID);needFighter(P2ID);SFX.ok()}
       if(esc||take('k')){scene='title'}
     }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){pickArena();scene='vs';pt=0}}
-  }else if(scene==='vs'){pt++;if(pt>110||(pt>30&&ok)){startMatch();clearPressed()}}
+  }else if(scene==='vs'){pt++;if(!matchReady()){needFighter(P1ID);needFighter(P2ID);need(ARENAS[arena].img+'.jpg').catch(()=>{})}
+    else if(pt>110||(pt>30&&ok)){startMatch();clearPressed();setTimeout(prefetchAll,8000)}
+    if(esc&&!matchReady()){scene='select';locked='';locked2='';cpuRoll=0;SFX.menu()}}
   else if(scene==='fight'){
     if(paused){if(take('up')||take('down')){pauseSel^=1;SFX.menu()}
       if(ok||esc){if(pauseSel===0||esc)paused=false;else{paused=false;scene='title'}}clearPressed();return}
@@ -1030,6 +1081,8 @@ function draw(){
   else if(scene==='vs')drawVS();
   else if(scene==='fight')drawFight();
   else if(scene==='result')drawResult();
+  if(padNote&&tick-padNote.t<150){X.fillStyle='rgba(18,10,28,.88)';X.fillRect(W/2-230,12,460,34);
+    txt(padNote.txt,W/2,30,12,'#2fd1bd','center','#120a1c','Press Start 2P',3)}
 }
 let last=0,acc=0,manual=false;
 function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
@@ -1037,7 +1090,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
-  get projs(){return projs},get scene(){return scene},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
+  get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
   manual(v){manual=v},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
@@ -1055,8 +1108,14 @@ cv.addEventListener('pointerdown',e=>{au();goFull();cv.focus();const r=cv.getBou
 
 (async()=>{requestAnimationFrame(loop);
   try{await Promise.race([document.fonts.load('20px "Bungee"'),new Promise(r=>setTimeout(r,2500))]);await document.fonts.load('12px "Press Start 2P"').catch(()=>{})}catch(e){}
-  const [meta,...ims]=await Promise.all([fetch('assets/sprites.json').then(r=>r.json()),...files.map(img)]);
-  META=meta;SC=META.scale||1.45;files.forEach((f,i)=>A[f.split('.')[0]]=ims[i]);prep();scene='title';cv.focus()})();
+  // nos testes (?teste, menos ?teste=carga) tudo carrega antes, para PB.match poder começar qualquer luta na hora
+  const boot=/teste/.test(location.search)&&!/carga/.test(location.search)?[...files,...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...ARENAS.map(a=>a.img+'.jpg')]:files;
+  const [meta,...ims]=await Promise.all([fetch('assets/sprites.json').then(r=>r.json()),...boot.map(img)]);
+  META=meta;SC=META.scale||1.45;boot.forEach((f,i)=>A[f.split('.')[0]]=ims[i]);prep();scene='title';cv.focus();
+  if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)prefetchAll()})();
+/* jogar offline e instalar como app (não roda nos testes nem em páginas sem service worker) */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/teste/.test(location.search))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>

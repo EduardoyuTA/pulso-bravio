@@ -8,7 +8,7 @@ Jogo de luta 2D no estilo fliperama dos anos 90, com pixel art própria com duas
 
 ## Como jogar
 
-- **Online:** abra o link acima.
+- **Online:** abra o link acima. Funciona com teclado, toque ou controle de videogame, e dá para instalar como app.
 - **No computador:** o jogo carrega as imagens com `fetch`, então precisa de um servidor local (abrir o `index.html` com dois cliques não funciona em todos os navegadores):
 
 ```bash
@@ -45,6 +45,24 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Jogador 2 | setas | `J` `U` `K` `I` `L` `O` |
 
 No celular aparecem botões na tela.
+
+### Controle de videogame
+
+Qualquer controle que o navegador reconheça (Xbox, PlayStation, Switch Pro, 8BitDo...). Conecte e aperte um botão. No modo 2 jogadores, o 1º controle ligado é o J1 e o 2º é o J2; dá para misturar controle e teclado.
+
+| Ação | Botão |
+|---|---|
+| Mover | direcional ou alavanca esquerda |
+| Soco / soco forte | `□`/`X` e `△`/`Y` |
+| Chute / chute forte | `✕`/`A` e `○`/`B` |
+| Especial / supergolpe | `R1` (ou `R2`) / `L1` (ou `L2`) |
+| Pausar / voltar | `Start` / `Select` |
+| Nos menus | `✕`/`A` confirma, `○`/`B` volta |
+| Treino | `R3` muda o boneco, `L3` mostra as caixas |
+
+### Jogar sem internet e instalar
+
+Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutadores da luta escolhida; depois que a primeira luta começa, o resto do elenco baixa aos poucos em segundo plano. Daí em diante abre sem internet. No Chrome/Edge aparece "Instalar app"; no iPhone, Compartilhar > Adicionar à Tela de Início.
 
 ## Lutadores
 
@@ -96,6 +114,8 @@ npx playwright install chromium
 npm test
 ```
 
+`testes/navegador.test.mjs` confere a carga em duas etapas, o controle de videogame (1 e 2 jogadores) e os arquivos do app (manifesto, service worker, fontes locais).
+
 `testes/combate.test.mjs` abre o jogo num navegador sem janela, avança a simulação quadro a quadro e confere os golpes aéreos, a troca simultânea, a defesa, o comando de especial, projéteis, supergolpe (inclusive a punição quando defendido), canto sem sequência infinita, queda e partidas inteiras CPU contra CPU.
 
 ### Equilíbrio
@@ -105,6 +125,13 @@ npm run equilibrio        # ou: node testes/equilibrio.mjs 200
 ```
 
 Põe a CPU contra a CPU em todos os pares de lutadores, dos dois lados, e mostra a porcentagem de vitórias. Mede o lutador junto com o estilo da CPU, então vale como termômetro e não substitui jogar.
+
+## Publicar
+
+- **GitHub Pages:** `.github/workflows/publicar.yml` roda os testes e publica a pasta `jogo/` a cada push na `main`. Precisa ligar uma vez em *Settings > Pages > Source: GitHub Actions*.
+- **itch.io:** `bash codigo/empacotar.sh` gera `dist/pulso-bravio-web.zip` (o mesmo zip fica nos *Artifacts* de cada execução do workflow). No itch.io: novo projeto, tipo *HTML*, envie o zip e marque "This file will be played in the browser", tamanho 1152 x 648 com botão de tela cheia.
+
+O script troca a versão do service worker em cada publicação, para os jogadores receberem os arquivos novos.
 
 ### Atualizar os sprites do jogo
 
@@ -116,6 +143,14 @@ python codigo/importar_artes.py artes/Pulso-Bravio-Artes jogo/assets
 ```
 
 O script junta as folhas de cada lutador em um `.webp`, escala 1,45x, atualiza `jogo/assets/sprites.json` e recalcula as áreas atingíveis de cada quadro (`codigo/caixas_combate.py`).
+
+Depois, deixe as folhas leves para o navegador (precisa do `cwebp`: pacote `webp` no Linux, `brew install webp` no Mac):
+
+```bash
+python codigo/otimizar_sprites.py jogo/assets
+```
+
+Ele regrava cada folha em "quase sem perda" (no máximo ~8 de 255 por canal, sem borrar contorno) e gera `<id>_parado.webp`, a folha pequena que a seleção usa antes de a folha inteira baixar.
 
 ---
 

@@ -54,6 +54,9 @@ No celular aparecem botões na tela.
 | **Breu** | Força com manoplas de latão | Estouro de Latão | Martelo do Porto |
 | **Dália** | Capoeira | Giro Violeta | Ciranda Violeta |
 | **Faísca** | Kickboxing de longo alcance | Curto-Circuito | Descarga Total |
+| **Brasa** | Contra-ataque com golpes de palma | Estalo de Brasa | Labareda de Palmas |
+| **Garança** | Esquiva e chutes de varredura | Vazante (carrinho baixo) | Pororoca |
+| **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Âncora do Cais |
 
 ## Estrutura
 

@@ -37,9 +37,9 @@ async function test(name,fn){try{const r=await page.evaluate(fn);if(r===true){pa
   catch(e){fail++;out.push('  ERRO '+name+'  → '+e.message.split('\n')[0])}}
 
 /* ---------- 1. golpes aéreos ---------- */
-await test('8 golpes aéreos: preparação sem caixa, impacto com caixa, recuperação sem caixa, quadro e colisão no mesmo relógio',()=>{
+await test('Golpes aéreos de todo o elenco: preparação sem caixa, impacto com caixa, recuperação sem caixa, quadro e colisão no mesmo relógio',()=>{
   const bad=[];
-  for(const id of ['iris','breu','dalia','faisca'])for(const mv of ['jp','jk']){
+  for(const id of Object.keys(PB.CH))for(const mv of ['jp','jk']){
     H.fight(id,id==='breu'?'iris':'breu','treino');const A=PB.P1,m=PB.CH[id].moves[mv];
     A.st='jump';A.y=200;A.vy=0;PB.startMove(A,mv);
     for(let t=0;t<m.len;t++){A.t=t;const fr=PB.curFrame(A),hb=PB.hitbox(A),inImpact=t>=m.act[0]&&t<m.act[1];
@@ -188,6 +188,25 @@ await test('Encostado no canto, soco fraco repetido não vira sequência infinit
     let g=0,max=0;while(g++<900&&D.hp>0){if(['idle','walk'].includes(A.st)&&PB.hitstop===0)H.tap('p');H.step();max=Math.max(max,A.combo||0)}
     r[corner?'canto':'meio']={max,hp:D.hp}}
   return r.canto.max<=r.meio.max&&r.canto.max<=8&&r.canto.hp>50||r});
+
+/* ---------- Garança e Lastro ---------- */
+await test('Vazante (Garança) e Âncora (Lastro) são baixas: pegam quem defende em pé, não quem defende agachado',()=>{
+  const r={};
+  for(const id of ['garanca','lastro'])for(const crouch of [0,1]){
+    const [A,D]=H.fight(id,'iris');H.place(300,id==='garanca'?520:700);PB.down('2right');if(crouch)PB.down('2down');H.step();
+    PB.startMove(A,'spec');let g=0,blk=false;while(g++<200){H.step();if(D.st==='bstun')blk=true}
+    PB.up('2right');PB.up('2down');r[id+(crouch?' agachado':' em pé')]={blk,dano:100-D.hp}}
+  const ok=['garanca','lastro'].every(id=>!r[id+' em pé'].blk&&r[id+' em pé'].dano>=10&&r[id+' agachado'].blk&&r[id+' agachado'].dano<=3);
+  return ok||r});
+await test('Supergolpes da Garança e do Lastro encaixam todos os golpes',()=>{
+  const r={};
+  for(const id of ['garanca','lastro']){const [A,D]=H.fight(id,'iris');H.place(400,560);A.meter=100;H.tap('x');let g=0,drops=0,hp=D.hp;
+    while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
+    r[id]={drops,dano:100-D.hp}}
+  return r.garanca.drops===5&&r.garanca.dano===36&&r.lastro.drops===4&&r.lastro.dano===37||r});
+await test('Garança e Lastro na seleção: grade 4 + 3 e retratos carregados',()=>{
+  const ids=Object.keys(PB.CH);const miss=['garanca','lastro'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
+  return miss.length===0&&ids.length===7||{ids,miss}});
 
 /* ---------- 5. partida inteira ---------- */
 await test('CPU contra CPU até o fim: rounds, vitória e tela de resultado',()=>{

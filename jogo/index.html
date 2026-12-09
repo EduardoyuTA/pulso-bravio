@@ -62,8 +62,10 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 const cv=document.getElementById('c'),X=cv.getContext('2d');
 const W=1152,H=648,GROUND=592,LEFT=70,RIGHT=W-70;
 const A={};let META=null;
-const IDS=['iris','breu','dalia','faisca','brasa'];
-const files=['arena.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),'brasa_retrato.png'];
+const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro'];
+// quem não está pintado na select.jpg usa assets/<id>_retrato.png
+const EXTRA=IDS.slice(4);
+const files=['arena.jpg','title_a.jpg','title_b.jpg','select.jpg',...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...EXTRA.map(i=>i+'_retrato.png')];
 function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
 
 /* ---------- settings ---------- */
@@ -280,7 +282,33 @@ const CH={
    ckick:{anim:'ckick',s:6,a:5,r:11,depth:100,dmg:7,stun:16,push:7,low:1,kd:1,crouch:1},
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:100,dmg:8,stun:16,push:7,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:80,dmg:6,stun:14,push:5,high:1},
-   spec:{anim:'spec',s:13,a:4,r:20,proj:1,dmg:8,stun:16,push:7}}}
+   spec:{anim:'spec',s:13,a:4,r:20,proj:1,dmg:8,stun:16,push:7}}},
+ garanca:{name:'GARANÇA',w:46,walk:[4.5,3.9],jump:[-17.5,5.1],col:'#2fc8d8',cell:5,
+  sp:{type:'rush',name:'VAZANTE',speed:12,dmg:11,chip:2,stun:18,push:11,kd:1,box:[0,150,0,95],fxY:28},
+  ai:{range:200,pick:['ckick','kick','hkick','ckick','jab','cpunch'],spec:.35,jump:.1},
+  moves:{
+   jab:{anim:'jab',s:3,a:3,r:6,depth:70,dmg:4,stun:13,push:6},
+   strong:{anim:'strong',s:5,a:4,r:11,depth:82,dmg:8,stun:17,push:9},
+   kick:{anim:'kick',s:5,a:4,r:10,depth:90,dmg:6,stun:15,push:8},
+   hkick:{anim:'hkick',s:8,a:5,r:15,depth:100,dmg:10,stun:19,push:11},
+   cpunch:{anim:'cpunch',s:3,a:3,r:6,depth:70,dmg:4,stun:12,push:5,crouch:1},
+   ckick:{anim:'ckick',s:5,a:5,r:12,depth:110,dmg:8,stun:16,push:8,low:1,kd:1,crouch:1},
+   jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:95,dmg:8,stun:16,push:6,high:1},
+   jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:6,stun:14,push:5,high:1},
+   spec:{anim:'spec',s:9,a:20,r:14,rush:1,low:1,dmg:11,stun:18,push:11,kd:1}}},
+ lastro:{name:'LASTRO',w:58,walk:[3.5,2.8],jump:[-15.5,4],col:'#e0662a',cell:6,
+  sp:{type:'proj',name:'ÂNCORA',speed:7,life:60,dmg:10,chip:2,stun:18,push:11,low:1,y:34,sfx:'charge'},
+  ai:{range:185,pick:['strong','cpunch','hkick','jab','strong','ckick'],spec:.35,jump:.05},
+  moves:{
+   jab:{anim:'jab',s:4,a:3,r:7,depth:75,dmg:5,stun:14,push:7},
+   strong:{anim:'strong',s:7,a:4,r:15,depth:90,dmg:11,stun:19,push:11},
+   kick:{anim:'kick',s:6,a:4,r:11,depth:85,dmg:8,stun:16,push:8},
+   hkick:{anim:'hkick',s:9,a:5,r:17,depth:95,dmg:12,stun:20,push:12,kd:1},
+   cpunch:{anim:'cpunch',s:4,a:4,r:8,depth:80,dmg:6,stun:14,push:6,crouch:1},
+   ckick:{anim:'ckick',s:7,a:5,r:13,depth:100,dmg:8,stun:17,push:8,low:1,kd:1,crouch:1},
+   jk:{anim:'jk',air:1,s:6,a:6,r:11,depth:90,dmg:10,stun:17,push:7,high:1},
+   jp:{anim:'jp',air:1,s:4,a:5,r:9,depth:80,dmg:9,stun:16,push:6,high:1},
+   spec:{anim:'spec',s:15,a:4,r:20,proj:1,dmg:10,stun:18,push:11}}}
 };
 const FALLBACK={strong:'jab',hkick:'kick',cpunch:'crouch',ckick:'kick',jp:'jab',jk:'kick',spec:'strong',rise:'crouch',cblock:'block',block:'idle',hit:'idle',win:'idle',walk:'idle',crouch:'idle',jump:'idle',ko:'hit'};
 function animO(id,n){const A=META.chars[id].anims;let k=n,g=0;while(!A[k]&&g++<6)k=FALLBACK[k]||'idle';return A[k]}
@@ -328,7 +356,9 @@ const SUPER={
   breu:{name:'MARTELO DO PORTO',seq:['strong','hkick','strong','spec'],dmg:[7,8,8,16]},
   dalia:{name:'CIRANDA VIOLETA',seq:['ckick','kick','hkick','kick','spec'],dmg:[5,5,6,5,15]},
   brasa:{name:'LABAREDA DE PALMAS',seq:['jab','strong','kick','strong','spec'],dmg:[5,6,5,6,15]},
-  faisca:{name:'DESCARGA TOTAL',seq:['kick','hkick','kick','hkick','spec'],dmg:[5,6,5,6,15]}};
+  faisca:{name:'DESCARGA TOTAL',seq:['kick','hkick','kick','hkick','spec'],dmg:[5,6,5,6,15]},
+  garanca:{name:'POROROCA',seq:['ckick','kick','hkick','ckick','spec'],dmg:[5,5,6,5,15]},
+  lastro:{name:'ÂNCORA DO CAIS',seq:['strong','cpunch','hkick','spec'],dmg:[7,6,8,16]}};
 let cutin=null;
 function gainMeter(f,v){if(phase==='fight')f.meter=Math.min(100,(f.meter||0)+v)}
 function startSuper(f){const sd=SUPER[f.id];f.meter=0;f.supQ=sd.seq.map((n,i)=>({n,dmg:sd.dmg[i],last:i===sd.seq.length-1}));
@@ -417,7 +447,7 @@ function updateF(f){
   else if(f.st==='rise'){if(f.t>14)setSt(f,'idle')}
   else if(f.st==='ko'||f.st==='win'){}
   else if(f.st==='atk'){const m=f.mv;
-    if(m.proj&&f.t===m.act[0]&&!f.fired){f.fired=true;const sp=f.c.sp,pm=m.sup?{...sp,dmg:m.dmg,kd:1,sup:1,stun:30}:sp;projs.push({o:f,x:f.x+f.face*120,y:GROUND-sp.y,vx:f.face*sp.speed,t:0,life:m.sup?sp.life+20:sp.life,m:pm,big:m.sup?1.6:1});(f.id==='breu'?SFX.charge:SFX.pulso)()}
+    if(m.proj&&f.t===m.act[0]&&!f.fired){f.fired=true;const sp=f.c.sp,pm=m.sup?{...sp,dmg:m.dmg,kd:1,sup:1,stun:30}:sp;projs.push({o:f,x:f.x+f.face*120,y:GROUND-sp.y,vx:f.face*sp.speed,t:0,life:m.sup?sp.life+20:sp.life,m:pm,big:m.sup?1.6:1});(f.id==='breu'||sp.sfx==='charge'?SFX.charge:SFX.pulso)()}
     if(m.rush){if(f.t===m.act[0]){f.vx=f.face*f.c.sp.speed;SFX.whiff();SFX.pulso()} if(f.t>=m.act[0]&&f.t<m.act[1]){f.x+=f.vx;f.vx*=.97}}
     if(m.sup&&f.t<7&&Math.abs(o.x-f.x)>150)f.x+=f.face*11;
     if(f.t>=mvLen(m)){f.mv=null;setSt(f,m.crouch&&i.d?'crouch':'idle');if(f.supQ&&f.supQ.length)nextSuperSeg(f);else f.supQ=null}}
@@ -487,7 +517,7 @@ function hurt(f){if(f.st==='down'||f.st==='ko')return null;return hurtRel(f,curF
 function atkRel(m){if(m.box)return m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;return [Math.max(p[0],p[1]-m.depth),p[1],p[2],p[3]]}
 function hitbox(f){
   if(!activeNow(f)||f.hitDone)return null;const m=f.mv;
-  if(m.rush)return worldBox(f,[0,130,30,260]);if(m.proj)return null;
+  if(m.rush)return worldBox(f,f.c.sp.box||[0,130,30,260]);if(m.proj)return null;
   return worldBox(f,atkRel(m))}
 const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
 
@@ -536,7 +566,11 @@ const STYLE={
   // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
   brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.2,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
-  faisca:{ideal:245,adv:.55,retreat:.85,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1,jumpMul:.8,ginga:0,wait:.15,spMode:'far'}};
+  faisca:{ideal:245,adv:.55,retreat:.85,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1,jumpMul:.8,ginga:0,wait:.15,spMode:'far'},
+  // Garança: esquiva, entra e sai da distância e derruba com varreduras baixas e a Vazante
+  garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:.9,jumpMul:.9,ginga:1,wait:.15,spMode:'rush'},
+  // Lastro: caratê de base baixa, firme no meio da tela, golpes secos e a Âncora rasteira pelo chão
+  lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:1.05,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'}};
 function ai(f){
   const o=opp(f),D=DIF[S.dif],a=f.ai,st=f.c.ai,ST=STYLE[f.id],dx=o.x-f.x,dist=Math.abs(dx);
   const fwd=dx>0?'r':'l',back=dx>0?'l':'r';
@@ -686,7 +720,7 @@ function drawF(f){
   X.translate(Math.round(f.x+(f.hs>0?(tick%2?5:-5):0)),0);if(f.face<0)X.scale(-1,1);
   X.drawImage(sh,fr.x,fr.y,fr.w,fr.h,Math.round(-fr.ax*SC),dy,dw,dh);
   if(f.flash>3){X.globalAlpha=.55;X.drawImage(flashBuf(f.id,fr),Math.round(-fr.ax*SC),dy,dw,dh)}
-  if(f.st==='atk'&&f.mv.rush&&f.t>=f.mv.act[0]&&f.t<f.mv.act[1]){const fx=META.chars[f.id].fx;if(fx){const q=fx.frames[1+Math.floor(f.t/4)%2];X.globalAlpha=.9;X.drawImage(A[f.id+'_fx'],q.x,q.y,q.w,q.h,Math.round(40-q.ax*SC),Math.round(GROUND-f.y-170-q.ay*SC),q.w*SC,q.h*SC)}}
+  if(f.st==='atk'&&f.mv.rush&&f.t>=f.mv.act[0]&&f.t<f.mv.act[1]){const fx=META.chars[f.id].fx;if(fx){const q=fx.frames[1+Math.floor(f.t/4)%2];X.globalAlpha=.9;X.drawImage(A[f.id+'_fx'],q.x,q.y,q.w,q.h,Math.round(40-q.ax*SC),Math.round(GROUND-f.y-(f.c.sp.fxY||170)-q.ay*SC),q.w*SC,q.h*SC)}}
   X.restore()}
 const FB=new Map();
 function flashBuf(id,fr){if(FB.has(fr))return FB.get(fr);const c=document.createElement('canvas');c.width=fr.w;c.height=fr.h;const g=c.getContext('2d');
@@ -781,19 +815,19 @@ function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt('◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
 let SEL=null;
-// retratos pintados na select.jpg (Íris, Breu, Dália, Faísca); a Brasa usa brasa_retrato.png
+// retratos pintados na select.jpg (Íris, Breu, Dália, Faísca); os outros usam <id>_retrato.png
 const PORT=[[324,105,486,268],[490,105,649,268],[326,277,484,440],[491,277,648,440]];
-function portrait(i){if(i<PORT.length){const c=PORT[i],sz=c[3]-c[1]-38;return[A.select,(c[0]+c[2]-sz)/2,c[1]+30,sz,sz]}const im=A.brasa_retrato;return[im,0,0,im.width,im.height]}
-// grade de seleção em duas linhas (3 + 2), desenhada por cima da grade pintada
-const GRID=[[0,1,2],[3,4]],CS=104,CG=10,GX=486.5,GY=110;
-const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*(CS+CG+56);return[x,y,x+CS,y+CS]});
+function portrait(i){if(i<PORT.length){const c=PORT[i],sz=c[3]-c[1]-38;return[A.select,(c[0]+c[2]-sz)/2,c[1]+30,sz,sz]}const im=A[IDS[i]+'_retrato'];return[im,0,0,im.width,im.height]}
+// grade de seleção em duas linhas (4 + 3), desenhada por cima da grade pintada
+const GRID=[[0,1,2,3],[4,5,6]],CS=74,CG=10,GX=486.5,GY=150;
+const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*(CS+CG+48);return[x,y,x+CS,y+CS]});
 function gridMove(i,dx,dy){let r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i);
   if(dx){const g=GRID[r];return g[(c+dx+g.length)%g.length]}r=(r+dy+GRID.length)%GRID.length;return GRID[r][Math.min(c,GRID[r].length-1)]}
 function cellRect(g,i){const c=CELLS[i];return[g.x+c[0]*g.s,g.y+c[1]*g.s,(c[2]-c[0])*g.s,(c[3]-c[1])*g.s]}
 function drawGrid(g){const x0=g.x+318*g.s,y0=g.y+98*g.s;X.fillStyle='#17102a';X.fillRect(x0,y0,(655-318)*g.s,(448-98)*g.s);
   IDS.forEach((id,i)=>{const r=cellRect(g,i);X.fillStyle='#120a1c';X.fillRect(r[0]-4,r[1]-4,r[2]+8,r[3]+8);X.strokeStyle=CH[id].col;X.lineWidth=3;X.strokeRect(r[0]-2,r[1]-2,r[2]+4,r[3]+4);
     X.save();X.imageSmoothingEnabled=false;const p=portrait(i);X.drawImage(p[0],p[1],p[2],p[3],p[4],r[0],r[1],r[2],r[3]);X.restore();
-    txt(CH[id].name,r[0]+r[2]/2,r[1]+r[3]+18,16,'#f6e7c6','center','#120a1c','Bungee',4)})}
+    txt(CH[id].name,r[0]+r[2]/2,r[1]+r[3]+16,12,'#f6e7c6','center','#120a1c','Bungee',4)})}
 function drawIdle(id,x,y,scale,flip,t){const fr=anim(id,'idle'),q=fr[Math.floor(t/rate(id,'idle'))%fr.length],s=SC*scale;
   X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(A[id],q.x,q.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
 function sidePanel(id,left){const x0=left?0:W-372;const g=X.createLinearGradient(x0,0,x0+372,0);

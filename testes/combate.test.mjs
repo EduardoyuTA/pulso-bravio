@@ -189,6 +189,16 @@ await test('Encostado no canto, soco fraco repetido não vira sequência infinit
     r[corner?'canto':'meio']={max,hp:D.hp}}
   return r.canto.max<=r.meio.max&&r.canto.max<=8&&r.canto.hp>50||r});
 
+await test('Todo lutador consegue pular por cima de todo projétil (com o tempo certo, pulando para a frente)',()=>{
+  const ids=Object.keys(PB.CH),bad=[];
+  for(const s of ids){const sp=PB.CH[s].sp;if(!sp||sp.type!=='proj')continue;
+    for(const j of ids){let ok=0;
+      for(const dist of [320,440,560])for(let delay=0;delay<60&&!ok;delay++){const [A,B]=H.fight(s,j,'2p');H.place(250,250+dist);PB.startMove(A,'spec');A.st='atk';
+        for(let i=0;i<160;i++){if(i===delay){PB.down('2up');PB.down('2left')}H.step();PB.hitstop=0;if(i>=delay)PB.up('2up');if(B.hp<100||(!PB.projs.length&&i>20))break}
+        PB.up('2left');if(B.hp===100)ok=1}
+      if(!ok)bad.push(j+' não passa por cima de '+s)}}
+  return bad.length?bad:true});
+
 /* ---------- Garança e Lastro ---------- */
 await test('Vazante (Garança) e Âncora (Lastro) são baixas: pegam quem defende em pé, não quem defende agachado',()=>{
   const r={};
@@ -215,6 +225,33 @@ await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fix
   S.arena=2;PB.pickArena();const fixed=PB.arena;S.arena=1;PB.pickArena();const fixed1=PB.arena;S.arena=old;
   const alt=seq[0]!==seq[1]&&seq[1]!==seq[2]&&seq[0]===seq[2];
   return PB.ARENAS.length===2&&alt&&fixed===1&&fixed1===0||{seq,fixed,fixed1}});
+
+/* ---------- modo arcade ---------- */
+await test('Arcade: escolhe no menu, enfrenta os outros 6 sem repetir, perde, continua e chega à tela final',()=>{
+  const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
+  PB.scene='title';key('start');                // LUTAR → modo de jogo (ARCADE é a primeira opção)
+  key('start');if(PB.MODE!=='arcade')return {mode:PB.MODE};
+  key('right');key('start');const me=PB.P1ID,arc=PB.ARC;
+  const order=arc&&arc.order.slice();
+  if(!order||order.length!==6||new Set(order).size!==6||order.includes(me))return {order,me};
+  const seen=[];let lost=false,g=0;
+  while(PB.scene!=='ending'&&g++<40){
+    let h=0;while(PB.scene!=='fight'&&h++<600)PB.update();
+    seen.push(PB.P2ID);const loseNow=!lost&&PB.ARC.stage===2;
+    h=0;while(PB.scene==='fight'&&h++<30000){if(PB.phase==='fight'){const v=loseNow?PB.P1:PB.P2;v.hp=0;v.lag=0}PB.update()}
+    for(let i=0;i<50;i++)PB.update();
+    if(loseNow){lost=true;if(PB.P2.wins<2)return {semDerrota:PB.P2.wins}}
+    key('start')}
+  const exp=[...order.slice(0,3),order[2],...order.slice(3)];
+  return PB.scene==='ending'&&PB.ARC.cont===1&&JSON.stringify(seen)===JSON.stringify(exp)||{scene:PB.scene,cont:PB.ARC&&PB.ARC.cont,seen,exp}});
+await test('Arcade: a CPU fica mais difícil ao longo da escada e respeita a dificuldade escolhida',()=>{
+  const S=PB.S,d0=S.dif,out=[];
+  for(const d of [0,1,2]){S.dif=d;PB.match('iris','breu','arcade');PB.startArcade('iris');const r=[];for(let k=0;k<6;k++){PB.ARC.stage=k;r.push(PB.curDif())}out.push(r.join(''))}
+  S.dif=d0;return out.join(' ')==='000001 001112 112222'||out});
+await test('Frases de vitória e finais em pt-BR para todo o elenco, curtas para caber na tela',()=>{
+  const bad=[];for(const id of Object.keys(PB.CH)){const q=PB.QUOTES[id],e=PB.ENDINGS[id];
+    if(!q||q.length<2||q.some(t=>t.length>70))bad.push(id+' frases');if(!e||e.length>110)bad.push(id+' final')}
+  return bad.length?bad:true});
 
 /* ---------- 5. partida inteira ---------- */
 /* ---------- CPU (09/12): projéteis, punição e leitura ---------- */

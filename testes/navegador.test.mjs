@@ -43,10 +43,10 @@ const sheets=()=>IDS.filter(id=>got.includes('/assets/'+id+'.webp'));
 check('Antes do título não baixa nenhuma folha inteira de lutador nem arena',
   sheets().length===0&&!got.some(p=>/arena\.jpg|oficinas\.jpg/.test(p))&&IDS.every(id=>got.includes('/assets/'+id+'_parado.webp'))||{got});
 
-// do título até a luta só com o controle: Start, Start (1 jogador), A escolhe a Dália
+// do título até a luta só com o controle: Start, baixo + A (1 jogador, abaixo do ARCADE), A escolhe a Dália
 const res=await page.evaluate(async()=>{PB.manual(true);addPad();const P=PADS[0];
   const step=n=>{for(let i=0;i<n;i++)PB.update()};const press=async b=>{P.b[b]=true;step(2);P.b[b]=false;step(2)};
-  const log=[];await press(9);log.push(PB.scene);await press(0);log.push(PB.scene,PB.MODE);
+  const log=[];await press(9);log.push(PB.scene);P.axes[1]=1;step(2);P.axes[1]=0;step(2);await press(0);log.push(PB.scene,PB.MODE);
   P.axes[0]=1;step(2);P.axes[0]=0;step(2);P.axes[0]=1;step(2);P.axes[0]=0;step(2); // direita duas vezes
   await press(0);log.push(PB.scene);
   for(let i=0;i<400&&PB.scene!=='fight';i++){step(1);if(PB.scene==='vs')await new Promise(r=>setTimeout(r,5))}

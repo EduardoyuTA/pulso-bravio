@@ -1,0 +1,54 @@
+"""Deixa os sprites leves para o navegador.
+
+Uso (na raiz do repositório, depois de importar_artes.py):
+    python3 codigo/otimizar_sprites.py jogo/assets
+
+Para cada lutador de sprites.json:
+  1. regrava <id>.webp em "quase sem perda" (cwebp -near_lossless), que mexe no máximo
+     alguns tons por canal e não borra contorno nem muda a grade de pixel;
+  2. gera <id>_parado.webp, uma folha pequena só com os quadros parados, usada na
+     seleção e na tela VS antes de a folha inteira terminar de baixar.
+
+Um lutador já otimizado (campo "opt" em sprites.json) não é recomprimido: rodar duas
+vezes não acumula perda. importar_artes.py regrava a folha sem perda e apaga o campo,
+então basta rodar este script de novo depois de importar.
+Precisa do cwebp (pacote "webp" no Linux, "brew install webp" no Mac).
+"""
+import json, os, subprocess, sys, tempfile
+from PIL import Image
+
+NEAR = 20  # 0 = mais compressão, 100 = sem perda; 20 erra no máximo ~8 de 255 por canal
+
+
+def cwebp(png, out):
+    subprocess.run(['cwebp', '-quiet', '-lossless', '-near_lossless', str(NEAR), '-z', '9', '-exact', png, '-o', out], check=True)
+
+
+def main(assets):
+    path = os.path.join(assets, 'sprites.json')
+    meta = json.load(open(path, encoding='utf-8'))
+    tmp = tempfile.mkdtemp()
+    for cid, c in meta['chars'].items():
+        sheet = os.path.join(assets, c['sheet'])
+        im = Image.open(sheet).convert('RGBA')
+        before = os.path.getsize(sheet)
+        # folha do parado: quadros lado a lado, mesma escala e mesma origem nos pés
+        fr = c['anims']['idle']['frames']
+        idle = Image.new('RGBA', (sum(f['w'] for f in fr) + len(fr), max(f['h'] for f in fr)))
+        pos, x = [], 0
+        for f in fr:
+            idle.paste(im.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])), (x, 0))
+            pos.append({'x': x, 'y': 0}); x += f['w'] + 1
+        p = os.path.join(tmp, cid + '_parado.png'); idle.save(p)
+        cwebp(p, os.path.join(assets, cid + '_parado.webp'))
+        c['idleSheet'] = {'sheet': cid + '_parado.webp', 'frames': pos}
+        if c.get('opt') != NEAR:
+            p = os.path.join(tmp, cid + '.png'); im.save(p)
+            cwebp(p, sheet); c['opt'] = NEAR
+        print(f'{cid:8s} {before // 1024:5d} KB -> {os.path.getsize(sheet) // 1024:5d} KB'
+              f'  (parado {os.path.getsize(os.path.join(assets, cid + "_parado.webp")) // 1024} KB)')
+    json.dump(meta, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else 'jogo/assets')

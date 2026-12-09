@@ -226,6 +226,33 @@ await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fix
   const alt=seq[0]!==seq[1]&&seq[1]!==seq[2]&&seq[0]===seq[2];
   return PB.ARENAS.length===2&&alt&&fixed===1&&fixed1===0||{seq,fixed,fixed1}});
 
+/* ---------- modo arcade ---------- */
+await test('Arcade: escolhe no menu, enfrenta os outros 6 sem repetir, perde, continua e chega à tela final',()=>{
+  const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
+  PB.scene='title';key('start');                // LUTAR → modo de jogo (ARCADE é a primeira opção)
+  key('start');if(PB.MODE!=='arcade')return {mode:PB.MODE};
+  key('right');key('start');const me=PB.P1ID,arc=PB.ARC;
+  const order=arc&&arc.order.slice();
+  if(!order||order.length!==6||new Set(order).size!==6||order.includes(me))return {order,me};
+  const seen=[];let lost=false,g=0;
+  while(PB.scene!=='ending'&&g++<40){
+    let h=0;while(PB.scene!=='fight'&&h++<600)PB.update();
+    seen.push(PB.P2ID);const loseNow=!lost&&PB.ARC.stage===2;
+    h=0;while(PB.scene==='fight'&&h++<30000){if(PB.phase==='fight'){const v=loseNow?PB.P1:PB.P2;v.hp=0;v.lag=0}PB.update()}
+    for(let i=0;i<50;i++)PB.update();
+    if(loseNow){lost=true;if(PB.P2.wins<2)return {semDerrota:PB.P2.wins}}
+    key('start')}
+  const exp=[...order.slice(0,3),order[2],...order.slice(3)];
+  return PB.scene==='ending'&&PB.ARC.cont===1&&JSON.stringify(seen)===JSON.stringify(exp)||{scene:PB.scene,cont:PB.ARC&&PB.ARC.cont,seen,exp}});
+await test('Arcade: a CPU fica mais difícil ao longo da escada e respeita a dificuldade escolhida',()=>{
+  const S=PB.S,d0=S.dif,out=[];
+  for(const d of [0,1,2]){S.dif=d;PB.match('iris','breu','arcade');PB.startArcade('iris');const r=[];for(let k=0;k<6;k++){PB.ARC.stage=k;r.push(PB.curDif())}out.push(r.join(''))}
+  S.dif=d0;return out.join(' ')==='000001 001112 112222'||out});
+await test('Frases de vitória e finais em pt-BR para todo o elenco, curtas para caber na tela',()=>{
+  const bad=[];for(const id of Object.keys(PB.CH)){const q=PB.QUOTES[id],e=PB.ENDINGS[id];
+    if(!q||q.length<2||q.some(t=>t.length>70))bad.push(id+' frases');if(!e||e.length>110)bad.push(id+' final')}
+  return bad.length?bad:true});
+
 /* ---------- 5. partida inteira ---------- */
 /* ---------- CPU (09/12): projéteis, punição e leitura ---------- */
 await test('Investida especial atravessa projétil: Giro Violeta passa pela Maré de Punhos e acerta a Íris',()=>{

@@ -189,6 +189,16 @@ await test('Encostado no canto, soco fraco repetido não vira sequência infinit
     r[corner?'canto':'meio']={max,hp:D.hp}}
   return r.canto.max<=r.meio.max&&r.canto.max<=8&&r.canto.hp>50||r});
 
+await test('Todo lutador consegue pular por cima de todo projétil (com o tempo certo, pulando para a frente)',()=>{
+  const ids=Object.keys(PB.CH),bad=[];
+  for(const s of ids){const sp=PB.CH[s].sp;if(!sp||sp.type!=='proj')continue;
+    for(const j of ids){let ok=0;
+      for(const dist of [320,440,560])for(let delay=0;delay<60&&!ok;delay++){const [A,B]=H.fight(s,j,'2p');H.place(250,250+dist);PB.startMove(A,'spec');A.st='atk';
+        for(let i=0;i<160;i++){if(i===delay){PB.down('2up');PB.down('2left')}H.step();PB.hitstop=0;if(i>=delay)PB.up('2up');if(B.hp<100||(!PB.projs.length&&i>20))break}
+        PB.up('2left');if(B.hp===100)ok=1}
+      if(!ok)bad.push(j+' não passa por cima de '+s)}}
+  return bad.length?bad:true});
+
 /* ---------- Garança e Lastro ---------- */
 await test('Vazante (Garança) e Âncora (Lastro) são baixas: pegam quem defende em pé, não quem defende agachado',()=>{
   const r={};

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Jogo de luta 2D em HTML5 Canvas",
   "scripts": {
-    "test": "node testes/combate.test.mjs"
+    "test": "node testes/combate.test.mjs",
+    "equilibrio": "node testes/equilibrio.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

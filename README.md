@@ -77,6 +77,7 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 | **Garança** | Esquiva e chutes de varredura | Vazante (carrinho baixo) | Pororoca |
 | **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Âncora do Cais |
 | **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Taquicardia |
+| **Elástica** | Combate elástico de longo alcance | Estalo Elástico (braço esticado de longe) | Onda de Retorno |
 
 ## Estrutura
 

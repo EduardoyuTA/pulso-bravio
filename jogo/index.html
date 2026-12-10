@@ -350,7 +350,7 @@ const CH={
    spec:{anim:'spec',s:10,a:24,r:12,rush:1,dmg:13,stun:20,push:12,kd:1}}},
  brasa:{name:'BRASA',w:48,walk:[4.1,3.4],jump:[-22,4.9],col:'#ff5a2a',cell:4,
   sp:{type:'proj',name:'ESTALO DE BRASA',speed:11,life:110,dmg:10,chip:2,stun:17,push:9,y:160},
-  ai:{range:180,pick:['jab','strong','kick','cpunch','hkick','jab'],spec:.4,jump:.08},
+  ai:{range:180,pick:['jab','strong','kick','cpunch','hkick','strong'],spec:.4,jump:.08},
   moves:{
    jab:{anim:'jab',s:3,a:3,r:6,depth:72,dmg:4,stun:13,push:6},
    strong:{anim:'strong',s:5,a:4,r:11,depth:88,dmg:9,stun:18,push:10},
@@ -426,7 +426,7 @@ const CH={
    ckick:{anim:'ckick',s:6,a:5,r:12,depth:100,dmg:8,stun:16,push:7,low:1,kd:1,crouch:1},
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:7,stun:15,push:5,high:1},
-   spec:{anim:'spec',s:10,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}
+   spec:{anim:'spec',s:13,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}  // preparação 13: o estalo de longe dá tempo de defender
 };
 const FALLBACK={strong:'jab',hkick:'kick',cpunch:'crouch',ckick:'kick',jp:'jab',jk:'kick',spec:'strong',rise:'crouch',cblock:'block',block:'idle',hit:'idle',win:'idle',walk:'idle',crouch:'idle',jump:'idle',ko:'hit'};
 function animO(id,n){const A=META.chars[id].anims;let k=n,g=0;while(!A[k]&&g++<6)k=FALLBACK[k]||'idle';return A[k]}
@@ -664,7 +664,13 @@ function hurtRel(f,fr){const w=f.c.w,m=f.mv;
   return fr.hurt.map(b=>{const x0=Math.max(b[0],-w-HURT_BACK),x1=Math.max(x0+8,Math.min(cap,b[1]-HURT_TRIM));return [x0,x1,b[2],b[3]]})}
 function hurt(f){if(f.st==='down'||f.st==='ko')return null;return hurtRel(f,curFrame(f)).map(b=>worldBox(f,b))}
 /* Attack area, in the fighter's forward/up space, of a move's impact drawing. */
-function atkRel(m){if(m.box)return m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;return [Math.max(p[0],p[1]-m.depth),p[1],p[2],p[3]]}
+/* Socos e chute fraco em pé descem até LOWCAP (altura do pé para cima): o braço e a perna têm espessura e o golpe
+   pega quem está agachado colado, como nos outros jogos de luta. Sem isso, lutadores altos (Lastro) socavam por cima
+   de quem fica agachado. O chute forte continua alto de propósito. */
+let LOWCAP=222;
+function atkRel(m){if(m.box)return m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;
+  const lowOk=!m.air&&!m.crouch&&(m.anim==='jab'||m.anim==='strong'||m.anim==='kick');
+  return [Math.max(p[0],p[1]-m.depth),p[1],lowOk?Math.min(p[2],LOWCAP):p[2],p[3]]}
 function hitbox(f){
   if(!activeNow(f)||f.hitDone)return null;const m=f.mv;
   if(m.rush)return worldBox(f,f.c.sp.box||[0,130,30,260]);if(m.proj)return null;
@@ -713,7 +719,7 @@ const STYLE={
   // Breu: tanque paciente, espera o adversário chegar e pune com golpes pesados
   breu:{ideal:170,adv:.5,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:.77,jumpMul:.6,ginga:0,wait:.5,spMode:'close'},
   // Dália: ginga de capoeira, vai e volta, rasteira e pulo com chute
-  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:1,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
+  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:.92,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
   // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
   brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.15,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
@@ -983,9 +989,47 @@ function drawFight(){
   if(phase==='intro'){const a=pt<70?'ROUND '+round:'LUTEM!';const s=pt<70?1:1+Math.max(0,(80-pt))/30;if(pt>8)gradTxt(a,W/2,H/2-40,86*Math.min(1.3,s),'#fff6c2','#ff8a1f')}
   if(phase==='ko'&&pt>10){gradTxt(msg,W/2,H/2-40,msg==='K.O.!'?150:msg==='DUPLO K.O.!'?84:96,'#ffffff','#ff4a2e')}
   if(phase==='end'&&pt>20){gradTxt(msg,W/2,H/2-40,80,'#fff6c2','#ff9a2e')}
-  if(paused){X.fillStyle='rgba(12,6,20,.72)';X.fillRect(0,0,W,H);gradTxt('PAUSA',W/2,220,90,'#fff6c2','#ff9a2e');
-    ['CONTINUAR','VOLTAR AO INÍCIO'].forEach((s,i)=>txt((pauseSel===i?'» ':'')+s+(pauseSel===i?' «':''),W/2,330+i*60,28,pauseSel===i?'#ffd21f':'#cdb9d8'))}
+  if(paused){X.fillStyle='rgba(12,6,20,.8)';X.fillRect(0,0,W,H);gradTxt('PAUSA',W/2,92,70,'#fff6c2','#ff9a2e');
+    ['CONTINUAR','VOLTAR AO INÍCIO'].forEach((s,i)=>txt((pauseSel===i?'» ':'')+s+(pauseSel===i?' «':''),W/2,166+i*44,24,pauseSel===i?'#ffd21f':'#cdb9d8'));
+    PAUSEVIEW={p1:P1.id,p2:P2.id,rows:[moveList(P1,0,34,240),moveList(P2,1,W/2+10,240)]}}
 }
+
+/* ---------- lista de golpes (pausa e seleção) ----------
+   Mostra os comandos de cada lutador com as teclas de quem joga: teclado do 1P, teclado de cada lado no 2P,
+   botões da tela no celular ou botões do controle. */
+// texto com setas desenhadas (as fontes do jogo não têm ↘ e →): mede as partes, alinha e desenha cada seta como polígono
+const ARW={'↓':90,'↘':45,'→':0,'←':180,'↙':135,'↑':-90};
+function cmdTxt(str,x,y,size,fill,align,stroke,font,lw){const parts=[...str].reduce((a,ch)=>{if(ARW[ch]!=null)a.push(ch);else if(a.length&&ARW[a[a.length-1]]==null)a[a.length-1]+=ch;else a.push(ch);return a},[]);
+  X.font=size+'px "'+font+'",Impact,sans-serif';const aw=size*1.25,wid=parts.map(q=>ARW[q]!=null?aw:X.measureText(q).width),tot=wid.reduce((a,b)=>a+b,0);
+  let cx=align==='center'?x-tot/2:align==='right'?x-tot:x;
+  parts.forEach((q,i)=>{if(ARW[q]==null){txt(q,cx,y,size,fill,'left',stroke,font,lw)}else{
+    X.save();X.translate(cx+aw/2,y);X.rotate(ARW[q]*Math.PI/180);const u=size/2;
+    X.beginPath();X.moveTo(-u,-u*.3);X.lineTo(u*.1,-u*.3);X.lineTo(u*.1,-u*.8);X.lineTo(u,0);X.lineTo(u*.1,u*.8);X.lineTo(u*.1,u*.3);X.lineTo(-u,u*.3);X.closePath();
+    X.lineJoin='round';X.lineWidth=lw||3;X.strokeStyle=stroke;X.stroke();X.fillStyle=fill;X.fill();X.restore()}cx+=wid[i]})}
+const KEYN={kb:{p:'Z',P:'A',k:'X',K:'S',s:'C',x:'D'},j1:{p:'F',P:'R',k:'G',K:'T',s:'H',x:'Y'},j2:{p:'J',P:'U',k:'K',K:'I',s:'L',x:'O'},
+  toque:{p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESP.',x:'SUPER'},pad:{p:'□',P:'△',k:'✕',K:'○',s:'R1',x:'L1'}};
+function keySet(side){try{if([...(navigator.getGamepads?navigator.getGamepads():[])].some(g=>g))return 'pad'}catch(e){}
+  if(matchMedia('(pointer:coarse)').matches)return 'toque';return MODE==='2p'?(side?'j2':'j1'):'kb'}
+function moveRows(id,side){const c=CH[id],k=KEYN[keySet(side)],sp=c.sp,su=SUPER[id],m=c.moves.spec;
+  const kind=sp.type==='proj'?(sp.low?'PROJÉTIL RASTEIRO: DEFENDA AGACHADO':'PROJÉTIL'):'INVESTIDA QUE ATRAVESSA PROJÉTEIS';
+  const rows=[['ESPECIAL',sp.name,'↓ ↘ → + SOCO  ou  '+k.s,kind+(m.kd||sp.kd?' · DERRUBA':'')],
+    ['SUPER',su.name,'BARRA SUPER CHEIA + '+k.x,'SEQUÊNCIA DE '+su.seq.length+' GOLPES'],
+    ['GOLPES','SOCO '+k.p+' · FORTE '+k.P,'CHUTE '+k.k+' · FORTE '+k.K,''],
+    ['RASTEIRA','↓ + CHUTE','','BAIXO: DERRUBA, DEFENDA AGACHADO'],
+    ['DEFESA','SEGURE ←','↓ ← CONTRA RASTEIRA','PULO COM GOLPE: DEFENDA EM PÉ']];
+  return rows}
+function moveList(f,side,x,y){const c=f.c,w=W/2-44,h=H-y-12;
+  X.fillStyle='rgba(14,15,38,.92)';X.fillRect(x,y,w,h);X.strokeStyle=c.col;X.lineWidth=3;X.strokeRect(x,y,w,h);
+  const who=MODE==='2p'?(side?'2P':'1P'):(side?'CPU':'1P');tagPlate(x+14,y+12,who,side?'#ff8a2a':SEL_TEAL,56,30);
+  txt(c.name,x+84,y+28,fitFont(c.name,30,w-100,'Bungee'),'#fff6dc','left',SEL_NAVY,'Bungee',5);
+  let yy=y+74;const PS='Press Start 2P';
+  for(const [lab,a,b,note] of moveRows(f.id,side)){
+    txt(lab,x+16,yy,12,c.col,'left',SEL_NAVY,PS,4);
+    cmdTxt(a,x+130,yy,fitFont(a,15,w-160,'Bungee'),SEL_CREAM,'left',SEL_NAVY,'Bungee',4);
+    if(b)cmdTxt(b,x+130,yy+23,fitFont(b,12,w-170,PS),'#ffd21f','left',SEL_NAVY,PS,4);
+    if(note)txt(note,x+130,yy+(b?44:22),fitFont(note,9,w-146,PS),'#cdb9d8','left',SEL_NAVY,PS,3);
+    yy+=b&&note?68:48}
+  return moveRows(f.id,side)}
 
 /* ---------- screens ---------- */
 const TITLE_SRC={sx:971/W};
@@ -1059,10 +1103,12 @@ function ficha(id,right,tag,tagCol){const c=CH[id],m=META.chars[id]||{},pw=410,p
   const st=(m.style||'').toUpperCase(),sp='ESPECIAL · '+c.sp.name,ns=fitFont(c.name,58,pw-130,'Bungee'),al=right?'right':'left',e=right?px+pw:px,d=right?-1:1;
   tagPlate(right?px+pw-20-56:px+20,py+16,tag,tagCol,56,30);
   gradTxt(c.name,e+d*90,py+38,ns,'#fff6dc','#f2cf8e',al);
-  txt(st,e+d*36,py+84,fitFont(st,20,pw-70,'Bungee'),SEL_CREAM,al,SEL_NAVY,'Bungee',4);
-  txt(sp,e+d*36,py+112,fitFont(sp,16,pw-80,'Bungee'),SEL_TEAL,al,SEL_NAVY,'Bungee',4);return{name:c.name,style:st,special:c.sp.name}}
+  txt(st,e+d*36,py+78,fitFont(st,20,pw-70,'Bungee'),SEL_CREAM,al,SEL_NAVY,'Bungee',4);
+  txt(sp,e+d*36,py+102,fitFont(sp,16,pw-80,'Bungee'),SEL_TEAL,al,SEL_NAVY,'Bungee',4);
+  const k=KEYN[keySet(right?1:0)],cmd='↓ ↘ → + SOCO  ou  '+k.s;cmdTxt(cmd,e+d*36,py+121,fitFont(cmd,11,pw-110,'Press Start 2P'),'#ffd21f',al,SEL_NAVY,'Press Start 2P',3);
+  return{name:c.name,style:st,special:c.sp.name,cmd}}
 // quem é quem nas telas de VS, resultado e final (para os testes)
-let SCVIEW=null;
+let SCVIEW=null,PAUSEVIEW=null;  // PAUSEVIEW: lista de golpes desenhada na pausa (para os testes)
 function drawSelect(){
   const two=MODE==='2p',id=locked||IDS[selCur],c=CH[id],m=META.chars[id]||{};
   // véu azul-escuro: mais forte à direita, onde fica a grade
@@ -1288,7 +1334,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
-  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
+  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
   manual(v){manual=v},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
   frames(id,anim){return animO(id,anim).frames}}}

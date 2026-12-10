@@ -304,6 +304,14 @@ await test('Dália contra Faísca (CPU) termina e a revanche começa do zero',()
   const ended=PB.scene==='result';for(let i=0;i<50;i++)PB.update();PB.down('start');PB.update();PB.up('start');
   return ended&&PB.scene==='fight'&&PB.P1.wins===0&&PB.P2.wins===0&&PB.round===1||{ended,scene:PB.scene,w:[PB.P1.wins,PB.P2.wins]}});
 
+await test('Soco em pé do Lastro pega a Pulso agachada golpeando (antes passava por cima)',()=>{
+  const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0,res={};
+  for(const mv of ['jab','strong']){let n=0,t=0;for(const pm of ['cpunch','ckick'])for(let d=120;d<=200;d+=8){
+    PB.match('lastro','pulso','2p');PB.P1.x=400;PB.P2.x=400+d;PB.startMove(PB.P1,mv);PB.P1.t=PB.P1.mv.act[0];
+    PB.startMove(PB.P2,pm);for(let k=0;k<PB.P2.mv.len;k+=2){PB.P2.t=k;t++;const hb=PB.hitbox(PB.P1),hu=PB.hurt(PB.P2)||[];if(hb&&hu.some(b=>ov(hb,b)))n++}}
+    res[mv]=Math.round(100*n/t)}
+  return res.jab>=30&&res.strong>=30||res});
+
 console.log(out.join('\n'));
 console.log(`\n${pass} passaram, ${fail} falharam`+(pageErrors.length?`\nerros na página: ${pageErrors.join(' | ')}`:''));
 await browser.close();process.exit(fail||pageErrors.length?1:0);

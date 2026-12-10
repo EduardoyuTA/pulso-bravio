@@ -4,10 +4,10 @@
      (instalado como app, o jogo baixa o elenco inteiro em segundo plano).
    - Página e sprites.json: rede primeiro (pega atualização), cache se estiver offline.
    Ao publicar uma versão nova, troque VERSAO para limpar o cache antigo. */
-const VERSAO = 'pulso-bravio-v1';
-const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso'];
+const VERSAO = 'pulso-bravio-v2';
+const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica'];
 const BASE = ['index.html', 'manifest.webmanifest', 'assets/sprites.json',
-  'assets/title_a.jpg', 'assets/title_b.jpg', 'assets/selecao_fundo.jpg', 'assets/rostos.webp',
+  'assets/title_a.jpg', 'assets/title_b.jpg', 'assets/selecao_fundo.jpg', 'assets/elastica_rosto.webp', 'assets/rostos.webp',
   'assets/fontes/bungee.woff2', 'assets/fontes/press-start-2p.woff2',
   'assets/icones/icone-192.png',
   ...IDS.map(i => `assets/${i}_parado.webp`),
@@ -35,3 +35,4 @@ self.addEventListener('fetch', e => {
     return hit || net();
   }));
 });
+

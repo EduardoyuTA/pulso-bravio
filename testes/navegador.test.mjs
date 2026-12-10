@@ -124,6 +124,24 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   check('Final do arcade mostra o retrato grande do campeão',end.scene==='ending'&&end.winner==='faisca'&&end.arts[0]==='faisca'&&end.title==='CAMPEÃO'||end);
   check('Telas de VS, resultado e final sem erros no console',errs.length===0||errs);
   await pg.close()}
+/* ---------- lista de golpes: pausa e ficha da seleção ---------- */
+{const pg=await browser.newPage({viewport:{width:1152,height:648}});const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.route('http://pulso.teste/**',r=>{const u=new URL(r.request().url()),f=path.join(ROOT,decodeURIComponent(u.pathname));
+    if(!fs.existsSync(f))return r.fulfill({status:404,body:''});
+    r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+  await pg.goto('http://pulso.teste/index.html?teste');
+  await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+  const pause=mode=>pg.evaluate(mode=>{PB.manual(true);PB.match('lastro','elastica',mode);PB.paused=true;
+    return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(PB.PAUSEVIEW))))},mode);
+  const p1=await pause('1p');const sp=r=>r&&r[0];
+  check('Pausa mostra os golpes dos dois lutadores, com o especial e o super de cada um',
+    p1&&p1.p1==='lastro'&&p1.p2==='elastica'&&sp(p1.rows[0])[1]==='ÂNCORA'&&p1.rows[0][1][1]==='ÂNCORA DO CAIS'&&sp(p1.rows[1])[1]==='ESTALO ELÁSTICO'&&sp(p1.rows[0])[2].endsWith('C')||p1);
+  const p2=await pause('2p');
+  check('No modo 2 jogadores cada lista mostra as teclas do próprio lado (H e L para o especial)',sp(p2.rows[0])[2].endsWith('H')&&sp(p2.rows[1])[2].endsWith('L')||p2);
+  const all=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.moveRows(id,0);return r[0][1]===PB.CH[id].sp.name&&r.length===5}));
+  check('Todos os lutadores têm lista de golpes',all===true);
+  check('Lista de golpes sem erros no console',errs.length===0||errs);
+  await pg.close()}
 await browser.close();
 console.log(out.join('\n')+`\n\n${pass} passaram, ${fail} falharam`);
 process.exit(fail?1:0);

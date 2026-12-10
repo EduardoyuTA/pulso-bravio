@@ -350,7 +350,7 @@ const CH={
    spec:{anim:'spec',s:10,a:24,r:12,rush:1,dmg:13,stun:20,push:12,kd:1}}},
  brasa:{name:'BRASA',w:48,walk:[4.1,3.4],jump:[-22,4.9],col:'#ff5a2a',cell:4,
   sp:{type:'proj',name:'ESTALO DE BRASA',speed:11,life:110,dmg:10,chip:2,stun:17,push:9,y:160},
-  ai:{range:180,pick:['jab','strong','kick','cpunch','hkick','jab'],spec:.4,jump:.08},
+  ai:{range:180,pick:['jab','strong','kick','cpunch','hkick','strong'],spec:.4,jump:.08},
   moves:{
    jab:{anim:'jab',s:3,a:3,r:6,depth:72,dmg:4,stun:13,push:6},
    strong:{anim:'strong',s:5,a:4,r:11,depth:88,dmg:9,stun:18,push:10},
@@ -426,7 +426,7 @@ const CH={
    ckick:{anim:'ckick',s:6,a:5,r:12,depth:100,dmg:8,stun:16,push:7,low:1,kd:1,crouch:1},
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:7,stun:15,push:5,high:1},
-   spec:{anim:'spec',s:10,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}
+   spec:{anim:'spec',s:13,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}  // preparação 13: o estalo de longe dá tempo de defender
 };
 const FALLBACK={strong:'jab',hkick:'kick',cpunch:'crouch',ckick:'kick',jp:'jab',jk:'kick',spec:'strong',rise:'crouch',cblock:'block',block:'idle',hit:'idle',win:'idle',walk:'idle',crouch:'idle',jump:'idle',ko:'hit'};
 function animO(id,n){const A=META.chars[id].anims;let k=n,g=0;while(!A[k]&&g++<6)k=FALLBACK[k]||'idle';return A[k]}
@@ -664,7 +664,13 @@ function hurtRel(f,fr){const w=f.c.w,m=f.mv;
   return fr.hurt.map(b=>{const x0=Math.max(b[0],-w-HURT_BACK),x1=Math.max(x0+8,Math.min(cap,b[1]-HURT_TRIM));return [x0,x1,b[2],b[3]]})}
 function hurt(f){if(f.st==='down'||f.st==='ko')return null;return hurtRel(f,curFrame(f)).map(b=>worldBox(f,b))}
 /* Attack area, in the fighter's forward/up space, of a move's impact drawing. */
-function atkRel(m){if(m.box)return m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;return [Math.max(p[0],p[1]-m.depth),p[1],p[2],p[3]]}
+/* Socos e chute fraco em pé descem até LOWCAP (altura do pé para cima): o braço e a perna têm espessura e o golpe
+   pega quem está agachado colado, como nos outros jogos de luta. Sem isso, lutadores altos (Lastro) socavam por cima
+   de quem fica agachado. O chute forte continua alto de propósito. */
+let LOWCAP=222;
+function atkRel(m){if(m.box)return m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;
+  const lowOk=!m.air&&!m.crouch&&(m.anim==='jab'||m.anim==='strong'||m.anim==='kick');
+  return [Math.max(p[0],p[1]-m.depth),p[1],lowOk?Math.min(p[2],LOWCAP):p[2],p[3]]}
 function hitbox(f){
   if(!activeNow(f)||f.hitDone)return null;const m=f.mv;
   if(m.rush)return worldBox(f,f.c.sp.box||[0,130,30,260]);if(m.proj)return null;
@@ -713,7 +719,7 @@ const STYLE={
   // Breu: tanque paciente, espera o adversário chegar e pune com golpes pesados
   breu:{ideal:170,adv:.5,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:.77,jumpMul:.6,ginga:0,wait:.5,spMode:'close'},
   // Dália: ginga de capoeira, vai e volta, rasteira e pulo com chute
-  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:1,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
+  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:.92,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
   // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
   brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:1.15,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
@@ -1328,7 +1334,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
-  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},moveRows,get PAUSEVIEW(){return PAUSEVIEW},get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
+  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
   manual(v){manual=v},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
   frames(id,anim){return animO(id,anim).frames}}}

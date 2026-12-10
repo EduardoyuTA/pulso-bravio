@@ -34,6 +34,8 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Soco / soco forte | `Z` / `A` |
 | Chute / chute forte | `X` / `S` |
 | Especial | `C` ou `↓ ↘ →` + soco (a meia-lua precisa ser rápida e o soco logo em seguida) |
+| Especial 2 | `↓` + `C` ou `↓ ↙ ←` + chute |
+| Agarrão (colado no adversário) | `→` ou `←` + soco forte (`A`); para escapar, `A` logo que for agarrado |
 | Supergolpe (barra SUPER cheia) | `D` |
 | Defender | segurar para trás |
 | Confirmar / pausar | `Enter` |
@@ -67,17 +69,20 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 
 ## Lutadores
 
-| Lutador | Estilo | Especial | Supergolpe |
-|---|---|---|---|
-| **Íris** | Boxe ágil | Maré de Punhos | Tempestade de Punhos |
-| **Breu** | Força com manoplas de latão | Estouro de Latão | Martelo do Porto |
-| **Dália** | Capoeira | Giro Violeta | Ciranda Violeta |
-| **Faísca** | Kickboxing de longo alcance | Curto-Circuito | Descarga Total |
-| **Brasa** | Contra-ataque com golpes de palma | Estalo de Brasa | Labareda de Palmas |
-| **Garança** | Esquiva e chutes de varredura | Vazante (carrinho baixo) | Pororoca |
-| **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Âncora do Cais |
-| **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Taquicardia |
-| **Elástica** | Combate elástico de longo alcance | Estalo Elástico (braço esticado de longe) | Onda de Retorno |
+| Lutador | Estilo | Especial | Especial 2 | Supergolpe |
+|---|---|---|---|---|
+| **Íris** | Boxe ágil | Maré de Punhos | Gancho da Correnteza (antiaéreo) | Tempestade de Punhos |
+| **Breu** | Força com manoplas de latão | Estouro de Latão | Tremor do Cais (onda baixa) | Martelo do Porto |
+| **Dália** | Capoeira | Giro Violeta | Meia-Lua de Compasso (atravessa projéteis) | Ciranda Violeta |
+| **Faísca** | Kickboxing de longo alcance | Curto-Circuito | Voadora Elétrica (atravessa projéteis) | Descarga Total |
+| **Brasa** | Contra-ataque com golpes de palma | Estalo de Brasa | Leque de Brasa (palma de fogo de perto) | Labareda de Palmas |
+| **Garança** | Esquiva e chutes de varredura | Vazante (carrinho baixo) | Redemoinho (pega na frente e atrás) | Pororoca |
+| **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Estacas do Cais (baixo, de longe) | Âncora do Cais |
+| **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Joelhada Cardíaca (alta) | Taquicardia |
+| **Elástica** | Combate elástico de longo alcance | Estalo Elástico (braço esticado de longe) | Laço Elástico (puxa o adversário) | Onda de Retorno |
+
+Todos têm agarrão (3 quadros: aproximação, agarrão e lançamento). As artes do agarrão e do especial 2 entram com
+`codigo/importar_golpes.py` (ver o cabeçalho do script).
 
 ## Estrutura
 

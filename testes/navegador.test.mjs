@@ -85,20 +85,20 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   await key('Enter');await key('ArrowDown');await key('Enter');await pg.waitForFunction(()=>PB.scene==='select');
   const start=await shows('iris');const v0=await view();
   check('Seleção abre com Íris em destaque: ÍRIS / BOXE VELOZ / ESPECIAL · MARÉ DE PUNHOS',start===true&&v0.style==='BOXE VELOZ'&&v0.special==='MARÉ DE PUNHOS'||{start,v0});
-  // percorre os 8 com as setas, sem confirmar: cada passo troca retrato e ficha na hora
-  const path8=[['ArrowRight','breu'],['ArrowRight','dalia'],['ArrowRight','faisca'],['ArrowDown','pulso'],['ArrowLeft','lastro'],['ArrowLeft','garanca'],['ArrowLeft','brasa'],['ArrowUp','iris']];
+  // percorre os 9 com as setas, sem confirmar: cada passo troca retrato e ficha na hora
+  const path8=[['ArrowRight','breu'],['ArrowRight','dalia'],['ArrowDown','garanca'],['ArrowDown','elastica'],['ArrowLeft','pulso'],['ArrowLeft','lastro'],['ArrowUp','faisca'],['ArrowRight','brasa'],['ArrowUp','breu'],['ArrowLeft','iris']];
   const walk=[];for(const [k,id] of path8){await key(k);walk.push(await shows(id))}
-  check('As setas percorrem os 8 lutadores e cada um mostra o próprio retrato e a ficha certa, sem sair da seleção',walk.every(r=>r===true)||walk.filter(r=>r!==true));
+  check('As setas percorrem os 9 lutadores (grade 3 x 3) e cada um mostra o próprio retrato e a ficha certa, sem sair da seleção',walk.every(r=>r===true)||walk.filter(r=>r!==true));
   // mouse sobre uma miniatura troca a prévia; toque na miniatura mostra a prévia e não confirma
-  const cell=i=>pg.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),c=[[0,1,2,3],[4,5,6,7]],row=i<4?0:1,col=i%4,CS=140,CG=14,x=784-(4*CS+3*CG)/2+col*(CS+CG)+CS/2,y=148+row*(CS+46)+CS/2;
+  const cell=i=>pg.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),row=Math.floor(i/3),col=i%3,CS=100,CG=30,x=784-(3*CS+2*CG)/2+col*(CS+CG)+CS/2,y=134+row*(CS+44)+CS/2;
     return[r.left+x*r.width/1152,r.top+y*r.height/648]},i);
   let [mx,my]=await cell(6);await pg.mouse.move(mx,my);const hover=await shows('lastro');
   [mx,my]=await cell(2);await pg.evaluate(([x,y])=>{const c=document.querySelector('canvas');c.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerType:'touch',bubbles:true}))},[mx,my]);
   await pg.waitForTimeout(100);const tap=await shows('dalia');
   check('Mouse por cima e toque na miniatura mostram a prévia sem confirmar',hover===true&&tap===true||{hover,tap});
-  // fluxo completo: de Íris, ↓ destaca Brasa, a arte dela aparece antes do Enter, e a luta começa com Brasa
+  // fluxo completo: de Íris, → ↓ destaca Brasa (meio da grade), a arte dela aparece antes do Enter, e a luta começa com Brasa
   [mx,my]=await cell(0);await pg.mouse.move(mx,my);await shows('iris');await pg.mouse.move(2,2);
-  await key('ArrowDown');const pre=await shows('brasa');
+  await key('ArrowRight');await key('ArrowDown');const pre=await shows('brasa');
   await key('Enter');await pg.waitForFunction(()=>PB.scene==='fight',null,{timeout:20000}).catch(()=>{});
   const fight=await pg.evaluate(()=>({scene:PB.scene,p1:PB.P1ID,id:PB.P1&&PB.P1.id}));
   check('Íris → ↓ mostra Brasa antes de confirmar; Enter leva à luta com Brasa',pre===true&&fight.scene==='fight'&&fight.p1==='brasa'&&fight.id==='brasa'||{pre,fight});

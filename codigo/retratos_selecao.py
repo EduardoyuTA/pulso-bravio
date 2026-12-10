@@ -6,7 +6,8 @@ Precisa do cwebp (apt install webp) e do Pillow.
 - artes/retratos/grandes/<id>.png (627x627, retrato grande com o cais ao fundo)
     -> jogo/assets/<id>_grande.webp  (mesmo tamanho, "quase sem perda" near_lossless 20)
 - recorte quadrado do rosto de cada retrato grande, em tamanho nativo (sem reamostrar a pixel art)
-    -> jogo/assets/rostos.webp  (tira 8 x 240 px, na ordem de IDS)
+    -> jogo/assets/rostos.webp  (tira 9 x 240 px, na ordem de IDS)
+  (se existir artes/retratos/rostos/<id>.png, esse close 240x240 entra na tira no lugar do recorte)
 - jogo/assets/arena.jpg (Porto de Manaus) recolorido para o anoitecer
     -> jogo/assets/selecao_fundo.jpg
 """
@@ -17,11 +18,11 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'artes', 'retratos', 'grandes')
 OUT = os.path.join(ROOT, 'jogo', 'assets')
-IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso']
+IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica']
 FACE = 240  # lado do recorte do rosto, em pixels do retrato de 627
 # centro do rosto em cada retrato de 627 px
 CENTER = {'iris': (355, 165), 'breu': (310, 140), 'dalia': (330, 140), 'faisca': (320, 135),
-          'brasa': (322, 160), 'garanca': (320, 178), 'lastro': (320, 152), 'pulso': (322, 160)}
+          'brasa': (322, 160), 'garanca': (320, 178), 'lastro': (320, 152), 'pulso': (322, 160), 'elastica': (330, 150)}
 
 
 def webp(src, dst):
@@ -34,6 +35,10 @@ def main():
         src = os.path.join(SRC, cid + '.png')
         webp(src, os.path.join(OUT, cid + '_grande.webp'))
         im = Image.open(src).convert('RGB')
+        rosto = os.path.join(ROOT, 'artes', 'retratos', 'rostos', cid + '.png')
+        if os.path.exists(rosto):  # close próprio do Eduardo (240x240), no lugar do recorte do retrato grande
+            strip.paste(Image.open(rosto).convert('RGB').resize((FACE, FACE), Image.LANCZOS), (i * FACE, 0))
+            continue
         cx, cy = CENTER[cid]
         strip.paste(im.crop((cx - FACE // 2, cy - FACE // 2, cx + FACE // 2, cy + FACE // 2)), (i * FACE, 0))
     with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,296 @@
+{
+  "personagem": "Elástica",
+  "estilo": "Combate elástico de longo alcance",
+  "especial": "Estalo Elástico",
+  "direcao": "direita",
+  "celula": [
+    384,
+    320
+  ],
+  "origem": [
+    192,
+    290
+  ],
+  "animacoes": {
+    "parado": {
+      "nome": "Parado",
+      "fps": 6,
+      "repetir": true,
+      "folha": "folhas/parado.png",
+      "arquivos": [
+        "quadros/parado/01.png",
+        "quadros/parado/02.png",
+        "quadros/parado/03.png",
+        "quadros/parado/04.png"
+      ],
+      "quadros": 4,
+      "largura": 384,
+      "altura": 320
+    },
+    "andar": {
+      "nome": "Andar",
+      "fps": 9,
+      "repetir": true,
+      "folha": "folhas/andar.png",
+      "arquivos": [
+        "quadros/andar/01.png",
+        "quadros/andar/02.png",
+        "quadros/andar/03.png",
+        "quadros/andar/04.png",
+        "quadros/andar/05.png",
+        "quadros/andar/06.png"
+      ],
+      "quadros": 6,
+      "largura": 384,
+      "altura": 320
+    },
+    "pular": {
+      "nome": "Pular",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/pular.png",
+      "arquivos": [
+        "quadros/pular/01.png",
+        "quadros/pular/02.png",
+        "quadros/pular/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "agachar": {
+      "nome": "Agachar",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/agachar.png",
+      "arquivos": [
+        "quadros/agachar/01.png"
+      ],
+      "quadros": 1,
+      "largura": 384,
+      "altura": 320
+    },
+    "soco-fraco": {
+      "nome": "Soco fraco",
+      "fps": 12,
+      "repetir": false,
+      "folha": "folhas/soco-fraco.png",
+      "arquivos": [
+        "quadros/soco-fraco/01.png",
+        "quadros/soco-fraco/02.png",
+        "quadros/soco-fraco/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "soco-forte": {
+      "nome": "Soco forte",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/soco-forte.png",
+      "arquivos": [
+        "quadros/soco-forte/01.png",
+        "quadros/soco-forte/02.png",
+        "quadros/soco-forte/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "soco-agachado": {
+      "nome": "Soco agachado",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/soco-agachado.png",
+      "arquivos": [
+        "quadros/soco-agachado/01.png",
+        "quadros/soco-agachado/02.png",
+        "quadros/soco-agachado/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "soco-aereo": {
+      "nome": "Soco no ar",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/soco-aereo.png",
+      "arquivos": [
+        "quadros/soco-aereo/01.png",
+        "quadros/soco-aereo/02.png",
+        "quadros/soco-aereo/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "chute-fraco": {
+      "nome": "Chute fraco",
+      "fps": 12,
+      "repetir": false,
+      "folha": "folhas/chute-fraco.png",
+      "arquivos": [
+        "quadros/chute-fraco/01.png",
+        "quadros/chute-fraco/02.png",
+        "quadros/chute-fraco/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "chute-forte": {
+      "nome": "Chute forte",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/chute-forte.png",
+      "arquivos": [
+        "quadros/chute-forte/01.png",
+        "quadros/chute-forte/02.png",
+        "quadros/chute-forte/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "chute-agachado": {
+      "nome": "Rasteira",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/chute-agachado.png",
+      "arquivos": [
+        "quadros/chute-agachado/01.png",
+        "quadros/chute-agachado/02.png",
+        "quadros/chute-agachado/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "chute-aereo": {
+      "nome": "Chute no ar",
+      "fps": 9,
+      "repetir": false,
+      "folha": "folhas/chute-aereo.png",
+      "arquivos": [
+        "quadros/chute-aereo/01.png",
+        "quadros/chute-aereo/02.png",
+        "quadros/chute-aereo/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "especial": {
+      "nome": "Especial",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/especial.png",
+      "arquivos": [
+        "quadros/especial/01.png",
+        "quadros/especial/02.png",
+        "quadros/especial/03.png",
+        "quadros/especial/04.png"
+      ],
+      "quadros": 4,
+      "largura": 384,
+      "altura": 320
+    },
+    "defesa-em-pe": {
+      "nome": "Defesa em pé",
+      "fps": 6,
+      "repetir": false,
+      "folha": "folhas/defesa-em-pe.png",
+      "arquivos": [
+        "quadros/defesa-em-pe/01.png"
+      ],
+      "quadros": 1,
+      "largura": 384,
+      "altura": 320
+    },
+    "defesa-agachada": {
+      "nome": "Defesa agachada",
+      "fps": 6,
+      "repetir": false,
+      "folha": "folhas/defesa-agachada.png",
+      "arquivos": [
+        "quadros/defesa-agachada/01.png"
+      ],
+      "quadros": 1,
+      "largura": 384,
+      "altura": 320
+    },
+    "dano": {
+      "nome": "Receber golpe",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/dano.png",
+      "arquivos": [
+        "quadros/dano/01.png",
+        "quadros/dano/02.png"
+      ],
+      "quadros": 2,
+      "largura": 384,
+      "altura": 320
+    },
+    "nocaute": {
+      "nome": "Nocaute",
+      "fps": 7,
+      "repetir": false,
+      "folha": "folhas/nocaute.png",
+      "arquivos": [
+        "quadros/nocaute/01.png",
+        "quadros/nocaute/02.png",
+        "quadros/nocaute/03.png",
+        "quadros/nocaute/04.png"
+      ],
+      "quadros": 4,
+      "largura": 384,
+      "altura": 320
+    },
+    "levantar": {
+      "nome": "Levantar",
+      "fps": 7,
+      "repetir": false,
+      "folha": "folhas/levantar.png",
+      "arquivos": [
+        "quadros/levantar/01.png",
+        "quadros/levantar/02.png"
+      ],
+      "quadros": 2,
+      "largura": 384,
+      "altura": 320
+    },
+    "vitoria": {
+      "nome": "Vitória",
+      "fps": 6,
+      "repetir": false,
+      "folha": "folhas/vitoria.png",
+      "arquivos": [
+        "quadros/vitoria/01.png",
+        "quadros/vitoria/02.png",
+        "quadros/vitoria/03.png",
+        "quadros/vitoria/04.png"
+      ],
+      "quadros": 4,
+      "largura": 384,
+      "altura": 320
+    },
+    "efeito-especial": {
+      "nome": "Efeito especial · Estalo Elástico",
+      "fps": 10,
+      "repetir": false,
+      "folha": "efeitos/efeito-especial.png",
+      "arquivos": [
+        "efeitos/quadros/01.png",
+        "efeitos/quadros/02.png",
+        "efeitos/quadros/03.png",
+        "efeitos/quadros/04.png"
+      ],
+      "quadros": 4,
+      "largura": 256,
+      "altura": 256
+    }
+  }
+}

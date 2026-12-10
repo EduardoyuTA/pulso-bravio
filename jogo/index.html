@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulso Bravio</title>
-<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, no Porto de Manaus e no Pátio das Oficinas. Sete lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou com controle de videogame, em modo treino, com controles de toque no celular e para jogar offline.">
-<meta name="description" content="Jogo de luta 2D em pixel art, estilo fliperama dos anos 90. Sete lutadores, 1 ou 2 jogadores, teclado, toque ou controle de videogame.">
+<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, no Porto de Manaus e no Pátio das Oficinas. Nove lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou com controle de videogame, em modo treino, com controles de toque no celular e para jogar offline.">
+<meta name="description" content="Jogo de luta 2D em pixel art, estilo fliperama dos anos 90. Nove lutadores, 1 ou 2 jogadores, teclado, toque ou controle de videogame.">
 <meta name="theme-color" content="#140c1e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icones/icone-192.png" type="image/png">
@@ -98,7 +98,7 @@ const A={};let META=null;
 const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica'];
 /* carga em duas etapas: antes do título só o que os menus usam (telas, retratos e a folha pequena do
    parado de cada lutador); a folha inteira de cada lutador e a arena baixam quando a luta é escolhida */
-const files=['title_a.jpg','title_b.jpg','selecao_fundo.jpg','rostos.webp','elastica_rosto.webp',...IDS.map(i=>i+'_parado.webp')];
+const files=['title_a.jpg','title_b.jpg','selecao_fundo.jpg','rostos.webp',...IDS.map(i=>i+'_parado.webp')];
 // retratos grandes da seleção: baixam logo depois do título, antes de alguém chegar à grade (sem piscar ao navegar)
 const preloadBig=()=>IDS.forEach(i=>need(i+'_grande.webp').catch(()=>{}));
 function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
@@ -413,19 +413,20 @@ const CH={
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:7,stun:15,push:5,high:1},
    spec:{anim:'spec',s:8,a:18,r:16,rush:1,dmg:12,stun:19,push:11,kd:1}}},
- elastica:{name:'ELÁSTICA',w:46,walk:[4.9,4],jump:[-22.5,5.2],col:'#bc5666',cell:8,
-  sp:{type:'rush',name:'ESTALO ELÁSTICO',speed:6,dmg:12,chip:2,stun:19,push:11,kd:1,box:[35,170,145,230],fxY:150},
-  ai:{range:175,pick:['cpunch','ckick','kick','jab','hkick','cpunch'],spec:.35,jump:.08},
+ elastica:{name:'ELÁSTICA',w:48,walk:[4.4,3.7],jump:[-22.3,5],col:'#bc5666',cell:8,
+  // Estalo Elástico: o braço estica e chicoteia de longe (golpe de alcance, não atravessa a tela como projétil)
+  sp:{type:'rush',name:'ESTALO ELÁSTICO',speed:4,dmg:12,chip:2,stun:19,push:13,box:[40,235,165,255],fxY:215},
+  ai:{range:215,pick:['strong','jab','kick','strong','ckick','hkick'],spec:.4,jump:.08},
   moves:{
-   jab:{anim:'jab',s:3,a:3,r:5,depth:70,dmg:5,stun:13,push:6},
-   strong:{anim:'strong',s:5,a:4,r:10,depth:85,dmg:9,stun:18,push:9},
-   kick:{anim:'kick',s:4,a:4,r:9,depth:85,dmg:8,stun:16,push:8},
-   hkick:{anim:'hkick',s:7,a:5,r:14,depth:95,dmg:11,stun:20,push:11},
-   cpunch:{anim:'cpunch',s:3,a:3,r:5,depth:75,dmg:5,stun:13,push:5,crouch:1},
-   ckick:{anim:'ckick',s:5,a:5,r:11,depth:100,dmg:9,stun:17,push:7,low:1,kd:1,crouch:1},
+   jab:{anim:'jab',s:4,a:3,r:7,depth:75,dmg:5,stun:13,push:7},
+   strong:{anim:'strong',s:6,a:4,r:12,box:[70,185,205,248],depth:95,dmg:8,stun:17,push:10},
+   kick:{anim:'kick',s:5,a:4,r:10,depth:85,dmg:7,stun:15,push:8},
+   hkick:{anim:'hkick',s:8,a:5,r:15,depth:95,dmg:11,stun:20,push:11},
+   cpunch:{anim:'cpunch',s:4,a:3,r:6,depth:75,dmg:5,stun:13,push:5,crouch:1},
+   ckick:{anim:'ckick',s:6,a:5,r:12,depth:100,dmg:8,stun:16,push:7,low:1,kd:1,crouch:1},
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:7,stun:15,push:5,high:1},
-   spec:{anim:'spec',s:8,a:18,r:16,rush:1,dmg:12,stun:19,push:11,kd:1}}}
+   spec:{anim:'spec',s:10,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}
 };
 const FALLBACK={strong:'jab',hkick:'kick',cpunch:'crouch',ckick:'kick',jp:'jab',jk:'kick',spec:'strong',rise:'crouch',cblock:'block',block:'idle',hit:'idle',win:'idle',walk:'idle',crouch:'idle',jump:'idle',ko:'hit'};
 function animO(id,n){const A=META.chars[id].anims;let k=n,g=0;while(!A[k]&&g++<6)k=FALLBACK[k]||'idle';return A[k]}
@@ -481,7 +482,7 @@ const ENDINGS={
   elastica:'Elástica baixa a guarda e vê o sol nascer sobre o cais.',
   pulso:'Pulso solta as tranças e escuta o tambor da festa no cais. O coração do porto agora bate no ritmo dela.'};
 let ARC=null,quote=null;   // ARC: {order,stage,cont,t0,t1}; quote: {id,txt} mostrada no resultado
-const ARC_RAMP=[-1,-1,0,0,0,1,1];  // dificuldade da CPU ao longo das 7 lutas, somada à escolhida nas opções
+const ARC_RAMP=[-1,-1,0,0,0,0,1,1];  // dificuldade da CPU ao longo das 8 lutas, somada à escolhida nas opções
 function curDif(){return MODE==='arcade'&&ARC?Math.max(0,Math.min(2,S.dif+ARC_RAMP[ARC.stage])):S.dif}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startArcade(id){P1ID=id;ARC={order:shuffle(IDS.filter(i=>i!==id)),stage:0,cont:0,t0:tick};P2ID=ARC.order[0];needFighter(P2ID)}
@@ -721,8 +722,9 @@ const STYLE={
   garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:.95,jumpMul:.8,ginga:1,wait:.15,spMode:'rush'},
   // Lastro: caratê de base baixa, firme no meio da tela, golpes secos e a Âncora rasteira pelo chão
   lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:1.12,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'},
+  // Elástica: luta de longe, cutuca com o soco forte esticado e fecha a distância com o Estalo Elástico
+  elastica:{ideal:205,adv:.6,retreat:.4,chain:['jab','strong'],aa:'hkick',aaP:.85,blkMul:1,jumpMul:.6,ginga:0,wait:.2,spMode:'mid'},
   // Pulso: esquiva baixa, entra agachada com socos e rasteiras e sobe com a joelhada do Pulso Ascendente
-  elastica:{ideal:195,adv:.7,retreat:.4,chain:['jab','strong'],aa:'hkick',aaP:.75,blkMul:.95,jumpMul:.65,ginga:1,wait:.15,spMode:'rush'},
   pulso:{ideal:140,adv:.85,retreat:.15,chain:['cpunch','cpunch','ckick'],aa:'hkick',aaP:.8,blkMul:.95,jumpMul:.6,ginga:1,wait:.15,spMode:'rush'}};
 function ai(f){
   const o=opp(f),D=DIF[curDif()],a=f.ai,st=f.c.ai,ST=STYLE[f.id],dx=o.x-f.x,dist=Math.abs(dx);
@@ -1000,12 +1002,12 @@ function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   rows.forEach(([a,b],i)=>{const y=195+i*48,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-24,540,48)}
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt('◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
-/* ---------- tela de seleção (design do Eduardo: cais ao anoitecer, retrato grande à esquerda, grade 4 + 4 à direita) ----------
+/* ---------- tela de seleção (design do Eduardo: cais ao anoitecer, retrato grande à esquerda, grade 3 x 3 à direita) ----------
    Tudo sai do mesmo id do lutador em destaque: retrato grande, ficha, moldura 1P e a escolha confirmada. */
 // rostos.webp: tira com o rosto de cada lutador (240 px, ordem de IDS), recortado do retrato grande dele
 const FACE=240,FACEC={iris:[355,165],breu:[310,140],dalia:[330,140],faisca:[320,135],brasa:[322,160],garanca:[320,178],lastro:[320,152],pulso:[322,160],elastica:[320,175]};
-function portrait(i){return i===8?[A.elastica_rosto,0,0,FACE,FACE]:[A.rostos,i*FACE,0,FACE,FACE]}
-const GRID=[[0,1,2,3],[4,5,6,7,8]],CS=118,CG=12,GX=784,GY=148,ROWH=CS+46;
+function portrait(i){return[A.rostos,i*FACE,0,FACE,FACE]}
+const GRID=[[0,1,2],[3,4,5],[6,7,8]],CS=100,CG=30,GX=784,GY=134,ROWH=CS+44;
 const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*ROWH;return[x,y,x+CS,y+CS]});
 function gridMove(i,dx,dy){let r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i);
   if(dx){const g=GRID[r];return g[(c+dx+g.length)%g.length]}r=(r+dy+GRID.length)%GRID.length;return GRID[r][Math.min(c,GRID[r].length-1)]}
@@ -1087,7 +1089,7 @@ function drawSelect(){
     if(A.rostos){X.save();X.imageSmoothingEnabled=true;X.drawImage(...portrait(i),x0,y0,CS,CS);X.restore()}
     X.strokeStyle=SEL_GOLD;X.lineWidth=3;X.strokeRect(x0-3,y0-3,CS+6,CS+6);X.strokeStyle='#5a3a12';X.lineWidth=1;X.strokeRect(x0-.5,y0-.5,CS+1,CS+1);
     const on=i===selCur||(two&&i===selCur2);
-    txt(CH[cid].name,(x0+x1)/2,y1+22,19,on?SEL_CREAM:'#e9dcc0','center',SEL_NAVY,'Bungee',5)});
+    txt(CH[cid].name,(x0+x1)/2,y1+18,fitFont(CH[cid].name,17,CS+CG-4,'Bungee'),on?SEL_CREAM:'#e9dcc0','center',SEL_NAVY,'Bungee',5)});
   const mark=(i,col,label,right,o=0,solid=true)=>{const [x0,y0]=CELLS[i],a=.55+.45*Math.sin(tick*.15);
     X.save();X.strokeStyle=solid?col:(tick%30<15?'#ffffff':col);X.lineWidth=5;X.shadowColor=col;X.shadowBlur=10+8*a;X.strokeRect(x0-6-o,y0-6-o,CS+12+o*2,CS+12+o*2);X.restore();
     // cantoneiras
@@ -1102,8 +1104,8 @@ function drawSelect(){
   let note='',ncol='#ffd21f';
   if(two){const b=locked2||IDS[selCur2];note=locked&&locked2?CH[locked].name+'  VS  '+CH[locked2].name:'2P: '+CH[b].name+' · '+(META.chars[b].style||'').toUpperCase();ncol=locked&&locked2?'#ffd21f':'#ff9a4a'}
   else if(locked)note=MODE==='arcade'?'ARCADE: '+(IDS.length-1)+' LUTAS ATÉ O TÍTULO':cpuRoll>0?'A CPU ESTÁ ESCOLHENDO...':CH[P1ID].name+'  VS  '+CH[P2ID].name;
-  if(note){X.fillStyle='rgba(14,15,38,.88)';X.fillRect(GX-300,528,600,36);X.strokeStyle=SEL_GOLD;X.lineWidth=2;X.strokeRect(GX-300,528,600,36);
-    txt(note,GX,547,fitFont(note,12,580,'Press Start 2P'),ncol,'center',SEL_NAVY,'Press Start 2P',3)}
+  if(note){X.fillStyle='rgba(14,15,38,.88)';X.fillRect(GX-300,552,600,30);X.strokeStyle=SEL_GOLD;X.lineWidth=2;X.strokeRect(GX-300,552,600,30);
+    txt(note,GX,567,fitFont(note,12,580,'Press Start 2P'),ncol,'center',SEL_NAVY,'Press Start 2P',3)}
   // rodapé com os comandos
   const fy=611;X.fillStyle='rgba(14,15,38,.8)';X.fillRect(GX-330,fy-22,660,44);
   if(two){txt('J1: WASD + F   •   J2: SETAS + J   •   ESC VOLTA',GX,fy,11,SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',3)}
@@ -1320,4 +1322,3 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/teste/.t
 </script>
 </body>
 </html>
-

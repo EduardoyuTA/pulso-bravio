@@ -39,7 +39,7 @@ await page.addInitScript(()=>{window.PADS=[];
 const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
 await page.goto('http://pulso.teste/index.html?teste=carga');
 await page.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
-const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso'];
+const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica'];
 const sheets=()=>IDS.filter(id=>got.includes('/assets/'+id+'.webp'));
 check('Antes do título não baixa nenhuma folha inteira de lutador nem arena',
   sheets().length===0&&!got.some(p=>/arena\.jpg|oficinas\.jpg/.test(p))&&IDS.every(id=>got.includes('/assets/'+id+'_parado.webp'))||{got});
@@ -135,10 +135,10 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(PB.PAUSEVIEW))))},mode);
   const p1=await pause('1p');const sp=r=>r&&r[0];
   check('Pausa mostra os golpes dos dois lutadores, com o especial e o super de cada um',
-    p1&&p1.p1==='lastro'&&p1.p2==='elastica'&&sp(p1.rows[0])[1]==='ÂNCORA'&&p1.rows[0][1][1]==='ÂNCORA DO CAIS'&&sp(p1.rows[1])[1]==='ESTALO ELÁSTICO'&&sp(p1.rows[0])[2].endsWith('C')||p1);
+    p1&&p1.p1==='lastro'&&p1.p2==='elastica'&&sp(p1.rows[0])[1]==='ÂNCORA'&&p1.rows[0][3][1]==='ÂNCORA DO CAIS'&&p1.rows[0][1][1]==='ESTACAS DO CAIS'&&p1.rows[0][2][0]==='AGARRÃO'&&sp(p1.rows[1])[1]==='ESTALO ELÁSTICO'&&sp(p1.rows[0])[2].endsWith('C')||p1);
   const p2=await pause('2p');
   check('No modo 2 jogadores cada lista mostra as teclas do próprio lado (H e L para o especial)',sp(p2.rows[0])[2].endsWith('H')&&sp(p2.rows[1])[2].endsWith('L')||p2);
-  const all=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.moveRows(id,0);return r[0][1]===PB.CH[id].sp.name&&r.length===5}));
+  const all=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.moveRows(id,0);return r[0][1]===PB.CH[id].sp.name&&r[1][1]===PB.SP2[id].name&&r.length===6}));
   check('Todos os lutadores têm lista de golpes',all===true);
   check('Lista de golpes sem erros no console',errs.length===0||errs);
   await pg.close()}

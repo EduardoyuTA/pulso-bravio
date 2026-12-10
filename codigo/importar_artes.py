@@ -11,8 +11,8 @@ from PIL import Image
 NAMES = {'parado':'idle','andar':'walk','pular':'jump','agachar':'crouch','soco-fraco':'jab','soco-forte':'strong',
  'soco-agachado':'cpunch','soco-aereo':'jp','chute-fraco':'kick','chute-forte':'hkick','chute-agachado':'ckick',
  'chute-aereo':'jk','especial':'spec','defesa-em-pe':'block','defesa-agachada':'cblock','dano':'hit',
- 'nocaute':'ko','levantar':'rise','vitoria':'win'}
-ATTACKS = {'jab','strong','kick','hkick','cpunch','ckick','jp','jk','spec'}
+ 'nocaute':'ko','levantar':'rise','vitoria':'win','agarrao':'grab','especial-2':'spec2'}
+ATTACKS = {'jab','strong','kick','hkick','cpunch','ckick','jp','jk','spec','spec2'}
 
 def slug(s):
     return ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if unicodedata.category(c) != 'Mn')

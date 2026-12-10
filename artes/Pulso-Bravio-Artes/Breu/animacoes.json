@@ -291,6 +291,34 @@
       "quadros": 4,
       "largura": 256,
       "altura": 256
+    },
+    "agarrao": {
+      "nome": "Agarrão",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/agarrao.png",
+      "arquivos": [
+        "quadros/agarrao/01.png",
+        "quadros/agarrao/02.png",
+        "quadros/agarrao/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
+    },
+    "especial-2": {
+      "nome": "Especial 2",
+      "fps": 8,
+      "repetir": false,
+      "folha": "folhas/especial-2.png",
+      "arquivos": [
+        "quadros/especial-2/01.png",
+        "quadros/especial-2/02.png",
+        "quadros/especial-2/03.png"
+      ],
+      "quadros": 3,
+      "largura": 384,
+      "altura": 320
     }
   }
 }

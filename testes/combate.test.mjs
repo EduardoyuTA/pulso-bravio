@@ -384,6 +384,13 @@ await test('Botão de defesa: segurando F (sem trás) defende soco em pé; com �
     H.release('2');PB.up('2g');r.push(st+':'+(blk&&D.hp>=99?'defendeu':'apanhou'))}
   return r.join()==='block:defendeu,cblock:defendeu,block:apanhou'||r});
 
+await test('Treino mostra a vantagem do último golpe: soco fraco defendido é quase neutro, especial da Pulso defendido é muito negativo',()=>{
+  const r={};
+  for(const [id,mv] of [['iris','jab'],['pulso','spec']]){const [A,D]=H.fight(id,'breu','treino');PB.dummy=1;H.place(400,400+A.c.w+D.c.w+(mv==='spec'?120:20));H.step(2);
+    PB.startMove(A,mv);let g=0;while(g++<150&&!(PB.trainAdv&&PB.trainAdv.v!=null)){H.step()}r[id]=PB.trainAdv}
+  PB.dummy=0;
+  return r.iris&&r.iris.blk&&Math.abs(r.iris.v)<=6&&r.pulso&&r.pulso.blk&&r.pulso.v<=-12||r});
+
 await test('Agarrão: a mão leva alguns quadros; quem pula antes escapa e quem agarrou fica parado',()=>{
   const [A,D]=H.fight('garanca','iris','2p');H.place(400,400+A.c.w+D.c.w+10);H.step(2);
   PB.down('right');H.tap('P');H.step(1);PB.down('2up');H.step(PB.GRAB.s+2);H.release('');H.release('2');

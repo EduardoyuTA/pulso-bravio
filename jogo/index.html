@@ -266,7 +266,7 @@ function assignKey(pr,act,code){const M=KMAP[pr],old=M[act];
   M[act]=code;saveKeys()}
 function saveKeys(){buildKeys();refreshKeyNames();try{localStorage.setItem('pb_keys',JSON.stringify(KMAP))}catch(e){}}
 let keyProf=0,keySel=0,keyWait=false;const KPROF=['kb','j1','j2'],KPROFN=['1 JOGADOR','2 JOGADORES: J1','2 JOGADORES: J2'];
-let MODE='1p',modeSel=0,dummy=0,showBoxes=false,selCur2=1,locked2='',trainStat=null;
+let MODE='1p',modeSel=0,dummy=0,showBoxes=false,selCur2=1,locked2='',trainStat=null,advTrack=null,trainAdv=null;
 const use2P=()=>MODE==='2p'&&(scene==='fight'||scene==='select'||scene==='vs');
 const held={},pressed={};
 const pAt={};
@@ -548,7 +548,7 @@ function wrap(t,max){const out=[];let line='';for(const w of t.split(' ')){if(li
 let scene='load',menu=0,optSel=0,selCur=0,tick=0;
 let P1,P2,round=1,timer=99,tf=0,phase='',pt=0,projs=[],sparks=[],parts=[],shake=0,hitstop=0,kflash=0,comboUI=null,slow=0,msg='',winner=null,pauseSel=0,paused=false,locked='';
 
-function startMatch(){P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;startRound()}
+function startMatch(){P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;startRound()}
 function startRound(){for(const f of [P1,P2]){Object.assign(f,{hp:100,lag:100,st:'idle',t:0,mv:null,y:0,vx:0,vy:0,stun:0,inv:0,flash:0,kd:false,supQ:null,combo:0,dirs:[],dirFace:0,airUsed:false,hitDone:false,hs:0,grabT:null,grabO:null,heldBy:null,noGrab:0})}
   clearPressed();
   P1.x=W/2-210;P2.x=W/2+210;P1.face=1;P2.face=-1;projs=[];sparks=[];parts=[];hitstop=0;comboUI=null;cutin=null;P1.combo=P2.combo=0;timer=MODE==='treino'?0:TIMES[S.time===60?0:S.time===0?2:1]||0;tf=0;
@@ -774,11 +774,12 @@ function inp0(f){const q=MODE==='2p'&&f===P2?'2':'';return f.cpu?f.ai.in:{l:held
 function applyHit(a,d,m,cx,cy,isProj,blk){
   const dir=isProj?Math.sign(m.vx||a.face):(d.x>a.x?1:-1);
   if(blk==null?blocking(d,m):blk){d.hp=Math.max(1,d.hp-(m.chip||0));d.st='bstun';d.t=0;d.pusher=isProj?null:a;d.stun=m.sup&&m.kd?SUPER_BLK:Math.round(m.stun*(isProj&&!m.sup?.4:.6));d.vx=dir*m.push*(isProj&&!m.sup?.4:.9);d.lastLow=!!inp0(d).d;
-    addSpark(cx,cy,'b',dir);if(S.snd&&AC)HSFX.block();if(!m.sup)gainMeter(a,2);gainMeter(d,3);hitstop=Math.max(hitstop,4);d.hs=4;if(!isProj&&Math.abs(a.x-d.x)<200&&a.y===0)a.x-=dir*4;return true}
+    addSpark(cx,cy,'b',dir);if(S.snd&&AC)HSFX.block();if(!m.sup)gainMeter(a,2);gainMeter(d,3);hitstop=Math.max(hitstop,4);d.hs=4;if(!isProj&&Math.abs(a.x-d.x)<200&&a.y===0)a.x-=dir*4;if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:true};return true}
   // combo: a hit that lands while the opponent is still reeling continues the chain
   const chain=d.st==='hit'||(d.st==='fall'&&d.hp>0);a.combo=chain?(a.combo||1)+1:1;
   const scale=m.sup?1:Math.max(.5,1-.12*(a.combo-1));if(!m.sup)gainMeter(a,m.dmg*1.7);gainMeter(d,m.dmg*1.1);
   const dealt=Math.max(1,Math.round(m.dmg*(d.c.armor||1)*scale));d.hp=Math.max(MODE==='treino'?1:0,d.hp-dealt);d.flash=6;d.idleT=0;
+  if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:false};
   if(a.combo===1)a.cDmg=0;a.cDmg=(a.cDmg||0)+dealt;if(MODE==='treino'&&a===P1)trainStat={n:a.combo,dmg:a.cDmg,t:0};
   const heavy=m.dmg>=9,ko=d.hp<=0;
   addSpark(cx,cy,ko||(m.sup&&m.kd)?'k':heavy||m.sup?'h':'s',dir);sndHit(m,heavy||ko,isProj);
@@ -937,6 +938,12 @@ function stepFight(){
   for(const f of [P1,P2]){
     updateF(f);
   }
+  /* treino: vantagem do último golpe do 1P = quadros que o boneco ainda fica preso menos os que o 1P ainda leva para agir
+     (positivo: o 1P age primeiro). Conta a partir do impacto, sem os quadros de pausa do impacto. */
+  if(advTrack){const T=advTrack;T.t++;
+    if(['fall','down','ko'].includes(P2.st)){trainAdv={kd:1};advTrack=null}
+    else{if(T.c1<0&&canAct(P1))T.c1=T.t;if(T.c2<0&&!['hit','bstun'].includes(P2.st))T.c2=T.t;
+      if(T.c1>=0&&T.c2>=0){trainAdv={v:T.c2-T.c1,blk:T.blk};advTrack=null}else if(T.t>180)advTrack=null}}
   // collisions between bodies
   const nopush=f=>['fall','down','ko','held'].includes(f.st)||f.st==='grab'&&f.grabT;
   if(P1.y<=0&&P2.y<=0&&!nopush(P1)&&!nopush(P2)){
@@ -1308,7 +1315,9 @@ function drawBoxes(){X.save();X.lineWidth=2;
     X.fillStyle='#fff';X.fillRect(f.x-1,GROUND-f.y-6,2,12)}
   for(const p of projs)if(!p.dying){const b=projBox(p);X.strokeStyle='#ff3a4a';X.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0)}
   X.restore()}
-function drawTrain(){const bx=W/2-250,by=118;X.fillStyle='rgba(18,10,28,.85)';X.fillRect(bx,by,500,58);X.strokeStyle='#2fd1bd';X.lineWidth=2;X.strokeRect(bx,by,500,58);
+function drawTrain(){const bx=W/2-250,by=118,bh=trainAdv?80:58;X.fillStyle='rgba(18,10,28,.85)';X.fillRect(bx,by,500,bh);X.strokeStyle='#2fd1bd';X.lineWidth=2;X.strokeRect(bx,by,500,bh);
+  if(trainAdv){const v=trainAdv.v,t=trainAdv.kd?'ÚLTIMO GOLPE: DERRUBOU':'VANTAGEM '+(trainAdv.blk?'NA DEFESA':'NO ACERTO')+': '+(v>0?'+':'')+v+(v<0?' (PODE SER PUNIDO)':'');
+    txt(t,W/2,by+64,11,trainAdv.kd?'#f6e7c6':v>=0?'#2fd1bd':'#ff6a5a','center','#120a1c','Press Start 2P',3)}
   txt('BONECO: '+['PARADO','DEFENDE','LUTA'][dummy]+' [T]   CAIXAS: '+(showBoxes?'SIM':'NÃO')+' [V]',W/2,by+18,11,'#f6e7c6','center','#120a1c','Press Start 2P',3);
   txt(trainStat?'ÚLTIMO COMBO: '+trainStat.n+(trainStat.n>1?' GOLPES':' GOLPE')+' • '+trainStat.dmg+' DE DANO':'BATA NO BONECO • SUPER SEMPRE CHEIO',W/2,by+42,11,'#ffd21f','center','#120a1c','Press Start 2P',3)}
 function drawMode(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
@@ -1455,7 +1464,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
-  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},
+  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},
   manual(v){manual=v},KMAP,KDEF,KEYS,KEYS2P,KEYN,assignKey,get keyWait(){return keyWait},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
   frames(id,anim){return animO(id,anim).frames}}}

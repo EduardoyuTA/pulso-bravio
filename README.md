@@ -22,7 +22,7 @@ python -m http.server 8000
 - **Arcade:** escolha seu lutador e enfrente os outros 8 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
-- **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
+- **Treino:** boneco que não cai, com contador de combo e dano e a vantagem do último golpe em quadros (positiva: você age primeiro; negativa: o adversário pode punir). `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
 
 Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, locutor e arena (alternar a cada luta, ou fixar o Porto de Manaus ou o Pátio das Oficinas).
 
@@ -37,15 +37,17 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Especial 2 | `↓` + `C` ou `↓ ↙ ←` + chute |
 | Agarrão (colado no adversário) | `→` ou `←` + soco forte (`A`); para escapar, `A` logo que for agarrado |
 | Supergolpe (barra SUPER cheia) | `D` |
-| Defender | segurar para trás |
+| Defender | segurar `F` (botão de defesa; com `↓`, defesa agachada) ou segurar para trás |
 | Confirmar / pausar | `Enter` |
+
+As teclas podem ser trocadas em **Opções → CONTROLES** (ficam salvas no navegador).
 
 ### Controles (2 jogadores)
 
 | | Movimento | Golpes |
 |---|---|---|
-| Jogador 1 | `W` `A` `S` `D` | `F` `R` `G` `T` `H` `Y` |
-| Jogador 2 | setas | `J` `U` `K` `I` `L` `O` |
+| Jogador 1 | `W` `A` `S` `D` | `F` `R` `G` `T` `H` `Y`, defesa `E` |
+| Jogador 2 | setas | `J` `U` `K` `I` `L` `O`, defesa `P` |
 
 No celular aparecem botões na tela.
 
@@ -58,7 +60,8 @@ Qualquer controle que o navegador reconheça (Xbox, PlayStation, Switch Pro, 8Bi
 | Mover | direcional ou alavanca esquerda |
 | Soco / soco forte | `□`/`X` e `△`/`Y` |
 | Chute / chute forte | `✕`/`A` e `○`/`B` |
-| Especial / supergolpe | `R1` (ou `R2`) / `L1` (ou `L2`) |
+| Especial / supergolpe | `R1` / `L1` (ou `L2`) |
+| Defesa | `R2` |
 | Pausar / voltar | `Start` / `Select` |
 | Nos menus | `✕`/`A` confirma, `○`/`B` volta |
 | Treino | `R3` muda o boneco, `L3` mostra as caixas |

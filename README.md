@@ -19,7 +19,7 @@ python -m http.server 8000
 
 ### Modos
 
-- **Arcade:** escolha seu lutador e enfrente os outros 6 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
+- **Arcade:** escolha seu lutador e enfrente os outros 8 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano. `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.

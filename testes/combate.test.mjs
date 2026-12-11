@@ -360,7 +360,7 @@ await test('Laço Elástico puxa o adversário para perto',()=>{
 await test('Agarrão: de perto, → + soco forte agarra quem defende, tira 12 e derruba; ← + soco forte arremessa para trás',()=>{
   const r=[];
   for(const back of [0,1]){const [A,D]=H.fight('iris','dalia','2p');H.place(400,400+A.c.w+D.c.w+20);PB.down('2right');H.step(2);
-    PB.down(back?'left':'right');H.tap('P');H.step(1);const grabbed=A.st==='grab'&&D.st==='held';H.release('');H.release('2');
+    PB.down(back?'left':'right');H.tap('P');H.step(PB.GRAB.s+1);const grabbed=A.st==='grab'&&D.st==='held';H.release('');H.release('2');
     let g=0,fell=false,lado=0;while(g++<90){H.step();H.settle();if((D.st==='fall'||D.st==='down')&&!fell){fell=true;lado=Math.sign(D.x-A.x)}}
     r.push({grabbed,fell,dano:100-D.hp,lado})}
   const ok=r[0].grabbed&&r[0].fell&&r[0].dano===PB.GRAB.dmg&&r[0].lado===1&&r[1].grabbed&&r[1].fell&&r[1].lado===-1;
@@ -372,10 +372,30 @@ await test('Agarrão: longe sai soco forte; não agarra quem está atordoado nem
   D.st='jump';D.y=40;r.push(PB.canGrab(A,D));D.st='idle';D.y=0;r.push(PB.canGrab(A,D));
   return r.join()==='strong,false,false,true'||r});
 
-await test('Agarrão: quem aperta soco forte logo no começo escapa sem dano',()=>{
+await test('Agarrão: quem aperta soco forte até 12 quadros depois de ser pego escapa sem dano',()=>{
   const [A,D]=H.fight('breu','pulso','2p');H.place(400,400+A.c.w+D.c.w+10);H.step(2);
-  PB.down('right');H.tap('P');H.step(3);H.tap('2P');let g=0;while(g++<60){H.step();H.settle()}H.release('');
-  return D.hp===100&&A.hp===100&&!['fall','down'].includes(D.st)||{d:D.hp,st:D.st}});
+  PB.down('right');H.tap('P');H.step(PB.GRAB.s+12);const held=D.st==='held';H.tap('2P');let g=0;while(g++<60){H.step();H.settle()}H.release('');
+  return held&&D.hp===100&&A.hp===100&&!['fall','down'].includes(D.st)||{held,d:D.hp,st:D.st}});
+
+await test('Botão de defesa: segurando F (sem trás) defende soco em pé; com ↓ defende rasteira; em pé leva a rasteira',()=>{
+  const r=[];
+  for(const [mv,down] of [['jab',0],['ckick',1],['ckick',0]]){const [A,D]=H.fight('iris','breu','2p');H.place(400,400+A.c.w+D.c.w+30);H.step(2);
+    PB.down('2g');if(down)PB.down('2down');H.step(2);const st=D.st;PB.startMove(A,mv);let g=0,blk=false;while(g++<40){H.step();H.settle();if(D.st==='bstun')blk=true}
+    H.release('2');PB.up('2g');r.push(st+':'+(blk&&D.hp>=99?'defendeu':'apanhou'))}
+  return r.join()==='block:defendeu,cblock:defendeu,block:apanhou'||r});
+
+await test('Agarrão: a mão leva alguns quadros; quem pula antes escapa e quem agarrou fica parado',()=>{
+  const [A,D]=H.fight('garanca','iris','2p');H.place(400,400+A.c.w+D.c.w+10);H.step(2);
+  PB.down('right');H.tap('P');H.step(1);PB.down('2up');H.step(PB.GRAB.s+2);H.release('');H.release('2');
+  const whiff=A.st==='grab'&&!A.grabT&&D.st!=='held';let g=0;while(A.st==='grab'&&g++<60)H.step();
+  return whiff&&g>=PB.GRAB.whiff-PB.GRAB.s-6||{whiff,a:A.st,d:D.st,g}});
+
+await test('Agarrão: logo depois de defender ninguém pode ser agarrado (sai soco forte)',()=>{
+  const [A,D]=H.fight('breu','dalia','2p');H.place(400,400+A.c.w+D.c.w+10);H.step(2);
+  D.st='bstun';D.stun=1;D.t=0;H.step(1);const prot=D.noGrab>0&&!PB.canGrab(A,D);
+  PB.down('right');H.tap('P');H.step(1);H.release('');const mv=A.mvn;
+  let g=0;while(D.noGrab>0&&g++<30)H.step();
+  return prot&&mv==='strong'||{prot,mv,ng:D.noGrab}});
 
 await test('CPU usa o agarrão e o segundo especial',()=>{
   const rnd=Math.random;let seed=777;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;

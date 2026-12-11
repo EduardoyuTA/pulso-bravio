@@ -142,6 +142,30 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   check('Todos os lutadores têm lista de golpes',all===true);
   check('Lista de golpes sem erros no console',errs.length===0||errs);
   await pg.close()}
+/* ---------- trocar teclas (Opções → CONTROLES) ---------- */
+{const ctx=await browser.newContext({viewport:{width:1152,height:648}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.route('http://pulso.teste/**',r=>{const f=path.join(ROOT,decodeURIComponent(new URL(r.request().url()).pathname));
+    if(!fs.existsSync(f))return r.fulfill({status:404,body:''});r.fulfill({status:200,body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'})});
+  await pg.goto('http://pulso.teste/index.html?teste');await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+  const key=async k=>{await pg.keyboard.press(k);await pg.waitForTimeout(60)};
+  await key('ArrowDown');await key('Enter');for(let i=0;i<6;i++)await key('ArrowDown');await key('Enter');
+  const sc=await pg.evaluate(()=>PB.scene);
+  for(let i=0;i<4;i++)await key('ArrowDown');await key('Enter');const wait=await pg.evaluate(()=>PB.keyWait);await key('KeyQ');
+  const a=await pg.evaluate(()=>({p:PB.KMAP.kb.p,q:PB.KEYS.KeyQ,z:PB.KEYS.KeyZ,help:document.getElementById('hk2').textContent,lbl:PB.KEYN.kb.p}));
+  check('CONTROLES: Enter na linha SOCO e depois Q faz o Q socar (Z deixa de socar) e a legenda mostra Q',sc==='keys'&&wait&&a.p==='KeyQ'&&a.q==='p'&&!a.z&&a.help.startsWith('Q soco')&&a.lbl==='Q'||{sc,wait,a});
+  await key('ArrowDown');await key('Enter');await key('KeyQ');
+  const b=await pg.evaluate(()=>({p:PB.KMAP.kb.p,P:PB.KMAP.kb.P}));
+  check('Tecla já usada: as duas ações trocam de tecla',b.P==='KeyQ'&&b.p==='KeyA'||b);
+  await pg.evaluate(()=>PB.assignKey('j1','s','KeyL'));const c=await pg.evaluate(()=>({j1:PB.KMAP.j1.s,j2:PB.KMAP.j2.s,k2:PB.KEYS2P.KeyL,kH:PB.KEYS2P.KeyH}));
+  check('No modo 2 jogadores a tecla do outro jogador também troca (J1 especial em L, J2 fica com H)',c.j1==='KeyL'&&c.j2==='KeyH'&&c.k2==='s'&&c.kH==='2s'||c);
+  await pg.reload();await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
+  const d=await pg.evaluate(()=>({P:PB.KMAP.kb.P,s:PB.KMAP.j1.s}));
+  check('As teclas trocadas continuam depois de recarregar a página',d.P==='KeyQ'&&d.s==='KeyL'||d);
+  await key('ArrowDown');await key('Enter');for(let i=0;i<6;i++)await key('ArrowDown');await key('Enter');for(let i=0;i<10;i++)await key('ArrowDown');await key('Enter');
+  const e=await pg.evaluate(()=>JSON.stringify(PB.KMAP.kb)===JSON.stringify(PB.KDEF.kb));
+  check('RESTAURAR PADRÃO volta Z, A, X, S, C, D',e===true);
+  check('Controles sem erros no console',errs.length===0||errs);
+  await ctx.close()}
 await browser.close();
 console.log(out.join('\n')+`\n\n${pass} passaram, ${fail} falharam`);
 process.exit(fail?1:0);

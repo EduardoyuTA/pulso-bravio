@@ -117,9 +117,12 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r({...PB.SCVIEW,scene:PB.scene}))))},[sc,fn,arg]);
   const vs=await at('vs',"PB.match('faisca','lastro','1p')");
   check('VS mostra os retratos grandes: Faísca à esquerda, Lastro à direita',vs.scene==='vs'&&vs.left==='faisca'&&vs.right==='lastro'&&vs.arts.join()==='faisca,lastro'||vs);
+  // no jogo a tela de VS espera as folhas dos dois lutadores e a arena; aqui a luta é chamada direto, então espera igual
+  await pg.waitForFunction(()=>['faisca','lastro','faisca_fx','lastro_fx',PB.ARENAS[PB.arena].img].every(k=>PB.loaded.includes(k)),null,{timeout:20000}).catch(()=>{});
   const won=await pg.evaluate(()=>{PB.match('faisca','lastro','1p');let g=0;while(PB.scene!=='result'&&g++<4000){PB.P2.hp=0;PB.update()}for(let i=0;i<60;i++)PB.update();
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r({...PB.SCVIEW,scene:PB.scene}))))});
   check('Resultado mostra o retrato grande de quem venceu',won.scene==='result'&&won.winner==='faisca'&&won.arts[0]==='faisca'&&won.title==='VOCÊ VENCEU!'||won);
+  await pg.waitForFunction(()=>PB.ARENAS.every(a=>PB.loaded.includes(a.img)),null,{timeout:20000}).catch(()=>{});
   const end=await at('ending',"PB.match('faisca','lastro','arcade');PB.startArcade('faisca')");
   check('Final do arcade mostra o retrato grande do campeão',end.scene==='ending'&&end.winner==='faisca'&&end.arts[0]==='faisca'&&end.title==='CAMPEÃO'||end);
   check('Telas de VS, resultado e final sem erros no console',errs.length===0||errs);

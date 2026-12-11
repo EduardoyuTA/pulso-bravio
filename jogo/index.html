@@ -49,7 +49,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
   .touch button.on{background:#ff9a2e99;border-color:#ffd21f}
   .touch .sp{border-color:#2fd1bd99}.touch .su{border-color:#ffd21f99}
   .touch .c1{right:max(calc(var(--u)*.12),env(safe-area-inset-right))}.touch .c2{right:calc(max(calc(var(--u)*.12),env(safe-area-inset-right)) + var(--u)*1.03)}
-  .touch .r1{bottom:calc(var(--u)*.62)}.touch .r2{bottom:calc(var(--u)*1.65)}.touch .r3{bottom:calc(var(--u)*2.68)}
+  .touch .r1{bottom:calc(var(--u)*.62)}.touch .r2{bottom:calc(var(--u)*1.65)}.touch .r3{bottom:calc(var(--u)*2.68)}.touch .r4{bottom:calc(var(--u)*3.71)}.touch .df{border-color:#7cc8ff99;font-size:calc(var(--u)*.12)}
   /* na seleção os botões de golpe saem da frente da grade: toque na miniatura escolhe, START confirma */
   body[data-cena=select] .touch button:not(.start){display:none}
   .touch .start{width:calc(var(--u)*1.3);height:calc(var(--u)*.55);border-radius:10px;left:50%;bottom:1.5dvh;transform:translateX(-50%);font-size:calc(var(--u)*.14)}
@@ -76,6 +76,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
     <!-- duas colunas coladas na borda direita: socos por dentro, chutes por fora, especial e super em cima -->
     <button data-k="x" class="su c2 r3">SUPER</button>
     <button data-k="s" class="sp c1 r3">ESP.</button>
+    <button data-k="g" class="df c1 r4">DEFESA</button>
     <button data-k="P" class="c2 r2">SOCO<br>FORTE</button>
     <button data-k="K" class="c1 r2">CHUTE<br>FORTE</button>
     <button data-k="p" class="c2 r1">SOCO</button>
@@ -86,13 +87,13 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 </div></div>
 <div class="help">
   <span class="kb" id="hk1"><kbd>←</kbd><kbd>→</kbd> andar &nbsp; <kbd>↑</kbd> pular &nbsp; <kbd>↓</kbd> agachar</span>
-  <span class="kb" id="hk2"><kbd>Z</kbd> soco &nbsp; <kbd>A</kbd> soco forte &nbsp; <kbd>X</kbd> chute &nbsp; <kbd>S</kbd> chute forte &nbsp; <kbd>C</kbd> especial &nbsp; <kbd>D</kbd> supergolpe</span>
-  <span>Segure <b>para trás</b> para defender</span>
+  <span class="kb" id="hk2"><kbd>Z</kbd> soco &nbsp; <kbd>A</kbd> soco forte &nbsp; <kbd>X</kbd> chute &nbsp; <kbd>S</kbd> chute forte &nbsp; <kbd>C</kbd> especial &nbsp; <kbd>D</kbd> supergolpe &nbsp; <kbd>F</kbd> defesa</span>
+  <span>Defenda segurando <b>para trás</b> ou com o botão de defesa</span>
   <span id="hk3">Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + C</b> &nbsp; Agarrão: colado, <b>→ + A</b> &nbsp; Supergolpe: barra <b>SUPER</b> cheia + <kbd>D</kbd></span>
   <span class="kb"><kbd>Enter</kbd> confirmar / pausar</span>
   <span id="hk4">2 jogadores: <b>J1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>F</kbd><kbd>R</kbd><kbd>G</kbd><kbd>T</kbd><kbd>H</kbd><kbd>Y</kbd> &nbsp; <b>J2</b> setas + <kbd>J</kbd><kbd>U</kbd><kbd>K</kbd><kbd>I</kbd><kbd>L</kbd><kbd>O</kbd></span>
   <span>Treino: <kbd>T</kbd> muda o boneco &nbsp; <kbd>V</kbd> mostra as caixas de golpe</span>
-  <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>Start</b> pausa</span>
+  <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>R2</b> defesa &nbsp; <b>Start</b> pausa</span>
 </div>
 <script>
 {
@@ -242,20 +243,21 @@ const NUM=['','um','dois','três','quatro','cinco'];
 /* ---------- input ---------- */
 /* teclas: três perfis que dá para trocar em Opções → CONTROLES (guardados no navegador em pb_keys).
    kb = 1 jogador, arcade e treino; j1 e j2 = modo 2 jogadores no mesmo teclado. */
-const KACT=['left','right','up','down','p','P','k','K','s','x'];
-const KDEF={kb:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',p:'KeyZ',P:'KeyA',k:'KeyX',K:'KeyS',s:'KeyC',x:'KeyD'},
-  j1:{left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',p:'KeyF',P:'KeyR',k:'KeyG',K:'KeyT',s:'KeyH',x:'KeyY'},
-  j2:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',p:'KeyJ',P:'KeyU',k:'KeyK',K:'KeyI',s:'KeyL',x:'KeyO'}};
+const KACT=['left','right','up','down','p','P','k','K','s','x','g'];
+const KDEF={kb:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',p:'KeyZ',P:'KeyA',k:'KeyX',K:'KeyS',s:'KeyC',x:'KeyD',g:'KeyF'},
+  j1:{left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',p:'KeyF',P:'KeyR',k:'KeyG',K:'KeyT',s:'KeyH',x:'KeyY',g:'KeyE'},
+  j2:{left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',p:'KeyJ',P:'KeyU',k:'KeyK',K:'KeyI',s:'KeyL',x:'KeyO',g:'KeyP'}};
 const KMAP=JSON.parse(JSON.stringify(KDEF));
-try{const sv=JSON.parse(localStorage.getItem('pb_keys')||'{}');for(const pr in KDEF)for(const a of KACT)if(sv[pr]&&typeof sv[pr][a]==='string')KMAP[pr][a]=sv[pr][a]}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('pb_keys')||'{}');for(const pr in KDEF)for(const a of KACT)if(sv[pr]&&typeof sv[pr][a]==='string')KMAP[pr][a]=sv[pr][a];
+  for(const pr in KDEF)if(sv[pr]&&!sv[pr].g&&KACT.some(a=>a!=='g'&&KMAP[pr][a]===KMAP[pr].g))KMAP[pr].g=''}catch(e){} // mapa salvo antes do botão de defesa
 const KEYS={},KEYS2P={};
 function buildKeys(){for(const o of [KEYS,KEYS2P])for(const k in o)delete o[k];
   // fixas: Enter/Espaço confirmam e pausam, Esc volta; no 1 jogador, J U K I L O repetem os botões e T/V servem no treino
   Object.assign(KEYS,{KeyJ:'p',KeyK:'k',KeyU:'P',KeyI:'K',KeyL:'s',KeyO:'x',KeyT:'tg',KeyV:'hb',Enter:'start',Space:'start',Escape:'esc'});
-  Object.assign(KEYS2P,{Numpad1:'2p',Numpad2:'2k',Numpad4:'2P',Numpad5:'2K',Numpad3:'2s',Numpad6:'2x',Enter:'start',Space:'start',Escape:'esc'});
-  for(const a of KACT){KEYS[KMAP.kb[a]]=a;KEYS2P[KMAP.j1[a]]=a;KEYS2P[KMAP.j2[a]]='2'+a}}
+  Object.assign(KEYS2P,{Numpad1:'2p',Numpad2:'2k',Numpad4:'2P',Numpad5:'2K',Numpad3:'2s',Numpad6:'2x',Numpad0:'2g',Enter:'start',Space:'start',Escape:'esc'});
+  for(const a of KACT){if(KMAP.kb[a])KEYS[KMAP.kb[a]]=a;if(KMAP.j1[a])KEYS2P[KMAP.j1[a]]=a;if(KMAP.j2[a])KEYS2P[KMAP.j2[a]]='2'+a}}
 buildKeys();
-function keyLbl(c){if(!c)return '?';const A={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'ESPAÇO',ShiftLeft:'SHIFT',ShiftRight:'SHIFT D',ControlLeft:'CTRL',ControlRight:'CTRL D',
+function keyLbl(c){if(!c)return '—';const A={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'ESPAÇO',ShiftLeft:'SHIFT',ShiftRight:'SHIFT D',ControlLeft:'CTRL',ControlRight:'CTRL D',
   AltLeft:'ALT',AltRight:'ALT GR',Tab:'TAB',Backspace:'⌫',Semicolon:'Ç',Quote:'~',Comma:',',Period:'.',Slash:';',Backslash:']',BracketLeft:'´',BracketRight:'[',Minus:'-',Equal:'=',Backquote:"'",IntlBackslash:'\\',IntlRo:'/'};
   return A[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'NUM ').toUpperCase()}
 // troca a tecla de uma ação; se ela já era usada no mesmo perfil (ou no outro jogador do modo 2P), as duas ações trocam de tecla
@@ -302,9 +304,9 @@ function goFull(){if(fullTried||!matchMedia('(pointer:coarse)').matches)return;f
    Cada controle fica com a vaga em que foi ligado: o 1º é o J1, o 2º é o J2 (no modo 2 jogadores).
    Fora do modo 2 jogadores, qualquer controle comanda o J1 e também navega nos menus.
    Botões na luta (posição no controle): baixo = chute, direita = chute forte, esquerda = soco, cima = soco forte,
-   R1/R2 = especial, L1/L2 = super, Start = confirmar/pausar, Select/Back = voltar.
+   R1 = especial, L1/L2 = super, R2 = defesa, Start = confirmar/pausar, Select/Back = voltar.
    No treino, R3 (clicar o direcional direito) muda o boneco e L3 mostra as caixas. */
-const PADMAP={k:[0],K:[1],p:[2],P:[3],s:[5,7],x:[4,6],start:[9],esc:[8],tg:[11],hb:[10]};
+const PADMAP={k:[0],K:[1],p:[2],P:[3],s:[5],x:[4,6],g:[7],start:[9],esc:[8],tg:[11],hb:[10]};
 let padSlots=[],padPrev={},padNote=null;
 addEventListener('gamepadconnected',e=>{if(!padSlots.includes(e.gamepad.index))padSlots.push(e.gamepad.index);
   padNote={t:tick,txt:'CONTROLE '+(padSlots.indexOf(e.gamepad.index)+1)+' CONECTADO'}});
@@ -610,7 +612,7 @@ function inp(f){
   if(f.cpu)return f.ai.in;
   const q=MODE==='2p'&&f===P2?'2':'';
   const p=buf(q+'p'),P=buf(q+'P');
-  return {l:held[q+'left'],r:held[q+'right'],u:held[q+'up'],d:held[q+'down'],p,k:buf(q+'k'),P,K:buf(q+'K'),s:buf(q+'s'),x:buf(q+'x'),me:1,pre:q,
+  return {l:held[q+'left'],r:held[q+'right'],u:held[q+'up'],d:held[q+'down'],g:held[q+'g'],p,k:buf(q+'k'),P,K:buf(q+'K'),s:buf(q+'s'),x:buf(q+'x'),me:1,pre:q,
     pT:Math.max(p?pAt[q+'p']:-1e9,P?pAt[q+'P']:-1e9),kT:Math.max(buf(q+'k')?pAt[q+'k']:-1e9,buf(q+'K')?pAt[q+'K']:-1e9)}}
 function eat(i){if(i.me){for(const k of ['p','k','P','K','s','x'])use((i.pre||'')+k)}}
 function relDir(f,i){const fw=f.face>0?i.r:i.l,bk=f.face>0?i.l:i.r;return{fw,bk}}
@@ -689,7 +691,9 @@ function updateF(f){
   else if(canAct(f)){
     if(fight){
       const near=Math.abs(o.x-f.x)<420;
-      if(i.x&&f.meter>=100){eat(i);f.dirs=[];startSuper(f)}
+      // botão de defesa: enquanto estiver apertado o lutador fica parado defendendo (com ↓, defesa agachada)
+      if(i.g){setSt(f,i.d?'cblock':'block')}
+      else if(i.x&&f.meter>=100){eat(i);f.dirs=[];startSuper(f)}
       else if(f.c.moves.spec2&&(i.s2||(i.s&&i.d)||((i.k||i.K)&&special(f,i.kT,true)))){eat(i);f.dirs=[];startMove(f,'spec2')}
       else if((i.s||((i.p||i.P)&&special(f,i.pT)))&&!projs.some(p=>p.o===f&&!p.dying)){eat(i);f.dirs=[];startMove(f,'spec')}
       else if(i.P&&!i.p&&!i.d&&(fw||bk)&&canGrab(f,o)){eat(i);startGrab(f,o,!!bk)}
@@ -763,9 +767,9 @@ const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
 
 function blocking(d,m){
   if(!['idle','walk','crouch','block','cblock','bstun'].includes(d.st))return false;
-  const i=inp0(d);const bk=d.face>0?i.l:i.r;if(!bk)return false;
+  const i=inp0(d);const bk=i.g||(d.face>0?i.l:i.r);if(!bk)return false; // segurar para trás ou o botão de defesa
   if(m.low&&!i.d)return false;if(m.high&&i.d)return false;return true}
-function inp0(f){const q=MODE==='2p'&&f===P2?'2':'';return f.cpu?f.ai.in:{l:held[q+'left'],r:held[q+'right'],u:held[q+'up'],d:held[q+'down']}}
+function inp0(f){const q=MODE==='2p'&&f===P2?'2':'';return f.cpu?f.ai.in:{l:held[q+'left'],r:held[q+'right'],u:held[q+'up'],d:held[q+'down'],g:held[q+'g']}}
 
 function applyHit(a,d,m,cx,cy,isProj,blk){
   const dir=isProj?Math.sign(m.vx||a.face):(d.x>a.x?1:-1);
@@ -1098,13 +1102,13 @@ function cmdTxt(str,x,y,size,fill,align,stroke,font,lw){const parts=[...str].red
     X.beginPath();X.moveTo(-u,-u*.3);X.lineTo(u*.1,-u*.3);X.lineTo(u*.1,-u*.8);X.lineTo(u,0);X.lineTo(u*.1,u*.8);X.lineTo(u*.1,u*.3);X.lineTo(-u,u*.3);X.closePath();
     X.lineJoin='round';X.lineWidth=lw||3;X.strokeStyle=stroke;X.stroke();X.fillStyle=fill;X.fill();X.restore()}cx+=wid[i]})}
 const KEYN={kb:{},j1:{},j2:{},
-  toque:{p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESP.',x:'SUPER'},pad:{p:'□',P:'△',k:'✕',K:'○',s:'R1',x:'L1'}};
+  toque:{p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESP.',x:'SUPER',g:'DEFESA'},pad:{p:'□',P:'△',k:'✕',K:'○',s:'R1',x:'L1',g:'R2'}};
 // nomes das teclas (lista de golpes, ficha da seleção e legenda embaixo do jogo) seguem o que foi trocado em CONTROLES
 function refreshKeyNames(){for(const pr of KPROF)for(const a of KACT)KEYN[pr][a]=keyLbl(KMAP[pr][a]);
   const kb=a=>'<kbd>'+KEYN.kb[a].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</kbd>',
-    row=pr=>['up','left','down','right','p','P','k','K','s','x'].map(a=>'<kbd>'+KEYN[pr][a].replace(/</g,'&lt;')+'</kbd>').join(''),set=(id,h)=>{const el=document.getElementById(id);if(el)el.innerHTML=h};
+    row=pr=>['up','left','down','right','p','P','k','K','s','x','g'].map(a=>'<kbd>'+KEYN[pr][a].replace(/</g,'&lt;')+'</kbd>').join(''),set=(id,h)=>{const el=document.getElementById(id);if(el)el.innerHTML=h};
   set('hk1',kb('left')+kb('right')+' andar &nbsp; '+kb('up')+' pular &nbsp; '+kb('down')+' agachar');
-  set('hk2',kb('p')+' soco &nbsp; '+kb('P')+' soco forte &nbsp; '+kb('k')+' chute &nbsp; '+kb('K')+' chute forte &nbsp; '+kb('s')+' especial &nbsp; '+kb('x')+' supergolpe');
+  set('hk2',kb('p')+' soco &nbsp; '+kb('P')+' soco forte &nbsp; '+kb('k')+' chute &nbsp; '+kb('K')+' chute forte &nbsp; '+kb('s')+' especial &nbsp; '+kb('x')+' supergolpe &nbsp; '+kb('g')+' defesa');
   set('hk3','Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + '+KEYN.kb.s+'</b> &nbsp; Agarrão: colado, <b>→ + '+KEYN.kb.P+'</b> &nbsp; Supergolpe: barra <b>SUPER</b> cheia + '+kb('x'));
   set('hk4','2 jogadores: <b>J1</b> '+row('j1')+' &nbsp; <b>J2</b> '+row('j2')+' &nbsp; (Opções → CONTROLES troca as teclas)')}
 refreshKeyNames();
@@ -1117,7 +1121,7 @@ function moveRows(id,side){const c=CH[id],k=KEYN[keySet(side)],sp=c.sp,su=SUPER[
     ['AGARRÃO','PERTO: → OU ← + '+k.P,'','NÃO SE DEFENDE · ESCAPE COM '+k.P+' NA HORA'],
     ['SUPER',su.name,'BARRA SUPER CHEIA + '+k.x,'SEQUÊNCIA DE '+su.seq.length+' GOLPES'],
     ['GOLPES','SOCO '+k.p+' · FORTE '+k.P+' · CHUTE '+k.k+' · FORTE '+k.K,'',''],
-    ['DEFESA','SEGURE ← · ↓ ← CONTRA RASTEIRA','','RASTEIRA DERRUBA · PULO COM GOLPE: DEFENDA EM PÉ']];
+    ['DEFESA','SEGURE ← OU '+k.g+' · COM ↓ CONTRA RASTEIRA','','RASTEIRA DERRUBA · PULO COM GOLPE: DEFENDA EM PÉ']];
   return rows}
 function moveList(f,side,x,y){const c=f.c,w=W/2-44,h=H-y-12;
   X.fillStyle='rgba(14,15,38,.92)';X.fillRect(x,y,w,h);X.strokeStyle=c.col;X.lineWidth=3;X.strokeRect(x,y,w,h);
@@ -1147,13 +1151,13 @@ function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   rows.forEach(([a,b],i)=>{const y=190+i*43,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-24,540,48)}
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt(i===6?b+' ▶':'◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
-const KACTN={left:'ESQUERDA',right:'DIREITA',up:'PULAR',down:'AGACHAR',p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESPECIAL',x:'SUPERGOLPE'};
+const KACTN={left:'ESQUERDA',right:'DIREITA',up:'PULAR',down:'AGACHAR',p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESPECIAL',x:'SUPERGOLPE',g:'DEFESA'};
 function drawKeys(){X.fillStyle='rgba(12,6,20,.86)';X.fillRect(0,0,W,H);
   X.fillStyle='#1d1030';oct(W/2-320,40,640,568,24);X.fill();X.strokeStyle='#ffd21f';X.lineWidth=4;oct(W/2-320,40,640,568,24);X.stroke();
   gradTxt('CONTROLES',W/2,86,44,'#fff6c2','#ff9a2e');
   txt('◀ '+KPROFN[keyProf]+' ▶',W/2,128,16,'#2fd1bd','center','#120a1c','Press Start 2P',3);
   const pr=KPROF[keyProf],rows=[...KACT.map(a=>[KACTN[a],keyWait&&KACT[keySel]===a?'APERTE UMA TECLA':keyLbl(KMAP[pr][a]).replace('←','◀').replace('→','▶')]),['RESTAURAR PADRÃO',''],['VOLTAR','']];
-  rows.forEach(([a,b],i)=>{const y=168+i*33,on=keySel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-290,y-16,580,32)}
+  rows.forEach(([a,b],i)=>{const y=164+i*31,on=keySel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-290,y-15,580,30)}
     txt(a,W/2-260,y,17,on?'#ffd21f':'#e9d9f0','left');if(b){const px=b.length>8||!/^[A-Z0-9 ]+$/.test(b);txt(b,W/2+260,y,px?13:17,on&&keyWait?'#ff9a2e':on?'#fff':'#cdb9d8','right','#120a1c',px?'Press Start 2P':undefined,3)}});
   txt(keyWait?'ESC CANCELA':'ENTER TROCA A TECLA   ← → PERFIL',W/2,585,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
 /* ---------- tela de seleção (design do Eduardo: cais ao anoitecer, retrato grande à esquerda, grade 3 x 3 à direita) ----------

@@ -161,9 +161,9 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   await pg.reload();await pg.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
   const d=await pg.evaluate(()=>({P:PB.KMAP.kb.P,s:PB.KMAP.j1.s}));
   check('As teclas trocadas continuam depois de recarregar a página',d.P==='KeyQ'&&d.s==='KeyL'||d);
-  await key('ArrowDown');await key('Enter');for(let i=0;i<6;i++)await key('ArrowDown');await key('Enter');for(let i=0;i<10;i++)await key('ArrowDown');await key('Enter');
+  await key('ArrowDown');await key('Enter');for(let i=0;i<6;i++)await key('ArrowDown');await key('Enter');for(let i=0;i<11;i++)await key('ArrowDown');await key('Enter');
   const e=await pg.evaluate(()=>JSON.stringify(PB.KMAP.kb)===JSON.stringify(PB.KDEF.kb));
-  check('RESTAURAR PADRÃO volta Z, A, X, S, C, D',e===true);
+  check('RESTAURAR PADRÃO volta Z, A, X, S, C, D e F (defesa)',e===true);
   check('Controles sem erros no console',errs.length===0||errs);
   await ctx.close()}
 await browser.close();

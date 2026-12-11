@@ -377,6 +377,13 @@ await test('Agarrão: quem aperta soco forte até 12 quadros depois de ser pego 
   PB.down('right');H.tap('P');H.step(PB.GRAB.s+12);const held=D.st==='held';H.tap('2P');let g=0;while(g++<60){H.step();H.settle()}H.release('');
   return held&&D.hp===100&&A.hp===100&&!['fall','down'].includes(D.st)||{held,d:D.hp,st:D.st}});
 
+await test('Botão de defesa: segurando F (sem trás) defende soco em pé; com ↓ defende rasteira; em pé leva a rasteira',()=>{
+  const r=[];
+  for(const [mv,down] of [['jab',0],['ckick',1],['ckick',0]]){const [A,D]=H.fight('iris','breu','2p');H.place(400,400+A.c.w+D.c.w+30);H.step(2);
+    PB.down('2g');if(down)PB.down('2down');H.step(2);const st=D.st;PB.startMove(A,mv);let g=0,blk=false;while(g++<40){H.step();H.settle();if(D.st==='bstun')blk=true}
+    H.release('2');PB.up('2g');r.push(st+':'+(blk&&D.hp>=99?'defendeu':'apanhou'))}
+  return r.join()==='block:defendeu,cblock:defendeu,block:apanhou'||r});
+
 await test('Agarrão: a mão leva alguns quadros; quem pula antes escapa e quem agarrou fica parado',()=>{
   const [A,D]=H.fight('garanca','iris','2p');H.place(400,400+A.c.w+D.c.w+10);H.step(2);
   PB.down('right');H.tap('P');H.step(1);PB.down('2up');H.step(PB.GRAB.s+2);H.release('');H.release('2');

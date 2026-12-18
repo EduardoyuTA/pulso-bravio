@@ -111,7 +111,7 @@ const LOADS={},FAILS={};
 function need(f){const key=f.split('.')[0];if(A[key])return Promise.resolve(A[key]);
   if(!LOADS[f]&&!(FAILS[f]>performance.now()))LOADS[f]=img(f).then(i=>A[key]=i,e=>{delete LOADS[f];FAILS[f]=performance.now()+3000;throw e});
   return LOADS[f]||Promise.reject()}
-function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{})}
+function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{});needSuperArt(id)}
 const fighterReady=id=>!!(A[id]&&A[id+'_fx']);
 const matchReady=()=>fighterReady(P1ID)&&fighterReady(P2ID)&&!!A[ARENAS[arena].img];
 /* depois que a primeira luta começa (ou já de cara, quando instalado como app), baixa o resto do elenco
@@ -548,7 +548,7 @@ function wrap(t,max){const out=[];let line='';for(const w of t.split(' ')){if(li
 let scene='load',menu=0,optSel=0,selCur=0,tick=0;
 let P1,P2,round=1,timer=99,tf=0,phase='',pt=0,projs=[],sparks=[],parts=[],shake=0,hitstop=0,kflash=0,comboUI=null,slow=0,msg='',winner=null,pauseSel=0,paused=false,locked='';
 
-function startMatch(){P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;startRound()}
+function startMatch(){needSuperArt(P1ID);needSuperArt(P2ID);P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;startRound()}
 function startRound(){for(const f of [P1,P2]){Object.assign(f,{hp:100,lag:100,st:'idle',t:0,mv:null,y:0,vx:0,vy:0,stun:0,inv:0,flash:0,kd:false,supQ:null,combo:0,dirs:[],dirFace:0,airUsed:false,hitDone:false,hs:0,grabT:null,grabO:null,heldBy:null,noGrab:0})}
   clearPressed();
   P1.x=W/2-210;P2.x=W/2+210;P1.face=1;P2.face=-1;projs=[];sparks=[];parts=[];hitstop=0;comboUI=null;cutin=null;P1.combo=P2.combo=0;timer=MODE==='treino'?0:TIMES[S.time===60?0:S.time===0?2:1]||0;tf=0;
@@ -587,24 +587,47 @@ function drawMeters(){for(const side of [0,1]){const f=side?P2:P1,r=side===1,bw=
     X.strokeStyle=full?'#ffd21f':'#e8d3a8';X.lineWidth=2;X.strokeRect(bx-1,by-3,bw+2,20);
     const lab=full?(f.cpu?'SUPER!':'SUPER! [D]'):'SUPER';
     txt(lab,r?bx+bw:bx,by-18,full?13:11,full?'#ffd21f':'#e9d9f0',r?'right':'left','#120a1c','Press Start 2P',4)}}
+/* arte do supergolpe: uma ilustração por lutador, desenhada pelo Eduardo.
+   Arquivo: jogo/assets/<id>_super.webp, gerado por codigo/arte_supergolpe.py a partir de artes/supergolpe/<id>.png
+   (pixel art em escala 1:1, até 560x560, fundo transparente, lutador olhando para a DIREITA; o jogo espelha para quem está à direita).
+   A lista abaixo diz quais lutadores já têm arte (o script atualiza); quem não tem usa o retrato grande da seleção. */
+const SUPER_ART=[];
+const SUPER_H=560;
+function needSuperArt(id){if(id&&SUPER_ART.includes(id))need(id+'_super.webp').catch(()=>{})}
 function drawCutin(){if(!cutin)return;const c=cutin,f=c.f,t=c.t,r=f!==P1,col=f.c.col;
   const inA=Math.min(1,t/9),outA=Math.min(1,(c.dur-t)/8),a=Math.min(inA,outA);
-  X.save();X.fillStyle='rgba(10,4,18,'+(.6*a)+')';X.fillRect(0,0,W,H);
-  // faixa diagonal
-  const bandY=H/2-20,bh=210,slide=(1-inA)*W*(r?1:-1);X.translate(slide,0);
-  X.fillStyle=col;X.beginPath();X.moveTo(-40,bandY-bh/2+40);X.lineTo(W+40,bandY-bh/2-40);X.lineTo(W+40,bandY+bh/2-40);X.lineTo(-40,bandY+bh/2+40);X.closePath();X.fill();
-  X.save();X.clip();X.fillStyle='rgba(255,255,255,.18)';for(let i=-4;i<30;i++){const x=((i*56+t*22*(r?-1:1))%(W+200)+W+200)%(W+200)-100;X.fillRect(x,0,18,H)}
-  X.fillStyle='rgba(18,10,28,.55)';for(let y=0;y<H;y+=8)X.fillRect(0,y,W,3);X.restore();
-  X.strokeStyle='#120a1c';X.lineWidth=8;X.beginPath();X.moveTo(-40,bandY-bh/2+40);X.lineTo(W+40,bandY-bh/2-40);X.moveTo(-40,bandY+bh/2+40);X.lineTo(W+40,bandY+bh/2-40);X.stroke();
-  // rosto
-  const fs=250,fx=r?W-fs-70:70,fy=bandY-fs/2-10,pp=portrait(f.c.cell);
-  X.fillStyle='#120a1c';X.fillRect(fx-10,fy-10,fs+20,fs+20);X.strokeStyle='#ffd21f';X.lineWidth=6;X.strokeRect(fx-4,fy-4,fs+8,fs+8);
-  X.save();X.beginPath();X.rect(fx,fy,fs,fs);X.clip();X.imageSmoothingEnabled=false;const z=1+t*.004;
-  X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],fx-(z-1)*fs/2,fy-(z-1)*fs/2,fs*z,fs*z);X.restore();
-  // nome do golpe
-  const tx=r?fx-40:fx+fs+40,al=r?'right':'left';
-  txt('SUPERGOLPE',tx,bandY-50,18,'#120a1c',al,'#fff6c2','Press Start 2P',6);
-  gradTxt(SUPER[f.id].name,tx+(r?-1:1)*Math.max(0,(14-t))*30,bandY+18,SUPER[f.id].name.length>16?50:58,'#ffffff','#ffd21f',al);
+  X.save();X.globalAlpha=a;X.fillStyle='rgba(10,4,18,.65)';X.fillRect(0,0,W,H);
+  // tudo do lado de quem soltou o golpe: o jogador da direita vê a cena espelhada (o texto é desenhado depois, sem espelho)
+  X.save();if(r){X.translate(W,0);X.scale(-1,1)}
+  const bandY=H/2+70,bh=190,lo=bandY+bh/2,hi=bandY-bh/2,slide=Math.round((1-inA)*-W*.6);
+  const band=()=>{X.beginPath();X.moveTo(-40,hi+40);X.lineTo(W+40,hi-40);X.lineTo(W+40,lo-40);X.lineTo(-40,lo+40);X.closePath()};
+  X.save();X.translate(-slide,0);band();X.fillStyle=col;X.fill();
+  X.save();X.clip();X.fillStyle='rgba(255,255,255,.2)';for(let i=-4;i<30;i++){const x=((i*56-t*26)%(W+200)+W+200)%(W+200)-100;X.fillRect(x,0,18,H)}
+  X.fillStyle='rgba(18,10,28,.5)';for(let y=0;y<H;y+=8)X.fillRect(0,y,W,3);X.restore();
+  X.strokeStyle='#120a1c';X.lineWidth=8;X.beginPath();X.moveTo(-40,hi+40);X.lineTo(W+40,hi-40);X.moveTo(-40,lo+40);X.lineTo(W+40,lo-40);X.stroke();X.restore();
+  // linhas de velocidade atrás da arte
+  X.save();X.globalAlpha=a*.5;X.fillStyle='#fff6c2';for(let i=0;i<14;i++){const yy=(i*97+t*3)%H,len=120+(i*53)%220,xx=((i*211-t*48)%(W+400)+W+400)%(W+400)-200;X.fillRect(xx,yy,len,3)}X.restore();
+  // a arte: entra pelo lado do lutador, sobe um pouco e "salta" para fora da faixa; só o pé fica cortado pela borda de baixo dela
+  const own=A[f.id+'_super'],port=!own&&A[f.id+'_grande'];
+  if(own){const im=own,ax=Math.round(30+slide*1.4-Math.max(0,8-t)*6),ay=Math.round(lo+40-im.height+Math.max(0,12-t)*4+Math.sin(t*.25)*2);
+    // a arte salta para fora da faixa por cima; embaixo é cortada pela borda dela
+    X.save();X.beginPath();X.moveTo(-40,-10);X.lineTo(W+40,-10);X.lineTo(W+40,lo-40);X.lineTo(-40,lo+40);X.closePath();X.clip();X.imageSmoothingEnabled=false;
+    if(t<14){X.save();X.globalAlpha=a*(1-t/14);X.filter='brightness(0) invert(1)';X.drawImage(im,ax-4,ay);X.drawImage(im,ax+4,ay);X.restore()}
+    X.drawImage(im,ax,ay);X.restore()}
+  else if(port){// provisório, enquanto o lutador não tem arte própria: o retrato grande da seleção numa moldura inclinada
+    const x0=Math.round(40+slide*1.4),y0=34,pw=440,ph=lo+40-y0-10,k=pw/port.width,sh=60;
+    const fr=()=>{X.beginPath();X.moveTo(x0+sh,y0);X.lineTo(x0+pw,y0);X.lineTo(x0+pw-sh,y0+ph);X.lineTo(x0,y0+ph);X.closePath()};
+    X.save();fr();X.fillStyle='#120a1c';X.fill();X.lineWidth=16;X.strokeStyle='#120a1c';X.stroke();X.clip();
+    const z=1+t*.0025;X.imageSmoothingEnabled=true;X.drawImage(port,x0+pw/2-pw*z/2,y0-4,pw*z,port.height*k*z);X.restore();
+    X.save();fr();X.lineWidth=6;X.strokeStyle='#ffd21f';X.stroke();X.restore()}
+  X.restore();
+  // nome do golpe, do lado oposto à arte
+  const tx=r?W*.42:W*.58,al=r?'right':'left',ty=bandY+(r?20:-20);
+  txt('SUPERGOLPE',tx,ty-48,18,'#120a1c',al,'#fff6c2','Press Start 2P',6);
+  const nm=SUPER[f.id].name,sz=fitFont(nm,52,r?tx-40:W-tx-40,'Bungee');
+  gradTxt(nm,tx+(r?-1:1)*Math.max(0,(14-t))*30,ty+16,sz,'#ffffff','#ffd21f',al);
+  // clarão branco ao abrir
+  if(t<4){X.globalAlpha=(4-t)/4*.8;X.fillStyle='#fff';X.fillRect(0,0,W,H)}
   X.restore();X.globalAlpha=1}
 
 /* ---------- fighter logic ---------- */

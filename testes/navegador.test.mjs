@@ -22,6 +22,9 @@ function check(name,r){if(r===true){pass++;out.push('  ok   '+name)}else{fail++;
   const absent=base.filter(f=>!fs.existsSync(path.join(ROOT,f)));
   check('Service worker sem erro de sintaxe e com todos os arquivos da lista',ok===true&&!absent.length&&sprites.length===IDS_SW||{ok,absent,sprites})}
 {const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+  const sa=((html.match(/const SUPER_ART=\[([^\]]*)\]/)||[])[1]||'').split(',').map(x=>x.trim().replace(/'/g,'')).filter(Boolean);
+  const semArq=sa.filter(i=>!fs.existsSync(path.join(ROOT,'assets',i+'_super.webp')));
+  check('Arte do supergolpe: cada lutador da lista SUPER_ART tem o arquivo',/const SUPER_ART=\[/.test(html)&&!semArq.length||{semArq});
   check('Nada vem de fora (fontes locais, joga offline)',!/https?:\/\/(?!claude\.ai)[^"' ]+\.(css|woff2|js)|fonts\.googleapis/.test(html)||'link externo no index.html')}
 
 /* ---------- navegador ---------- */

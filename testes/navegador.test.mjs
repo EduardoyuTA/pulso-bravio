@@ -47,10 +47,10 @@ const sheets=()=>IDS.filter(id=>got.includes('/assets/'+id+'.webp'));
 check('Antes do título não baixa nenhuma folha inteira de lutador nem arena',
   sheets().length===0&&!got.some(p=>/arena\.jpg|oficinas\.jpg/.test(p))&&IDS.every(id=>got.includes('/assets/'+id+'_parado.webp'))||{got});
 
-// do título até a luta só com o controle: Start, baixo + A (1 jogador, abaixo do ARCADE), A escolhe a Dália
+// do título até a luta só com o controle: Start, baixo 2x + A (1 jogador, abaixo de HISTÓRIA e ARCADE), A escolhe a Dália
 const res=await page.evaluate(async()=>{PB.manual(true);addPad();const P=PADS[0];
   const step=n=>{for(let i=0;i<n;i++)PB.update()};const press=async b=>{P.b[b]=true;step(2);P.b[b]=false;step(2)};
-  const log=[];await press(9);log.push(PB.scene);P.axes[1]=1;step(2);P.axes[1]=0;step(2);await press(0);log.push(PB.scene,PB.MODE);
+  const log=[];await press(9);log.push(PB.scene);P.axes[1]=1;step(2);P.axes[1]=0;step(2);P.axes[1]=1;step(2);P.axes[1]=0;step(2);await press(0);log.push(PB.scene,PB.MODE);
   P.axes[0]=1;step(2);P.axes[0]=0;step(2);P.axes[0]=1;step(2);P.axes[0]=0;step(2); // direita duas vezes
   await press(0);log.push(PB.scene);
   for(let i=0;i<400&&PB.scene!=='fight';i++){step(1);if(PB.scene==='vs')await new Promise(r=>setTimeout(r,5))}
@@ -128,6 +128,10 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   await pg.waitForFunction(()=>PB.ARENAS.every(a=>PB.loaded.includes(a.img)),null,{timeout:20000}).catch(()=>{});
   const end=await at('ending',"PB.match('faisca','lastro','arcade');PB.startArcade('faisca')");
   check('Final do arcade mostra o retrato grande do campeão',end.scene==='ending'&&end.winner==='faisca'&&end.arts[0]==='faisca'&&end.title==='CAMPEÃO'||end);
+  const talk=await at('story',"PB.match('lastro','breu','historia');PB.startStory('lastro');PB.ARC.stage=5;PB.storyPre()");
+  check('Conversa da história mostra os retratos grandes dos dois e o nome de quem fala',talk.scene==='story'&&talk.who==='breu'&&talk.arts.join()==='lastro,breu'&&talk.title==='O RIVAL'||talk);
+  const hend=await at('ending',"PB.match('lastro','elastica','historia');PB.startStory('lastro')");
+  check('Final da história mostra o campeão',hend.scene==='ending'&&hend.winner==='lastro'&&hend.title==='CAMPEÃO'||hend);
   check('Telas de VS, resultado e final sem erros no console',errs.length===0||errs);
   await pg.close()}
 /* ---------- lista de golpes: pausa e ficha da seleção ---------- */

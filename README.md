@@ -83,6 +83,7 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 | **Lastro** | Caratê de base baixa | Âncora (onda rasteira) | Estacas do Cais (baixo, de longe) | Âncora do Cais |
 | **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Joelhada Cardíaca (alta) | Taquicardia |
 | **Elástica** | Combate elástico de longo alcance | Estalo Elástico (braço esticado de longe) | Laço Elástico (puxa o adversário) | Onda de Retorno |
+| **Matinta** | Distância e surpresa | Assobio da Matinta (onda de som lenta) | Voo da Rasga-Mortalha (some e reaparece chutando) | Noite da Matinta |
 
 Todos têm agarrão (3 quadros: aproximação, agarrão e lançamento). As artes do agarrão e do especial 2 entram com
 `codigo/importar_golpes.py` (ver o cabeçalho do script).

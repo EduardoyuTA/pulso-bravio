@@ -5,7 +5,7 @@
    - Página e sprites.json: rede primeiro (pega atualização), cache se estiver offline.
    Ao publicar uma versão nova, troque VERSAO para limpar o cache antigo. */
 const VERSAO = 'pulso-bravio-v1';
-const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica'];
+const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica', 'matinta'];
 const BASE = ['index.html', 'manifest.webmanifest', 'assets/sprites.json',
   'assets/title_a.jpg', 'assets/title_b.jpg', 'assets/selecao_fundo.jpg', 'assets/rostos.webp',
   'assets/fontes/bungee.woff2', 'assets/fontes/press-start-2p.woff2',

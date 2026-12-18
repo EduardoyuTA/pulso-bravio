@@ -6,7 +6,7 @@ Precisa do cwebp (apt install webp) e do Pillow.
 - artes/retratos/grandes/<id>.png (627x627, retrato grande com o cais ao fundo)
     -> jogo/assets/<id>_grande.webp  (mesmo tamanho, "quase sem perda" near_lossless 20)
 - recorte quadrado do rosto de cada retrato grande, em tamanho nativo (sem reamostrar a pixel art)
-    -> jogo/assets/rostos.webp  (tira 9 x 240 px, na ordem de IDS)
+    -> jogo/assets/rostos.webp  (tira 10 x 240 px, na ordem de IDS)
   (se existir artes/retratos/rostos/<id>.png, esse close 240x240 entra na tira no lugar do recorte)
 - jogo/assets/arena.jpg (Porto de Manaus) recolorido para o anoitecer
     -> jogo/assets/selecao_fundo.jpg
@@ -18,11 +18,11 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'artes', 'retratos', 'grandes')
 OUT = os.path.join(ROOT, 'jogo', 'assets')
-IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica']
+IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica', 'matinta']
 FACE = 240  # lado do recorte do rosto, em pixels do retrato de 627
 # centro do rosto em cada retrato de 627 px
 CENTER = {'iris': (355, 165), 'breu': (310, 140), 'dalia': (330, 140), 'faisca': (320, 135),
-          'brasa': (322, 160), 'garanca': (320, 178), 'lastro': (320, 152), 'pulso': (322, 160), 'elastica': (330, 150)}
+          'brasa': (322, 160), 'garanca': (320, 178), 'lastro': (320, 152), 'pulso': (322, 160), 'elastica': (330, 150), 'matinta': (320, 160)}
 
 
 def webp(src, dst):

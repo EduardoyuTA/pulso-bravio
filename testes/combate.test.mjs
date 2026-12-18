@@ -214,9 +214,9 @@ await test('Supergolpes da Garança e do Lastro encaixam todos os golpes',()=>{
     while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
     r[id]={drops,dano:100-D.hp}}
   return r.garanca.drops===5&&r.garanca.dano===36&&r.lastro.drops===4&&r.lastro.dano===37||r});
-await test('Garança, Lastro, Pulso e Elástica na seleção: grade 3 x 3 e retratos carregados',()=>{
-  const ids=Object.keys(PB.CH);const miss=['garanca','lastro','pulso','elastica'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
-  return miss.length===0&&ids.length===9||{ids,miss}});
+await test('Garança, Lastro, Pulso, Elástica e Matinta na seleção: 10 lutadores e retratos carregados',()=>{
+  const ids=Object.keys(PB.CH);const miss=['garanca','lastro','pulso','elastica','matinta'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
+  return miss.length===0&&ids.length===10||{ids,miss}});
 await test('Pulso Ascendente: avança e derruba; defendido em pé tira pouco; Taquicardia encaixa os 5 golpes',()=>{
   let [A,D]=H.fight('pulso','iris');H.place(300,520);PB.startMove(A,'spec');const seen=new Set();let g=0;
   while(g++<120){H.step();seen.add(D.st)}const dano=100-D.hp,kd=seen.has('fall')||seen.has('down');
@@ -234,6 +234,14 @@ await test('Estalo Elástico: o braço esticado acerta de longe (onde o soco fra
   [A,D]=H.fight('elastica','iris');H.place(400,560);A.meter=100;H.tap('x');g=0;let drops=0,hp=D.hp;
   while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
   return longe>=12&&jab===0&&blk&&chip<=3&&drops===5||{longe,jab,blk,chip,drops,sup:100-D.hp}});
+
+await test('Matinta: o Assobio atravessa a tela, o Voo da Rasga-Mortalha reaparece colado e chuta, e a Noite da Matinta encaixa os 4 golpes',()=>{
+  let [A,D]=H.fight('matinta','iris','treino');H.place(250,800);PB.startMove(A,'spec');let g=0,hp=D.hp;while(g++<160&&D.hp===hp)H.step();const assobio=100-D.hp;
+  [A,D]=H.fight('matinta','iris','treino');H.place(250,700);const x0=A.x;PB.startMove(A,'spec2');let perto=1e9,inv=0;g=0;
+  while(g++<60){H.step();perto=Math.min(perto,Math.abs(D.x-A.x));if(A.t>=1&&A.t<=15&&A.inv>0)inv++}const voo=100-D.hp,anda=Math.abs(A.x-x0);
+  [A,D]=H.fight('matinta','iris');H.place(400,560);A.meter=100;H.tap('x');g=0;let drops=0;hp=D.hp;
+  while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
+  return assobio>=8&&voo>=9&&perto<=130&&anda>=300&&inv>=14&&drops===4||{assobio,voo,perto,anda,inv,drops,sup:100-D.hp}});
 
 /* ---------- arenas ---------- */
 await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fixa vale',()=>{
@@ -263,8 +271,8 @@ await test('Arcade: escolhe no menu, enfrenta todos os outros sem repetir, perde
   return PB.scene==='ending'&&PB.ARC.cont===1&&JSON.stringify(seen)===JSON.stringify(exp)||{scene:PB.scene,cont:PB.ARC&&PB.ARC.cont,seen,exp}});
 await test('Arcade: a CPU fica mais difícil ao longo da escada e respeita a dificuldade escolhida',()=>{
   const S=PB.S,d0=S.dif,out=[];
-  for(const d of [0,1,2]){S.dif=d;PB.match('iris','breu','arcade');PB.startArcade('iris');const r=[];for(let k=0;k<8;k++){PB.ARC.stage=k;r.push(PB.curDif())}out.push(r.join(''))}
-  S.dif=d0;return out.join(' ')==='00000011 00111122 11222222'||out});
+  for(const d of [0,1,2]){S.dif=d;PB.match('iris','breu','arcade');PB.startArcade('iris');const r=[];for(let k=0;k<PB.ARC.order.length;k++){PB.ARC.stage=k;r.push(PB.curDif())}out.push(r.join(''))}
+  S.dif=d0;return out.join(' ')==='000000011 001111122 112222222'||out});
 await test('Frases de vitória e finais em pt-BR para todo o elenco, curtas para caber na tela',()=>{
   const bad=[];for(const id of Object.keys(PB.CH)){const q=PB.QUOTES[id],e=PB.ENDINGS[id];
     if(!q||q.length<2||q.some(t=>t.length>70))bad.push(id+' frases');if(!e||e.length>110)bad.push(id+' final')}

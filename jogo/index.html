@@ -767,13 +767,38 @@ function drawMeters(){for(const side of [0,1]){const f=side?P2:P1,r=side===1,bw=
     const lab=full?(f.cpu?'SUPER!':'SUPER! [D]'):'SUPER';
     txt(lab,r?bx+bw:bx,by-18,full?13:11,full?'#ffd21f':'#e9d9f0',r?'right':'left','#120a1c','Press Start 2P',4)}}
 /* arte do supergolpe: uma ilustração por lutador, desenhada pelo Eduardo.
-   Arquivo: jogo/assets/<id>_super.webp, gerado por codigo/arte_supergolpe.py a partir de artes/supergolpe/<id>.png
-   (pixel art em escala 1:1, até 560x560, fundo transparente, lutador olhando para a DIREITA; o jogo espelha para quem está à direita).
-   A lista abaixo diz quais lutadores já têm arte (o script atualiza); quem não tem usa o retrato grande da seleção. */
-const SUPER_ART=[];
-const SUPER_H=560;
-function needSuperArt(id){if(id&&SUPER_ART.includes(id))need(id+'_super.webp').catch(()=>{})}
+   Arquivo: jogo/assets/<id>_super.webp, gerado por codigo/arte_supergolpe.py a partir de artes/supergolpe/<id>.png. Dois formatos:
+   - 'recorte': pixel art 1:1 até 560x560 com fundo transparente, lutador olhando para a DIREITA; salta para fora da faixa do golpe;
+   - 'faixa': cena larga com fundo (tipo 3:1), vira a própria faixa do golpe, atravessando a tela.
+   O jogo espelha tudo para quem está do lado direito. A tabela abaixo diz quem já tem arte e em que formato (o script atualiza);
+   quem não tem usa o retrato grande da seleção numa moldura. */
+const SUPER_ART={matinta:'faixa'};
+function needSuperArt(id){if(id&&SUPER_ART[id])need(id+'_super.webp').catch(()=>{})}
+// formato 'faixa': a cena entra deslizando numa faixa inclinada da largura da tela, com o nome do golpe embaixo
+function drawCutinWide(c,im){const f=c.f,t=c.t,r=f!==P1,col=f.c.col;
+  const inA=Math.min(1,t/9),outA=Math.min(1,(c.dur-t)/8),a=Math.min(inA,outA);
+  X.save();X.globalAlpha=a;X.fillStyle='rgba(10,4,18,.7)';X.fillRect(0,0,W,H);
+  const bh=im.height,y0=Math.round(H/2-bh/2-40),sl=34,slide=Math.round((1-inA)*-W*.7);
+  X.save();if(r){X.translate(W,0);X.scale(-1,1)}
+  const band=()=>{X.beginPath();X.moveTo(-40,y0+sl);X.lineTo(W+40,y0-sl);X.lineTo(W+40,y0+bh-sl);X.lineTo(-40,y0+bh+sl);X.closePath()};
+  X.save();X.translate(slide,0);band();X.fillStyle=col;X.fill();X.clip();
+  // a cena anda devagar para o lado do golpe enquanto o corte está na tela
+  const drift=Math.round(Math.min(t,c.dur)*.5);X.imageSmoothingEnabled=true;
+  X.drawImage(im,Math.round((W-im.width)/2)+20-drift,y0);
+  X.fillStyle='rgba(18,10,28,.18)';for(let y=y0;y<y0+bh;y+=6)X.fillRect(-40,y,W+80,2);
+  X.restore();
+  X.save();X.translate(slide,0);X.strokeStyle='#120a1c';X.lineWidth=10;X.beginPath();X.moveTo(-40,y0+sl);X.lineTo(W+40,y0-sl);X.moveTo(-40,y0+bh+sl);X.lineTo(W+40,y0+bh-sl);X.stroke();
+  X.strokeStyle='#ffd21f';X.lineWidth=4;X.beginPath();X.moveTo(-40,y0+sl+7);X.lineTo(W+40,y0-sl+7);X.moveTo(-40,y0+bh+sl-7);X.lineTo(W+40,y0+bh-sl-7);X.stroke();X.restore();
+  X.restore();
+  // nome embaixo da faixa, do lado oposto ao lutador (que fica à esquerda da arte)
+  const al=r?'left':'right',tx=r?60:W-60,ty=Math.min(H-40,y0+bh+36);
+  txt('SUPERGOLPE',tx,ty-40,16,'#120a1c',al,'#fff6c2','Press Start 2P',6);
+  const nm=SUPER[f.id].name,sz=fitFont(nm,52,W*.6,'Bungee');
+  gradTxt(nm,tx+(r?1:-1)*Math.max(0,(14-t))*30,ty+10,sz,'#ffffff','#ffd21f',al);
+  if(t<4){X.globalAlpha=(4-t)/4*.8;X.fillStyle='#fff';X.fillRect(0,0,W,H)}
+  X.restore();X.globalAlpha=1}
 function drawCutin(){if(!cutin)return;const c=cutin,f=c.f,t=c.t,r=f!==P1,col=f.c.col;
+  if(SUPER_ART[f.id]==='faixa'&&A[f.id+'_super'])return drawCutinWide(c,A[f.id+'_super']);
   const inA=Math.min(1,t/9),outA=Math.min(1,(c.dur-t)/8),a=Math.min(inA,outA);
   X.save();X.globalAlpha=a;X.fillStyle='rgba(10,4,18,.65)';X.fillRect(0,0,W,H);
   // tudo do lado de quem soltou o golpe: o jogador da direita vê a cena espelhada (o texto é desenhado depois, sem espelho)
@@ -787,7 +812,7 @@ function drawCutin(){if(!cutin)return;const c=cutin,f=c.f,t=c.t,r=f!==P1,col=f.c
   // linhas de velocidade atrás da arte
   X.save();X.globalAlpha=a*.5;X.fillStyle='#fff6c2';for(let i=0;i<14;i++){const yy=(i*97+t*3)%H,len=120+(i*53)%220,xx=((i*211-t*48)%(W+400)+W+400)%(W+400)-200;X.fillRect(xx,yy,len,3)}X.restore();
   // a arte: entra pelo lado do lutador, sobe um pouco e "salta" para fora da faixa; só o pé fica cortado pela borda de baixo dela
-  const own=A[f.id+'_super'],port=!own&&A[f.id+'_grande'];
+  const own=SUPER_ART[f.id]==='recorte'&&A[f.id+'_super'],port=!own&&A[f.id+'_grande'];
   if(own){const im=own,ax=Math.round(30+slide*1.4-Math.max(0,8-t)*6),ay=Math.round(lo+40-im.height+Math.max(0,12-t)*4+Math.sin(t*.25)*2);
     // a arte salta para fora da faixa por cima; embaixo é cortada pela borda dela
     X.save();X.beginPath();X.moveTo(-40,-10);X.lineTo(W+40,-10);X.lineTo(W+40,lo-40);X.lineTo(-40,lo+40);X.closePath();X.clip();X.imageSmoothingEnabled=false;

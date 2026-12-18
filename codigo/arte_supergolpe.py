@@ -3,7 +3,7 @@
 Uso (na raiz do repositório):  python3 codigo/arte_supergolpe.py
 Precisa do Pillow e do cwebp (apt install webp).
 
-Entrada: artes/supergolpe/<id>.png, uma por lutador (iris, breu, dalia, faisca, brasa, garanca, lastro, pulso, elastica).
+Entrada: artes/supergolpe/<id>.png, uma por lutador (iris, breu, dalia, faisca, brasa, garanca, lastro, pulso, elastica, matinta).
   - pixel art em escala 1:1 (1 pixel da arte = 1 pixel da tela de 1152x648), até 560 px de altura e 560 de largura;
   - lutador olhando para a DIREITA (o jogo espelha quando quem solta o golpe está do lado direito);
   - fundo transparente, ou verde puro #00FF00 (o script recorta);
@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'artes', 'supergolpe')
 OUT = os.path.join(ROOT, 'jogo', 'assets')
 HTML = os.path.join(ROOT, 'jogo', 'index.html')
-IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica']
+IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica', 'matinta']
 MAX = 560
 
 

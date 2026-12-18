@@ -100,7 +100,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 const cv=document.getElementById('c'),X=cv.getContext('2d');
 const W=1152,H=648,GROUND=592,LEFT=70,RIGHT=W-70;
 const A={};let META=null;
-const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica'];
+const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica','matinta'];
 /* carga em duas etapas: antes do título só o que os menus usam (telas, retratos e a folha pequena do
    parado de cada lutador); a folha inteira de cada lutador e a arena baixam quando a luta é escolhida */
 const files=['title_a.jpg','title_b.jpg','selecao_fundo.jpg','rostos.webp',...IDS.map(i=>i+'_parado.webp')];
@@ -149,6 +149,7 @@ const SFX={
   jump:()=>tone(300,.12,'triangle',.08,300),
   land:()=>noise(.05,.12,200),
   pulso:()=>{tone(220,.4,'sawtooth',.1,600);tone(440,.35,'square',.05,400)},
+  assobio:()=>{tone(1300,.45,'sine',.09,900);tone(1950,.35,'triangle',.04,-500)},
   charge:()=>{tone(80,.5,'sawtooth',.14,120);noise(.4,.15,300)},
   menu:()=>tone(660,.06,'square',.07),
   ok:()=>{tone(523,.08,'square',.08);setTimeout(()=>tone(784,.12,'square',.08),70)},
@@ -452,7 +453,26 @@ const CH={
    ckick:{anim:'ckick',s:6,a:5,r:12,depth:100,dmg:8,stun:16,push:7,low:1,kd:1,crouch:1},
    jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
    jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:75,dmg:7,stun:15,push:5,high:1},
-   spec:{anim:'spec',s:13,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}}  // preparação 13: o estalo de longe dá tempo de defender
+   spec:{anim:'spec',s:13,a:8,r:17,rush:1,dmg:12,stun:19,push:13}}},  // preparação 13: o estalo de longe dá tempo de defender
+ matinta:{name:'MATINTA',w:46,walk:[4.3,3.6],jump:[-22.4,5],col:'#2f9a8e',cell:9,
+  // Assobio da Matinta: onda de som lenta que atravessa a tela e prende um pouco mais que os outros projéteis
+  sp:{type:'proj',name:'ASSOBIO DA MATINTA',speed:8,life:170,dmg:9,chip:2,stun:20,push:7,y:160,sfx:'assobio'},
+  ai:{range:190,pick:['jab','kick','strong','ckick','hkick','kick'],spec:.45,jump:.07},
+  moves:{
+   jab:{anim:'jab',s:3,a:3,r:7,depth:72,dmg:4,stun:13,push:6},
+   strong:{anim:'strong',s:6,a:4,r:12,depth:95,dmg:8,stun:17,push:10},
+   kick:{anim:'kick',s:5,a:4,r:10,depth:88,dmg:7,stun:15,push:8},
+   hkick:{anim:'hkick',s:8,a:5,r:15,depth:100,dmg:11,stun:20,push:11},
+   cpunch:{anim:'cpunch',s:4,a:3,r:6,depth:75,dmg:5,stun:13,push:5,crouch:1},
+   ckick:{anim:'ckick',s:6,a:5,r:12,depth:105,dmg:7,stun:16,push:7,low:1,kd:1,crouch:1},
+   jk:{anim:'jk',air:1,s:5,a:6,r:9,depth:90,dmg:8,stun:16,push:6,high:1},
+   jp:{anim:'jp',air:1,s:3,a:5,r:8,depth:80,dmg:7,stun:15,push:5,high:1},
+   spec:{anim:'spec',s:14,a:4,r:17,proj:1,dmg:9,stun:20,push:7},
+   // Noite da Matinta: a folha de 12 quadros do supergolpe dividida em 4 golpes (fr = quadros usados de cada um)
+   sup1:{anim:'super',fr:[0,2],imp:1,s:6,a:4,r:6,depth:110,dmg:6,stun:16,push:4},
+   sup2:{anim:'super',fr:[3,5],imp:2,s:6,a:4,r:4,depth:110,dmg:6,stun:16,push:4},
+   sup3:{anim:'super',fr:[6,8],imp:1,s:5,a:4,r:5,depth:110,dmg:6,stun:16,push:4},
+   sup4:{anim:'super',fr:[9,11],imp:1,s:6,a:5,r:16,depth:120,dmg:15,stun:20,push:12}}}
 };
 /* Segundo especial (arte do Eduardo: preparação, golpe, recuperação). ↓ ↙ ← + chute, ou ↓ + especial.
    inv: quadros invulneráveis desde o começo (antiaéreo); dash:[de,até,velocidade] avança; thru: atravessa projéteis;
@@ -477,7 +497,10 @@ const SP2={
   elastica:{name:'LAÇO ELÁSTICO',desc:'BRAÇO ESTICADO QUE PUXA O ADVERSÁRIO',
     mv:{s:10,a:5,r:16,box:[80,200,100,245],dmg:9,stun:26,push:0,pull:9},ai:[120,215,1]},
   pulso:{name:'JOELHADA CARDÍACA',desc:'JOELHADA VOADORA: DEFENDA EM PÉ · DERRUBA',
-    mv:{s:9,a:7,r:22,dash:[3,16,7],high:1,box:[90,216,120,245],dmg:9,stun:18,push:10,kd:1},ai:[150,330,1]}};
+    mv:{s:9,a:7,r:22,dash:[3,16,7],high:1,box:[90,216,120,245],dmg:9,stun:18,push:10,kd:1},ai:[150,330,1]},
+  // tele: no quadro indicado ela some (invulnerável, atravessa projéteis) e reaparece a teleGap do adversário, já chutando
+  matinta:{name:'VOO DA RASGA-MORTALHA',desc:'SOME EM PENAS E REAPARECE CHUTANDO: DEFENDA EM PÉ · DERRUBA',
+    mv:{s:16,a:6,r:20,imp:2,rec:[2,0],inv:16,thru:1,tele:9,teleGap:105,high:1,box:[60,200,110,250],dmg:10,stun:18,push:11,kd:1},ai:[160,520,1]}};
 for(const id in SP2)CH[id].moves.spec2={anim:'spec2',imp:1,depth:999,...SP2[id].mv};
 /* Agarrão: de perto, → ou ← + soco forte. Não dá para defender. A mão leva GRAB.s quadros para fechar: quem pula,
    recua ou acerta antes escapa, e quem erra fica parado até GRAB.whiff. Quem é agarrado escapa apertando soco forte
@@ -496,7 +519,7 @@ function rate(id,n){return Math.max(3,Math.round(60/(animO(id,n).fps||8)))}
    The impact drawing is the frame where the limb reaches furthest (importer data), unless the move
    names it with imp:<index>. box:[x0,x1,y0,y1] overrides the attack area of that drawing. */
 function split(total,n){const out=[];let left=total;for(let i=0;i<n;i++){const d=Math.round(left/(n-i));out.push(d);left-=d}return out}
-function prep(){for(const id in CH)for(const n in CH[id].moves){const m=CH[id].moves[n],fr=anim(id,m.anim);
+function prep(){for(const id in CH)for(const n in CH[id].moves){const m=CH[id].moves[n],fr=m.fr?anim(id,m.anim).slice(m.fr[0],m.fr[1]+1):anim(id,m.anim);
   let k=0,best=-1e9;fr.forEach((f,i)=>{if(fr.length>1&&i===0)return;const v=f.front[1]+(f.reach?5:0);if(v>best){best=v;k=i}});
   if(m.imp!=null&&fr[m.imp])k=m.imp;m.k=k;m.frames=fr;
   const s=m.s,a=m.a||4,r=m.r||8,seq=[];
@@ -504,7 +527,7 @@ function prep(){for(const id in CH)for(const n in CH[id].moves){const m=CH[id].m
   if(k>0)split(s,k).forEach((d,i)=>{if(d>0)seq.push({i,d})});else if(s>0)seq.push({i:0,d:s});
   seq.push({i:k,d:a});
   // recuperação: drawings after the impact; if the impact is the last drawing, retract through the wind-up
-  const rec=[];for(let i=k+1;i<fr.length;i++)rec.push(i);if(!rec.length)for(let i=k-1;i>=0;i--)rec.push(i);
+  const rec=m.rec?m.rec.slice():[];if(!m.rec)for(let i=k+1;i<fr.length;i++)rec.push(i);if(!rec.length)for(let i=k-1;i>=0;i--)rec.push(i);
   if(rec.length)split(r,rec.length).forEach((d,j)=>{if(d>0)seq.push({i:rec[j],d})});else seq[seq.length-1].d+=r;
   m.seq=seq;m.len=s+a+r;m.act=[s,s+a]}}
 function seqFrame(m,t){let acc=0;for(const q of m.seq){acc+=q.d;if(t<acc)return m.frames[q.i]}return m.frames[m.seq[m.seq.length-1].i]}
@@ -516,7 +539,7 @@ function makeF(id,x,face,cpu){return{id,c:CH[id],x,y:0,vx:0,vy:0,face,cpu,hp:100
 /* ---------- game state ---------- */
 let SC=1.45,P1ID='iris',P2ID='breu',cpuRoll=0;
 /* ---------- modo arcade: frases de vitória e finais ---------- */
-const FEM={iris:1,dalia:1,brasa:1,garanca:1,pulso:1,elastica:1};
+const FEM={iris:1,dalia:1,brasa:1,garanca:1,pulso:1,elastica:1,matinta:1};
 const QUOTES={
   iris:['Piscou, perdeu. Eu já tinha batido três vezes.','Volta quando teu pé acompanhar o meu ritmo.'],
   breu:['O latão aguenta. Tua guarda, nem tanto.','Moleque, eu levanto mais peso descarregando barco.'],
@@ -526,7 +549,8 @@ const QUOTES={
   garanca:['A maré baixou e tu foi junto.','Nem viu de onde veio a rasteira, né?'],
   lastro:['Base baixa, pé no chão. Tu balançou, eu não.','Âncora não se arrasta. Quem se arrastou foi tu.'],
   elastica:['Meu alcance te surpreendeu?','Ainda tenho fôlego para outra.'],
-  pulso:['Senti teu coração acelerar daqui.','Abaixei, subi o joelho, e tu nem viu passar.']};
+  pulso:['Senti teu coração acelerar daqui.','Abaixei, subi o joelho, e tu nem viu passar.'],
+  matinta:['Ouviu o assobio? Então já era tarde.','A mata viu tudo. E não vai esquecer.']};
 const ENDINGS={
   iris:'Íris amarra a fita laranja, olha o rio e já marca o próximo treino. Campeã não descansa.',
   breu:'Breu pendura as manoplas no cais e paga o açaí de todo mundo. O porto segue em boas mãos.',
@@ -536,9 +560,10 @@ const ENDINGS={
   garanca:'Garança volta para o barco antes do sol nascer. Ninguém no porto lembra de ter visto ela chegar.',
   lastro:'Lastro finca a âncora no tablado. Daqui em diante, quem quiser passar pelo cais pede licença.',
   elastica:'Elástica baixa a guarda e vê o sol nascer sobre o cais.',
-  pulso:'Pulso solta as tranças e escuta o tambor da festa no cais. O coração do porto agora bate no ritmo dela.'};
+  pulso:'Pulso solta as tranças e escuta o tambor da festa no cais. O coração do porto agora bate no ritmo dela.',
+  matinta:'Matinta some na mata antes de alguém agradecer. À noite, no cais, ainda se ouve o assobio dela.'};
 let ARC=null,quote=null;   // ARC: {order,stage,cont,t0,t1}; quote: {id,txt} mostrada no resultado
-const ARC_RAMP=[-1,-1,0,0,0,0,1,1];  // dificuldade da CPU ao longo das 8 lutas, somada à escolhida nas opções
+const ARC_RAMP=[-1,-1,0,0,0,0,0,1,1];  // dificuldade da CPU ao longo das 9 lutas, somada à escolhida nas opções
 function curDif(){return (MODE==='arcade'||MODE==='historia')&&ARC?Math.max(0,Math.min(2,S.dif+(ARC.story?HIST_RAMP:ARC_RAMP)[ARC.stage])):S.dif}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startArcade(id){P1ID=id;ARC={order:shuffle(IDS.filter(i=>i!==id)),stage:0,cont:0,t0:tick};P2ID=ARC.order[0];needFighter(P2ID)}
@@ -565,7 +590,8 @@ const CHAL={
   garanca:['Tu nem vai ver de onde vem.','A maré tá comigo hoje.'],
   lastro:['Pé no chão. Tenta me tirar do lugar.','Daqui eu não saio.'],
   pulso:['Escuta o tambor. É o teu fim chegando.','Meu coração tá acelerado. O teu vai ficar.'],
-  elastica:['Fica aí mesmo. Eu alcanço.','Tenho fôlego para o torneio inteiro.']};
+  elastica:['Fica aí mesmo. Eu alcanço.','Tenho fôlego para o torneio inteiro.'],
+  matinta:['Escutou o assobio? Já estou do teu lado.','A mata me mandou. Sai do caminho.']};
 // fala do campeão da Companhia antes da luta final
 const CAMPF={elastica:'O Comodoro paga bem. Nada pessoal, só alcance.',lastro:'Ordem do patrão. Não leva para o lado pessoal.'};
 const BARK='De pé! Eu não pago campeão para apanhar!';
@@ -656,7 +682,17 @@ const STORY={
       ['elastica','Então o prêmio espera. O porto primeiro.']],
     fin:[['vz','Recusou o meu contrato e agora quer o meu cais?'],['elastica','Não quero o cais. Quero que tu devolva o rio.']],
     end:[['vz','Ninguém recusa o Comodoro duas vezes!'],['elastica','Agora são três.']],
-    fim:'Elástica abriu a comporta e ficou para ver o sol nascer sobre o cais. E dividiu o prêmio com o porto.'}};
+    fim:'Elástica abriu a comporta e ficou para ver o sol nascer sobre o cais. E dividiu o prêmio com o porto.'},
+  matinta:{rival:'garanca',
+    intro:[['matinta','O igarapé secou e a mata ficou calada. Bicho nenhum canta mais na beira do rio.'],
+      ['matinta','A água não foi embora sozinha. Alguém prendeu o rio. E eu vou assobiar no ouvido dele.']],
+    pre:[['garanca','Tu é a do assobio. O povo do barco jura que é assombração.'],['matinta','Assombração não aparece. Eu apareço quando quero.'],
+      ['garanca','Então aparece na roda. Se ganhar, te mostro o que eu vi no igarapé.']],
+    pos:[['garanca','Nem vi de onde veio. Tá bom, tu mereceu.'],['garanca','Tem uma comporta de aço da Companhia fechando o igarapé. A seca é armada.'],
+      ['matinta','Então é lá que o rio está preso. E é no navio que está a chave.']],
+    fin:[['vz','Lenda da mata no meu navio? Aqui só tem aço e escritura.'],['matinta','Aço enferruja. A mata espera. E eu já cheguei.']],
+    end:[['vz','Que assobio é esse? De onde vem?!'],['matinta','Da mata que tu secou. Ela veio cobrar.']],
+    fim:'A comporta abriu e o igarapé encheu de novo. À noite, a mata voltou a cantar. E o assobio dela também.'}};
 let TALK=null;  // cena de diálogo: {lines,i,t,next,other,bg,title}
 // campeão da Companhia na luta final: a Elástica, ou o Lastro quando ela é a jogadora ou o rival
 function storyCamp(id){const r=(STORY[id]||{}).rival;return id==='elastica'||r==='elastica'?'lastro':'elastica'}
@@ -706,7 +742,8 @@ const SUPER={
   garanca:{name:'POROROCA',seq:['ckick','kick','hkick','ckick','spec'],dmg:[5,5,6,5,15]},
   lastro:{name:'ÂNCORA DO CAIS',seq:['strong','cpunch','hkick','spec'],dmg:[7,6,8,16]},
   elastica:{name:'ONDA DE RETORNO',seq:['jab','strong','kick','jab','spec'],dmg:[5,6,5,5,15]},
-  pulso:{name:'TAQUICARDIA',seq:['cpunch','jab','kick','strong','spec'],dmg:[5,5,5,6,15]}};
+  pulso:{name:'TAQUICARDIA',seq:['cpunch','jab','kick','strong','spec'],dmg:[5,5,5,6,15]},
+  matinta:{name:'NOITE DA MATINTA',seq:['sup1','sup2','sup3','sup4'],dmg:[6,7,7,17]}};
 let cutin=null;
 function gainMeter(f,v){if(phase==='fight')f.meter=Math.min(100,(f.meter||0)+v)}
 function startSuper(f){const sd=SUPER[f.id];f.meter=0;f.supQ=sd.seq.map((n,i)=>({n,dmg:sd.dmg[i],last:i===sd.seq.length-1}));
@@ -843,9 +880,10 @@ function updateF(f){
   else if(f.st==='grab')stepGrab(f);
   else if(f.st==='held'){if(!f.heldBy||f.heldBy.st!=='grab'||f.heldBy.grabT!==f){f.heldBy=null;setSt(f,'idle')}}
   else if(f.st==='atk'){const m=f.mv;
-    if(m.proj&&f.t===m.act[0]&&!f.fired){f.fired=true;const sp=f.c.sp,pm=m.sup?{...sp,dmg:m.dmg,kd:1,sup:1,stun:30}:sp;projs.push({o:f,x:f.x+f.face*120,y:GROUND-sp.y,vx:f.face*sp.speed,t:0,life:m.sup?sp.life+20:sp.life,m:pm,big:m.sup?1.6:1});(f.id==='breu'||sp.sfx==='charge'?SFX.charge:SFX.pulso)()}
+    if(m.proj&&f.t===m.act[0]&&!f.fired){f.fired=true;const sp=f.c.sp,pm=m.sup?{...sp,dmg:m.dmg,kd:1,sup:1,stun:30}:sp;projs.push({o:f,x:f.x+f.face*120,y:GROUND-sp.y,vx:f.face*sp.speed,t:0,life:m.sup?sp.life+20:sp.life,m:pm,big:m.sup?1.6:1});(f.id==='breu'||sp.sfx==='charge'?SFX.charge:SFX[sp.sfx]||SFX.pulso)()}
     if(m.rush){if(f.t===m.act[0]){f.vx=f.face*f.c.sp.speed;SFX.whiff();SFX.pulso()} if(f.t>=m.act[0]&&f.t<m.act[1]){f.x+=f.vx;f.vx*=.97}}
     if(m.dash&&f.t>=m.dash[0]&&f.t<m.dash[1]){f.x+=f.face*m.dash[2];if(f.t===m.dash[0])SFX.whiff()}
+    if(m.tele&&f.t===m.tele){const gx=o.x-f.face*m.teleGap;if(Math.abs(gx-f.x)<Math.abs(o.x-f.x))f.x=Math.max(LEFT,Math.min(RIGHT,gx));SFX.whiff()}
     if(m.sup&&f.t<7&&Math.abs(o.x-f.x)>150)f.x+=f.face*11;
     if(f.t>=mvLen(m)){f.mv=null;setSt(f,m.crouch&&i.d?'crouch':'idle');if(f.supQ&&f.supQ.length)nextSuperSeg(f);else f.supQ=null}}
   else if(f.st==='jump'||f.st==='airatk'){f.x+=f.vx;f.y+=f.vy;f.vy+=AIR_G;
@@ -985,7 +1023,9 @@ const STYLE={
   // Elástica: luta de longe, cutuca com o soco forte esticado e fecha a distância com o Estalo Elástico
   elastica:{ideal:205,adv:.6,retreat:.4,chain:['jab','strong'],aa:'hkick',aaP:.85,blkMul:1.04,jumpMul:.6,ginga:0,wait:.2,spMode:'mid'},
   // Pulso: esquiva baixa, entra agachada com socos e rasteiras e sobe com a joelhada do Pulso Ascendente
-  pulso:{ideal:140,adv:.85,retreat:.15,chain:['cpunch','cpunch','ckick'],aa:'hkick',aaP:.8,blkMul:.95,jumpMul:.6,ginga:1,wait:.15,spMode:'rush'}};
+  pulso:{ideal:140,adv:.85,retreat:.15,chain:['cpunch','cpunch','ckick'],aa:'hkick',aaP:.8,blkMul:.95,jumpMul:.6,ginga:1,wait:.15,spMode:'rush'},
+  // Matinta: distância e surpresa, solta o Assobio de longe e some com o Voo da Rasga-Mortalha para cair em cima
+  matinta:{ideal:230,adv:.55,retreat:.4,chain:['jab','kick'],aa:'hkick',aaP:.9,blkMul:1.15,jumpMul:.6,ginga:0,wait:.2,spMode:'far'}};
 function ai(f){
   const o=opp(f),D=DIF[curDif()],a=f.ai,st=f.c.ai,ST=STYLE[f.id],dx=o.x-f.x,dist=Math.abs(dx);
   const fwd=dx>0?'r':'l',back=dx>0?'l':'r';
@@ -1335,9 +1375,9 @@ function drawKeys(){X.fillStyle='rgba(12,6,20,.86)';X.fillRect(0,0,W,H);
 /* ---------- tela de seleção (design do Eduardo: cais ao anoitecer, retrato grande à esquerda, grade 3 x 3 à direita) ----------
    Tudo sai do mesmo id do lutador em destaque: retrato grande, ficha, moldura 1P e a escolha confirmada. */
 // rostos.webp: tira com o rosto de cada lutador (240 px, ordem de IDS), recortado do retrato grande dele
-const FACE=240,FACEC={iris:[355,165],breu:[310,140],dalia:[330,140],faisca:[320,135],brasa:[322,160],garanca:[320,178],lastro:[320,152],pulso:[322,160],elastica:[320,175]};
+const FACE=240,FACEC={iris:[355,165],breu:[310,140],dalia:[330,140],faisca:[320,135],brasa:[322,160],garanca:[320,178],lastro:[320,152],pulso:[322,160],elastica:[320,175],matinta:[320,160]};
 function portrait(i){return[A.rostos,i*FACE,0,FACE,FACE]}
-const GRID=[[0,1,2],[3,4,5],[6,7,8]],CS=100,CG=30,GX=784,GY=134,ROWH=CS+44;
+const GRID=[[0,1,2],[3,4,5,6],[7,8,9]],CS=100,CG=30,GX=784,GY=134,ROWH=CS+44;
 const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*ROWH;return[x,y,x+CS,y+CS]});
 function gridMove(i,dx,dy){let r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i);
   if(dx){const g=GRID[r];return g[(c+dx+g.length)%g.length]}r=(r+dy+GRID.length)%GRID.length;return GRID[r][Math.min(c,GRID[r].length-1)]}

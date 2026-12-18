@@ -42,7 +42,7 @@ await page.addInitScript(()=>{window.PADS=[];
 const pageErrors=[];page.on('pageerror',e=>pageErrors.push(e.message));
 await page.goto('http://pulso.teste/index.html?teste=carga');
 await page.waitForFunction(()=>window.PB&&PB.scene==='title',null,{timeout:30000});
-const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica'];
+const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica','matinta'];
 const sheets=()=>IDS.filter(id=>got.includes('/assets/'+id+'.webp'));
 check('Antes do título não baixa nenhuma folha inteira de lutador nem arena',
   sheets().length===0&&!got.some(p=>/arena\.jpg|oficinas\.jpg/.test(p))&&IDS.every(id=>got.includes('/assets/'+id+'_parado.webp'))||{got});
@@ -89,11 +89,11 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
   const start=await shows('iris');const v0=await view();
   check('Seleção abre com Íris em destaque: ÍRIS / BOXE VELOZ / ESPECIAL · MARÉ DE PUNHOS',start===true&&v0.style==='BOXE VELOZ'&&v0.special==='MARÉ DE PUNHOS'||{start,v0});
   // percorre os 9 com as setas, sem confirmar: cada passo troca retrato e ficha na hora
-  const path8=[['ArrowRight','breu'],['ArrowRight','dalia'],['ArrowDown','garanca'],['ArrowDown','elastica'],['ArrowLeft','pulso'],['ArrowLeft','lastro'],['ArrowUp','faisca'],['ArrowRight','brasa'],['ArrowUp','breu'],['ArrowLeft','iris']];
+  const path8=[['ArrowRight','breu'],['ArrowRight','dalia'],['ArrowDown','garanca'],['ArrowDown','matinta'],['ArrowLeft','elastica'],['ArrowLeft','pulso'],['ArrowUp','faisca'],['ArrowRight','brasa'],['ArrowRight','garanca'],['ArrowRight','lastro'],['ArrowUp','dalia'],['ArrowLeft','breu'],['ArrowLeft','iris']];
   const walk=[];for(const [k,id] of path8){await key(k);walk.push(await shows(id))}
-  check('As setas percorrem os 9 lutadores (grade 3 x 3) e cada um mostra o próprio retrato e a ficha certa, sem sair da seleção',walk.every(r=>r===true)||walk.filter(r=>r!==true));
+  check('As setas percorrem os 10 lutadores (grade 3 + 4 + 3) e cada um mostra o próprio retrato e a ficha certa, sem sair da seleção',walk.every(r=>r===true)||walk.filter(r=>r!==true));
   // mouse sobre uma miniatura troca a prévia; toque na miniatura mostra a prévia e não confirma
-  const cell=i=>pg.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),row=Math.floor(i/3),col=i%3,CS=100,CG=30,x=784-(3*CS+2*CG)/2+col*(CS+CG)+CS/2,y=134+row*(CS+44)+CS/2;
+  const cell=i=>pg.evaluate(i=>{const r=document.querySelector('canvas').getBoundingClientRect(),G=[[0,1,2],[3,4,5,6],[7,8,9]],row=G.findIndex(g=>g.includes(i)),col=G[row].indexOf(i),n=G[row].length,CS=100,CG=30,x=784-(n*CS+(n-1)*CG)/2+col*(CS+CG)+CS/2,y=134+row*(CS+44)+CS/2;
     return[r.left+x*r.width/1152,r.top+y*r.height/648]},i);
   let [mx,my]=await cell(6);await pg.mouse.move(mx,my);const hover=await shows('lastro');
   [mx,my]=await cell(2);await pg.evaluate(([x,y])=>{const c=document.querySelector('canvas');c.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerType:'touch',bubbles:true}))},[mx,my]);

@@ -1,6 +1,10 @@
 # Artes do supergolpe
 
-Uma arte por lutador, mostrada no corte que aparece quando ele solta o supergolpe.
+Uma arte por lutador, mostrada no corte que aparece quando ele solta o supergolpe. Dois formatos (o script descobre sozinho):
+
+**Faixa** (como a da Matinta): cena larga com fundo, pelo menos 1,6x mais larga que alta (ex.: 2172x724), lutador do lado esquerdo e espaço livre embaixo à direita para o nome do golpe. Vira uma faixa inclinada atravessando a tela.
+
+**Recorte**: o lutador sozinho, que salta para fora da faixa colorida:
 
 - Nome do arquivo: `<id>.png` (`iris`, `breu`, `dalia`, `faisca`, `brasa`, `garanca`, `lastro`, `pulso`, `elastica`).
 - Pixel art em escala 1:1 com a tela do jogo (1152x648): até **560 x 560 px**. Arte ampliada por um fator inteiro (2x, 3x...) também serve, o script volta para 1:1.

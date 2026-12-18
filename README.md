@@ -19,6 +19,7 @@ python -m http.server 8000
 
 ### Modos
 
+- **História (A Noite da Vazante):** na seca mais forte que o porto já viu, o Comodoro Vazante quer comprar o cais e propõe um torneio. Cada lutador tem a sua história: abertura, 7 lutas (o rival na 6ª e o campeão da Companhia na final), conversas antes e depois das lutas e um final próprio. Enter avança a conversa, Esc pula. O progresso fica salvo no navegador, e quem já terminou a história ganha uma estrela na seleção.
 - **Arcade:** escolha seu lutador e enfrente os outros 8 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.

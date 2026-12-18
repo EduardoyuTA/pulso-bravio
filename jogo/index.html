@@ -111,7 +111,7 @@ const LOADS={},FAILS={};
 function need(f){const key=f.split('.')[0];if(A[key])return Promise.resolve(A[key]);
   if(!LOADS[f]&&!(FAILS[f]>performance.now()))LOADS[f]=img(f).then(i=>A[key]=i,e=>{delete LOADS[f];FAILS[f]=performance.now()+3000;throw e});
   return LOADS[f]||Promise.reject()}
-function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{})}
+function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{});needSuperArt(id)}
 const fighterReady=id=>!!(A[id]&&A[id+'_fx']);
 const matchReady=()=>fighterReady(P1ID)&&fighterReady(P2ID)&&!!A[ARENAS[arena].img];
 /* depois que a primeira luta começa (ou já de cara, quando instalado como app), baixa o resto do elenco
@@ -564,16 +564,169 @@ const ENDINGS={
   matinta:'Matinta some na mata antes de alguém agradecer. À noite, no cais, ainda se ouve o assobio dela.'};
 let ARC=null,quote=null;   // ARC: {order,stage,cont,t0,t1}; quote: {id,txt} mostrada no resultado
 const ARC_RAMP=[-1,-1,0,0,0,0,0,1,1];  // dificuldade da CPU ao longo das 9 lutas, somada à escolhida nas opções
-function curDif(){return MODE==='arcade'&&ARC?Math.max(0,Math.min(2,S.dif+ARC_RAMP[ARC.stage])):S.dif}
+function curDif(){return (MODE==='arcade'||MODE==='historia')&&ARC?Math.max(0,Math.min(2,S.dif+(ARC.story?HIST_RAMP:ARC_RAMP)[ARC.stage])):S.dif}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function startArcade(id){P1ID=id;ARC={order:shuffle(IDS.filter(i=>i!==id)),stage:0,cont:0,t0:tick};P2ID=ARC.order[0];needFighter(P2ID)}
 function arcNext(){ARC.stage++;P2ID=ARC.order[ARC.stage];needFighter(P2ID);pickArena();scene='vs';pt=0;clearPressed()}
 function pickQuote(w){const q=QUOTES[w.id];quote={id:w.id,txt:q[Math.floor(Math.random()*q.length)]}}
 function wrap(t,max){const out=[];let line='';for(const w of t.split(' ')){if(line&&(line+' '+w).length>max){out.push(line);line=w}else line=line?line+' '+w:w}if(line)out.push(line);return out}
+/* ---------- modo história: A Noite da Vazante ----------
+   Cada lutador tem a sua história: abertura, 7 lutas (5 sorteadas, o rival na 6ª, o campeão da Companhia na 7ª) e um final.
+   Falas: [quem, texto]; quem = id do lutador, 'vz' (Comodoro Vazante, ainda sem arte) ou 'nr' (narração).
+   Quando a arte do Comodoro chegar, ele entra como lutador e vira a 7ª luta no lugar do campeão. */
+const VZNAME='COMODORO VAZANTE',STORY_N=7,HIST_RAMP=[-1,-1,0,0,0,1,1];
+const ABERTURA=[
+  ['nr','Manaus. A seca mais forte que o porto já viu. Os barcos encalham na lama e o cais vai ficando vazio.'],
+  ['nr','Num navio de aço, ancorado onde ainda tem água, chegou o Comodoro Vazante, dono da Companhia Leito Seco.'],
+  ['vz','Quero o cais inteiro. Mas aqui o povo respeita briga, então vai ser no torneio.'],
+  ['vz','Quem chegar ao meu navio e derrubar o meu campeão fica com a escritura do cais. Quem perder sai do porto.']];
+// desafios antes da 2ª e da 4ª luta (o adversário provoca, o jogador responde)
+const CHAL={
+  iris:['Tu tá no meu caminho até o navio. Guarda alta, que lá vai.','Rápido ou devagar, tu escolhe como cai.'],
+  breu:['Sai da frente ou eu te carrego igual caixa.','O latão tá quente hoje.'],
+  dalia:['Vem pra roda. Quero ver tua ginga.','Abre espaço, que eu vou passar gingando.'],
+  faisca:['Liga a guarda, que eu vou acender.','Daqui eu já te alcanço.'],
+  brasa:['Vem com tudo. Eu devolvo.','Uma palma basta.'],
+  garanca:['Tu nem vai ver de onde vem.','A maré tá comigo hoje.'],
+  lastro:['Pé no chão. Tenta me tirar do lugar.','Daqui eu não saio.'],
+  pulso:['Escuta o tambor. É o teu fim chegando.','Meu coração tá acelerado. O teu vai ficar.'],
+  elastica:['Fica aí mesmo. Eu alcanço.','Tenho fôlego para o torneio inteiro.'],
+  matinta:['Escutou o assobio? Já estou do teu lado.','A mata me mandou. Sai do caminho.']};
+// fala do campeão da Companhia antes da luta final
+const CAMPF={elastica:'O Comodoro paga bem. Nada pessoal, só alcance.',lastro:'Ordem do patrão. Não leva para o lado pessoal.'};
+const BARK='De pé! Eu não pago campeão para apanhar!';
+const STORY={
+  iris:{rival:'faisca',
+    intro:[['iris','Ordem de despejo da academia, carimbada e tudo. Vinte anos de treino naquele galpão.'],
+      ['iris','Tu quer o cais, Comodoro? Vai ter que acompanhar o meu ritmo primeiro.']],
+    pre:[['faisca','Íris. Sabia que a gente ia se cruzar. Ainda acha que é mais rápida que eu?'],['iris','Não acho, Faísca. Sei.'],
+      ['faisca','Então prova. Depois te conto uma coisa que descobri sobre esse torneio.']],
+    pos:[['faisca','Tá bom, mão rápida a tua. Agora escuta.'],
+      ['faisca','Consertei o motor de um barco da Companhia. Eles fecharam o igarapé com uma comporta. A seca aqui é de propósito.'],
+      ['iris','Então não é só o cais, é o rio. Segura aí, que eu vou até o navio.']],
+    fin:[['vz','Chegou longe, boxeadora. Mas o meu campeão não tem academia nenhuma para perder.'],['iris','Por isso não sabe por que luta. Eu sei.']],
+    end:[['vz','Isso não estava no contrato!'],['iris','A escritura fica com o porto. E a comporta abre hoje.']],
+    fim:'A água voltou ao cais. A academia da Íris abriu cedo, com fila de moleque na porta.'},
+  breu:{rival:'lastro',
+    intro:[['breu','Sem cais, a minha turma de estiva fica sem trabalho. Trinta famílias.'],['breu','O latão vai falar por nós.']],
+    pre:[['lastro','Breu. Tu sempre carregou mais caixa, mas tirar o Lastro do lugar, nunca tirou.'],['breu','Hoje tiro. Tu tá de crachá da Companhia, Lastro?'],
+      ['lastro','Tava. Ganha de mim e eu te conto por que larguei.']],
+    pos:[['lastro','Força bruta, nunca muda. Escuta: eu fazia a segurança da Companhia.'],
+      ['lastro','Vi a comporta no igarapé. Eles seguram a água para o cais secar e o preço cair.'],['breu','Então a gente vai lá abrir no braço.']],
+    fin:[['vz','O estivador. Te dou emprego no meu terminal, se desistir agora.'],['breu','Ou dá emprego para a turma toda, ou não dá para ninguém.']],
+    end:[['vz','Minhas comportas... meu terminal...'],['breu','Teu navio cabe no cais, Comodoro. Descarrega e vai embora.']],
+    fim:'Breu e a turma abriram a comporta no braço. O cais encheu de novo e a estiva voltou ao trabalho.'},
+  dalia:{rival:'garanca',
+    intro:[['dalia','Terminal particular não tem feira. E sem feira não tem roda.'],['dalia','Vou gingar até o navio desse Comodoro.']],
+    pre:[['garanca','Dália. A roda ainda lembra da minha rasteira?'],['dalia','Lembra. Por isso treinei o ano todo para ela.'],
+      ['garanca','Então vem. Se tu ganhar, te conto de onde eu vim.']],
+    pos:[['garanca','Desviou, finalmente. Eu vim do igarapé de cima.'],
+      ['garanca','A Companhia fechou a água com uma comporta. Minha família ficou sem rio, e o porto também.'],
+      ['dalia','Então a roda vai até o navio. Tu vem comigo depois.']],
+    fin:[['vz','Capoeira? Isso aqui é negócio, menina.'],['dalia','Capoeira também é. Negócio de não deixar ninguém tomar o que é do povo.']],
+    end:[['vz','Ninguém derruba o Comodoro!'],['dalia','Ninguém derrubou. Tu caiu sozinho na ginga.']],
+    fim:'A comporta abriu e a feira voltou. Na primeira roda, Dália e Garança jogaram juntas.'},
+  faisca:{rival:'iris',
+    intro:[['faisca','Ordem de despejo na oficina. Tudo que eu tenho cabe numa caixa de ferramenta.'],
+      ['faisca','Mas a minha perna ainda alcança longe. Até o navio, se precisar.']],
+    pre:[['iris','Faísca. Velocidade contra alcance, finalmente.'],['faisca','Eu chego antes de tu chegar, Íris.'],
+      ['iris','Ganha de mim e eu te mostro o papel que achei no galpão.']],
+    pos:[['iris','Tá. Tua perna é mais comprida que a minha paciência. Olha esse papel.'],
+      ['iris','É a planta de uma comporta no igarapé. A Companhia está prendendo o rio para o cais secar.'],['faisca','Comporta tem motor. Motor eu sei desligar.']],
+    fin:[['vz','Um mecânico. Veio consertar o meu navio?'],['faisca','Vim desligar.']],
+    end:[['vz','Meu motor! O que tu fez?'],['faisca','Curto-circuito. Na comporta também.']],
+    fim:'A água voltou e a oficina ficou. No letreiro novo: aqui treina o campeão do cais.'},
+  brasa:{rival:'elastica',
+    intro:[['brasa','Um navio de aço chega, ameaça todo mundo e acha que ninguém vai devolver.'],['brasa','Eu devolvo. Uma palma de cada vez.']],
+    pre:[['elastica','Tu é a Brasa? Dizem que devolve tudo. Quero ver devolver de longe.'],['brasa','Chega perto que eu te mostro.'],
+      ['elastica','O Comodoro me ofereceu um contrato. Se tu ganhar, te conto o que ele quer.']],
+    pos:[['elastica','Devolveu mesmo. O contrato era para eu ser campeã dele. Recusei.'],
+      ['elastica','Ele fechou o igarapé com uma comporta. A seca daqui é de propósito.'],['brasa','Então o fogo vai até o navio.']],
+    fin:[['vz','A moça do fogo. O meu campeão aguenta qualquer calor.'],['brasa','Ninguém aguenta o próprio golpe de volta.']],
+    end:[['vz','Impossível...'],['brasa','Tu veio com tudo, Comodoro. Eu só devolvi.']],
+    fim:'Com a comporta aberta, Brasa acendeu uma fogueira no cais. A festa foi até o sol nascer.'},
+  garanca:{rival:'dalia',
+    intro:[['garanca','Ninguém no porto sabe de onde eu vim. Vim do igarapé de cima.'],
+      ['garanca','Foi lá que a Companhia fechou a água da minha família.'],['garanca','O torneio é só o caminho até o navio.']],
+    pre:[['dalia','Garança! Sumiu de novo e volta logo no torneio.'],['garanca','Voltei pelo rio, Dália. Sai da frente.'],['dalia','Na roda ninguém passa sem jogar.']],
+    pos:[['dalia','Tua rasteira continua sem aviso. Por que tanta pressa?'],['garanca','A seca não é da natureza. A Companhia represou o igarapé.'],
+      ['dalia','Então vai. A roda inteira segura o porto até tu voltar.']],
+    fin:[['vz','A moça do barco. Tua família devia ter vendido quando eu ofereci.'],['garanca','A maré baixou para ti, Comodoro.']],
+    end:[['vz','Quem é tu, afinal?'],['garanca','Alguém que tu nunca viu chegar.']],
+    fim:'Garança abriu a comporta e voltou para o barco antes do sol nascer. O igarapé encheu de novo.'},
+  lastro:{rival:'breu',
+    intro:[['lastro','Eu fazia a segurança da Companhia. Base baixa, boca fechada.'],['lastro','Aí vi a comporta no igarapé e o porto secando de propósito.'],
+      ['lastro','Larguei o crachá. Agora entro no torneio pelo outro lado.']],
+    pre:[['breu','Lastro. Ouvi dizer que tu trabalha para o Comodoro.'],['lastro','Trabalhava. Mas tu não vai acreditar só na minha palavra.'],
+      ['breu','Não mesmo. Vamos resolver como estivador.']],
+    pos:[['breu','Ninguém me segura assim... Tá, fala.'],['lastro','A seca é a comporta deles. Segura a turma no cais enquanto eu vou ao navio.'],
+      ['breu','Vai. E volta com a escritura.']],
+    fin:[['vz','Lastro! O meu chefe de segurança, do lado errado.'],['lastro','Eu escolhi o lado do cais. Âncora não se arrasta.']],
+    end:[['vz','Tu tá demitido!'],['lastro','Já tinha me demitido.']],
+    fim:'Lastro fincou a âncora no tablado e abriu a comporta. Agora ele faz a segurança do porto.'},
+  pulso:{rival:'dalia',
+    intro:[['pulso','Sem porto não tem festa. Sem festa, o meu tambor fica calado.'],['pulso','Vou bater no ritmo até o navio desse Comodoro.']],
+    pre:[['dalia','Pulso! Tambor na roda e agora briga no torneio?'],['pulso','Roda sem tambor não gira, Dália. Hoje tu joga no meu ritmo.'],
+      ['dalia','Ganha e eu te conto o que a Garança me falou.']],
+    pos:[['dalia','Teu ritmo me pegou. Tá, escuta.'],['dalia','A Garança viu a comporta da Companhia no igarapé. A seca é armada.'],
+      ['pulso','Então o meu coração vai bater mais rápido. Até o navio.']],
+    fin:[['vz','A menina do tambor. Toca uma marcha para a minha vitória.'],['pulso','Vou tocar. Mas a marcha é a tua, de saída.']],
+    end:[['vz','Esse barulho... é o porto todo?'],['pulso','É o coração do porto. E ele bate no meu ritmo.']],
+    fim:'A comporta abriu e a festa voltou. O tambor da Pulso tocou a noite inteira no cais.'},
+  elastica:{rival:'brasa',
+    intro:[['elastica','Vim de fora atrás do prêmio. O Comodoro até me ofereceu contrato de campeã.'],
+      ['elastica','Recusei. Não gosto de quem compra luta pronta.'],['elastica','Vou ganhar do meu jeito. Com alcance.']],
+    pre:[['brasa','Tu é a de fora que recusou o Comodoro? Bom. Mas aqui ninguém passa sem prova.'],['elastica','Meu alcance passa pela tua guarda.'],
+      ['brasa','E eu devolvo tudo que chegar.']],
+    pos:[['brasa','Esticou e voltou inteira. Tu é das nossas. Escuta.'],['brasa','A Garança viu uma comporta da Companhia. Eles secam o porto de propósito.'],
+      ['elastica','Então o prêmio espera. O porto primeiro.']],
+    fin:[['vz','Recusou o meu contrato e agora quer o meu cais?'],['elastica','Não quero o cais. Quero que tu devolva o rio.']],
+    end:[['vz','Ninguém recusa o Comodoro duas vezes!'],['elastica','Agora são três.']],
+    fim:'Elástica abriu a comporta e ficou para ver o sol nascer sobre o cais. E dividiu o prêmio com o porto.'},
+  matinta:{rival:'garanca',
+    intro:[['matinta','O igarapé secou e a mata ficou calada. Bicho nenhum canta mais na beira do rio.'],
+      ['matinta','A água não foi embora sozinha. Alguém prendeu o rio. E eu vou assobiar no ouvido dele.']],
+    pre:[['garanca','Tu é a do assobio. O povo do barco jura que é assombração.'],['matinta','Assombração não aparece. Eu apareço quando quero.'],
+      ['garanca','Então aparece na roda. Se ganhar, te mostro o que eu vi no igarapé.']],
+    pos:[['garanca','Nem vi de onde veio. Tá bom, tu mereceu.'],['garanca','Tem uma comporta de aço da Companhia fechando o igarapé. A seca é armada.'],
+      ['matinta','Então é lá que o rio está preso. E é no navio que está a chave.']],
+    fin:[['vz','Lenda da mata no meu navio? Aqui só tem aço e escritura.'],['matinta','Aço enferruja. A mata espera. E eu já cheguei.']],
+    end:[['vz','Que assobio é esse? De onde vem?!'],['matinta','Da mata que tu secou. Ela veio cobrar.']],
+    fim:'A comporta abriu e o igarapé encheu de novo. À noite, a mata voltou a cantar. E o assobio dela também.'}};
+let TALK=null;  // cena de diálogo: {lines,i,t,next,other,bg,title}
+// campeão da Companhia na luta final: a Elástica, ou o Lastro quando ela é a jogadora ou o rival
+function storyCamp(id){const r=(STORY[id]||{}).rival;return id==='elastica'||r==='elastica'?'lastro':'elastica'}
+function startStory(id){P1ID=id;const c=storyCamp(id);let r=(STORY[id]||{}).rival;if(!r||r===id||!IDS.includes(r))r=shuffle(IDS.filter(i=>i!==id&&i!==c))[0];
+  const rest=shuffle(IDS.filter(i=>i!==id&&i!==r&&i!==c)).slice(0,STORY_N-2);
+  ARC={order:[...rest,r,c],stage:0,cont:0,t0:tick,story:true};saveStory();P2ID=ARC.order[0];needFighter(P2ID)}
+function loadStory(){try{const s=JSON.parse(localStorage.getItem('pb_hist')||'null');
+  return s&&IDS.includes(s.id)&&Array.isArray(s.order)&&s.order.length===STORY_N&&s.order.every(i=>IDS.includes(i)&&i!==s.id)&&s.stage>=0&&s.stage<STORY_N?s:null}catch(e){return null}}
+function saveStory(){try{if(ARC&&ARC.story)localStorage.setItem('pb_hist',JSON.stringify({id:P1ID,order:ARC.order,stage:ARC.stage,cont:ARC.cont}))}catch(e){}}
+function resumeStory(s){P1ID=s.id;ARC={order:s.order.slice(),stage:s.stage,cont:s.cont||0,t0:tick,story:true,resumed:true};P2ID=ARC.order[ARC.stage];needFighter(P2ID)}
+function storyDone(){try{return JSON.parse(localStorage.getItem('pb_hist_fim')||'[]')}catch(e){return[]}}
+function storyFinish(id){try{localStorage.removeItem('pb_hist');const d=storyDone();if(!d.includes(id))d.push(id);localStorage.setItem('pb_hist_fim',JSON.stringify(d))}catch(e){}}
+function talk(lines,next,other,bg,title){lines=(lines||[]).filter(l=>l&&l[1]);if(!lines.length)return next();
+  for(const l of lines)if(CH[l[0]])need(l[0]+'_grande.webp').catch(()=>{});
+  TALK={lines,i:0,t:0,next,other:other||null,bg:bg||null,title:title||''};scene='story';pt=0;clearPressed()}
+// começo da história (depois da seleção): abertura e falas do lutador, ou direto para a luta salva
+function storyBegin(){const st=STORY[P1ID]||{};if(ARC.resumed||ARC.stage>0)return storyPre();
+  talk([...ABERTURA,...(st.intro||[])],storyPre,null,null,'A NOITE DA VAZANTE')}
+// diálogo antes da luta do estágio atual; depois vai para o VS
+function storyPre(){const s=ARC.stage,id=P1ID,st=STORY[id]||{},op=ARC.order[s],last=s===ARC.order.length-1;let L=[];
+  P2ID=op;needFighter(op);if(last){arena=0;need(ARENAS[0].img+'.jpg').catch(()=>{})}else pickArena();
+  if(last){const f=st.fin||[];L=[f[0],[op,CAMPF[op]||CHAL[op][0]],...f.slice(1)]}
+  else if(op===st.rival)L=st.pre;
+  else if(s===1||s===3){const k=s===1?0:1;L=[[op,(CHAL[op]||[])[k]],[id,(CHAL[id]||[])[k]]]}
+  talk(L,()=>{scene='vs';pt=0;clearPressed()},op,ARENAS[arena].img,last?'LUTA FINAL':op===st.rival?'O RIVAL':'LUTA '+(s+1)+' DE '+ARC.order.length)}
+// venceu a luta do estágio atual: conversa do rival, próxima luta ou final
+function storyWin(){const s=ARC.stage,st=STORY[P1ID]||{},op=ARC.order[s];
+  if(s>=ARC.order.length-1){ARC.t1=tick;storyFinish(P1ID);
+    talk(st.end,()=>{scene='ending';pt=0;playMusic(null);jingle(JINGLE.win,150);say(FEM[P1ID]?'Temos uma nova campeã!':'Temos um novo campeão!')},op,ARENAS[arena].img,'A NOITE DA VAZANTE');return}
+  ARC.stage++;ARC.bark=0;saveStory();talk(op===st.rival?st.pos:[],storyPre,op,ARENAS[arena].img,'DEPOIS DA LUTA')}
 let scene='load',menu=0,optSel=0,selCur=0,tick=0;
 let P1,P2,round=1,timer=99,tf=0,phase='',pt=0,projs=[],sparks=[],parts=[],shake=0,hitstop=0,kflash=0,comboUI=null,slow=0,msg='',winner=null,pauseSel=0,paused=false,locked='';
 
-function startMatch(){P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;startRound()}
+function startMatch(){needSuperArt(P1ID);needSuperArt(P2ID);P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;startRound()}
 function startRound(){for(const f of [P1,P2]){Object.assign(f,{hp:100,lag:100,st:'idle',t:0,mv:null,y:0,vx:0,vy:0,stun:0,inv:0,flash:0,kd:false,supQ:null,combo:0,dirs:[],dirFace:0,airUsed:false,hitDone:false,hs:0,grabT:null,grabO:null,heldBy:null,noGrab:0})}
   clearPressed();
   P1.x=W/2-210;P2.x=W/2+210;P1.face=1;P2.face=-1;projs=[];sparks=[];parts=[];hitstop=0;comboUI=null;cutin=null;P1.combo=P2.combo=0;timer=MODE==='treino'?0:TIMES[S.time===60?0:S.time===0?2:1]||0;tf=0;
@@ -613,24 +766,47 @@ function drawMeters(){for(const side of [0,1]){const f=side?P2:P1,r=side===1,bw=
     X.strokeStyle=full?'#ffd21f':'#e8d3a8';X.lineWidth=2;X.strokeRect(bx-1,by-3,bw+2,20);
     const lab=full?(f.cpu?'SUPER!':'SUPER! [D]'):'SUPER';
     txt(lab,r?bx+bw:bx,by-18,full?13:11,full?'#ffd21f':'#e9d9f0',r?'right':'left','#120a1c','Press Start 2P',4)}}
+/* arte do supergolpe: uma ilustração por lutador, desenhada pelo Eduardo.
+   Arquivo: jogo/assets/<id>_super.webp, gerado por codigo/arte_supergolpe.py a partir de artes/supergolpe/<id>.png
+   (pixel art em escala 1:1, até 560x560, fundo transparente, lutador olhando para a DIREITA; o jogo espelha para quem está à direita).
+   A lista abaixo diz quais lutadores já têm arte (o script atualiza); quem não tem usa o retrato grande da seleção. */
+const SUPER_ART=[];
+const SUPER_H=560;
+function needSuperArt(id){if(id&&SUPER_ART.includes(id))need(id+'_super.webp').catch(()=>{})}
 function drawCutin(){if(!cutin)return;const c=cutin,f=c.f,t=c.t,r=f!==P1,col=f.c.col;
   const inA=Math.min(1,t/9),outA=Math.min(1,(c.dur-t)/8),a=Math.min(inA,outA);
-  X.save();X.fillStyle='rgba(10,4,18,'+(.6*a)+')';X.fillRect(0,0,W,H);
-  // faixa diagonal
-  const bandY=H/2-20,bh=210,slide=(1-inA)*W*(r?1:-1);X.translate(slide,0);
-  X.fillStyle=col;X.beginPath();X.moveTo(-40,bandY-bh/2+40);X.lineTo(W+40,bandY-bh/2-40);X.lineTo(W+40,bandY+bh/2-40);X.lineTo(-40,bandY+bh/2+40);X.closePath();X.fill();
-  X.save();X.clip();X.fillStyle='rgba(255,255,255,.18)';for(let i=-4;i<30;i++){const x=((i*56+t*22*(r?-1:1))%(W+200)+W+200)%(W+200)-100;X.fillRect(x,0,18,H)}
-  X.fillStyle='rgba(18,10,28,.55)';for(let y=0;y<H;y+=8)X.fillRect(0,y,W,3);X.restore();
-  X.strokeStyle='#120a1c';X.lineWidth=8;X.beginPath();X.moveTo(-40,bandY-bh/2+40);X.lineTo(W+40,bandY-bh/2-40);X.moveTo(-40,bandY+bh/2+40);X.lineTo(W+40,bandY+bh/2-40);X.stroke();
-  // rosto
-  const fs=250,fx=r?W-fs-70:70,fy=bandY-fs/2-10,pp=portrait(f.c.cell);
-  X.fillStyle='#120a1c';X.fillRect(fx-10,fy-10,fs+20,fs+20);X.strokeStyle='#ffd21f';X.lineWidth=6;X.strokeRect(fx-4,fy-4,fs+8,fs+8);
-  X.save();X.beginPath();X.rect(fx,fy,fs,fs);X.clip();X.imageSmoothingEnabled=false;const z=1+t*.004;
-  X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],fx-(z-1)*fs/2,fy-(z-1)*fs/2,fs*z,fs*z);X.restore();
-  // nome do golpe
-  const tx=r?fx-40:fx+fs+40,al=r?'right':'left';
-  txt('SUPERGOLPE',tx,bandY-50,18,'#120a1c',al,'#fff6c2','Press Start 2P',6);
-  gradTxt(SUPER[f.id].name,tx+(r?-1:1)*Math.max(0,(14-t))*30,bandY+18,SUPER[f.id].name.length>16?50:58,'#ffffff','#ffd21f',al);
+  X.save();X.globalAlpha=a;X.fillStyle='rgba(10,4,18,.65)';X.fillRect(0,0,W,H);
+  // tudo do lado de quem soltou o golpe: o jogador da direita vê a cena espelhada (o texto é desenhado depois, sem espelho)
+  X.save();if(r){X.translate(W,0);X.scale(-1,1)}
+  const bandY=H/2+70,bh=190,lo=bandY+bh/2,hi=bandY-bh/2,slide=Math.round((1-inA)*-W*.6);
+  const band=()=>{X.beginPath();X.moveTo(-40,hi+40);X.lineTo(W+40,hi-40);X.lineTo(W+40,lo-40);X.lineTo(-40,lo+40);X.closePath()};
+  X.save();X.translate(-slide,0);band();X.fillStyle=col;X.fill();
+  X.save();X.clip();X.fillStyle='rgba(255,255,255,.2)';for(let i=-4;i<30;i++){const x=((i*56-t*26)%(W+200)+W+200)%(W+200)-100;X.fillRect(x,0,18,H)}
+  X.fillStyle='rgba(18,10,28,.5)';for(let y=0;y<H;y+=8)X.fillRect(0,y,W,3);X.restore();
+  X.strokeStyle='#120a1c';X.lineWidth=8;X.beginPath();X.moveTo(-40,hi+40);X.lineTo(W+40,hi-40);X.moveTo(-40,lo+40);X.lineTo(W+40,lo-40);X.stroke();X.restore();
+  // linhas de velocidade atrás da arte
+  X.save();X.globalAlpha=a*.5;X.fillStyle='#fff6c2';for(let i=0;i<14;i++){const yy=(i*97+t*3)%H,len=120+(i*53)%220,xx=((i*211-t*48)%(W+400)+W+400)%(W+400)-200;X.fillRect(xx,yy,len,3)}X.restore();
+  // a arte: entra pelo lado do lutador, sobe um pouco e "salta" para fora da faixa; só o pé fica cortado pela borda de baixo dela
+  const own=A[f.id+'_super'],port=!own&&A[f.id+'_grande'];
+  if(own){const im=own,ax=Math.round(30+slide*1.4-Math.max(0,8-t)*6),ay=Math.round(lo+40-im.height+Math.max(0,12-t)*4+Math.sin(t*.25)*2);
+    // a arte salta para fora da faixa por cima; embaixo é cortada pela borda dela
+    X.save();X.beginPath();X.moveTo(-40,-10);X.lineTo(W+40,-10);X.lineTo(W+40,lo-40);X.lineTo(-40,lo+40);X.closePath();X.clip();X.imageSmoothingEnabled=false;
+    if(t<14){X.save();X.globalAlpha=a*(1-t/14);X.filter='brightness(0) invert(1)';X.drawImage(im,ax-4,ay);X.drawImage(im,ax+4,ay);X.restore()}
+    X.drawImage(im,ax,ay);X.restore()}
+  else if(port){// provisório, enquanto o lutador não tem arte própria: o retrato grande da seleção numa moldura inclinada
+    const x0=Math.round(40+slide*1.4),y0=34,pw=440,ph=lo+40-y0-10,k=pw/port.width,sh=60;
+    const fr=()=>{X.beginPath();X.moveTo(x0+sh,y0);X.lineTo(x0+pw,y0);X.lineTo(x0+pw-sh,y0+ph);X.lineTo(x0,y0+ph);X.closePath()};
+    X.save();fr();X.fillStyle='#120a1c';X.fill();X.lineWidth=16;X.strokeStyle='#120a1c';X.stroke();X.clip();
+    const z=1+t*.0025;X.imageSmoothingEnabled=true;X.drawImage(port,x0+pw/2-pw*z/2,y0-4,pw*z,port.height*k*z);X.restore();
+    X.save();fr();X.lineWidth=6;X.strokeStyle='#ffd21f';X.stroke();X.restore()}
+  X.restore();
+  // nome do golpe, do lado oposto à arte
+  const tx=r?W*.42:W*.58,al=r?'right':'left',ty=bandY+(r?20:-20);
+  txt('SUPERGOLPE',tx,ty-48,18,'#120a1c',al,'#fff6c2','Press Start 2P',6);
+  const nm=SUPER[f.id].name,sz=fitFont(nm,52,r?tx-40:W-tx-40,'Bungee');
+  gradTxt(nm,tx+(r?-1:1)*Math.max(0,(14-t))*30,ty+16,sz,'#ffffff','#ffd21f',al);
+  // clarão branco ao abrir
+  if(t<4){X.globalAlpha=(4-t)/4*.8;X.fillStyle='#fff';X.fillRect(0,0,W,H)}
   X.restore();X.globalAlpha=1}
 
 /* ---------- fighter logic ---------- */
@@ -1116,7 +1292,7 @@ function drawFight(){
   if(MODE==='treino'&&showBoxes)drawBoxes();
   X.restore();
   if(kflash>0){X.fillStyle='rgba(255,255,255,'+(kflash/10)+')';X.fillRect(0,0,W,H)}
-  hud();drawMeters();drawCombo();if(MODE==='treino')drawTrain();drawCutin();
+  hud();drawMeters();drawCombo();if(MODE==='treino')drawTrain();drawCutin();if(MODE==='historia'&&ARC&&ARC.bark&&tick-ARC.bark<210)drawBark();
   if(phase==='intro'){const a=pt<70?'ROUND '+round:'LUTEM!';const s=pt<70?1:1+Math.max(0,(80-pt))/30;if(pt>8)gradTxt(a,W/2,H/2-40,86*Math.min(1.3,s),'#fff6c2','#ff8a1f')}
   if(phase==='ko'&&pt>10){gradTxt(msg,W/2,H/2-40,msg==='K.O.!'?150:msg==='DUPLO K.O.!'?84:96,'#ffffff','#ff4a2e')}
   if(phase==='end'&&pt>20){gradTxt(msg,W/2,H/2-40,80,'#fff6c2','#ff9a2e')}
@@ -1292,6 +1468,7 @@ function drawSelect(){
     X.fillStyle=col;const L=18,e=x0-10-o,f=y0-10-o,s=CS+20+o*2;
     for(const [cx,cy,sx,sy] of [[e,f,1,1],[e+s,f,-1,1],[e,f+s,1,-1],[e+s,f+s,-1,-1]]){X.fillRect(cx,cy,L*sx,4*sy);X.fillRect(cx,cy,4*sx,L*sy)}
     tagPlate(right?x0+CS-50+o:x0-14-o,y0-22-o,label,col)};
+  if(MODE==='historia'){const d=storyDone();IDS.forEach((id,i)=>{if(d.includes(id))star(CELLS[i][2]-8,CELLS[i][1]+10,13)})}
   if(two){mark(selCur2,'#ff8a2a','2P',true,7,!!locked2);mark(selCur,SEL_TEAL,'1P',false,0,!!locked)}
   else{if(locked)mark(CH[cpuShown].cell,cpuRoll>0&&tick%8<4?'#ffd21f':'#ff8a2a','CPU',true,4);mark(selCur,SEL_TEAL,'1P',false)}
   // ficha do lutador (canto inferior esquerdo, fora da grade)
@@ -1299,6 +1476,7 @@ function drawSelect(){
   // faixa de estado (2P, CPU, arcade)
   let note='',ncol='#ffd21f';
   if(two){const b=locked2||IDS[selCur2];note=locked&&locked2?CH[locked].name+'  VS  '+CH[locked2].name:'2P: '+CH[b].name+' · '+(META.chars[b].style||'').toUpperCase();ncol=locked&&locked2?'#ffd21f':'#ff9a4a'}
+  else if(MODE==='historia'){const sv=loadStory(),h=locked||IDS[selCur];note=sv&&sv.id===h?'HISTÓRIA: CONTINUA NA LUTA '+(sv.stage+1)+' DE '+STORY_N:'HISTÓRIA: '+STORY_N+' LUTAS ATÉ O NAVIO DO COMODORO'}
   else if(locked)note=MODE==='arcade'?'ARCADE: '+(IDS.length-1)+' LUTAS ATÉ O TÍTULO':cpuRoll>0?'A CPU ESTÁ ESCOLHENDO...':CH[P1ID].name+'  VS  '+CH[P2ID].name;
   if(note){X.fillStyle='rgba(14,15,38,.88)';X.fillRect(GX-300,552,600,30);X.strokeStyle=SEL_GOLD;X.lineWidth=2;X.strokeRect(GX-300,552,600,30);
     txt(note,GX,567,fitFont(note,12,580,'Press Start 2P'),ncol,'center',SEL_NAVY,'Press Start 2P',3)}
@@ -1319,9 +1497,9 @@ function drawVS(){const k=Math.min(1,pt/12),kv=Math.min(1,pt/20),two=MODE==='2p'
   const a1=drawBig(P1ID,false,k),a2=drawBig(P2ID,true,k);
   // faixa central escura atrás do VS
   const g=X.createLinearGradient(W/2-170,0,W/2+170,0);g.addColorStop(0,'rgba(10,12,34,0)');g.addColorStop(.5,'rgba(10,12,34,.7)');g.addColorStop(1,'rgba(10,12,34,0)');X.fillStyle=g;X.fillRect(W/2-170,0,340,H);
-  if(MODE==='arcade')drawLadder(26);
+  if((MODE==='arcade'||MODE==='historia')&&ARC)drawLadder(26);
   // VS no estilo do logo, entra grande e assenta
-  const vy=MODE==='arcade'?292:262;X.save();X.translate(W/2,vy);X.transform(1,0,-.18,1,0,0);logoTxt('VS',0,0,Math.round(150*(1.5-.5*kv)));X.restore();
+  const vy=(MODE==='arcade'||MODE==='historia')&&ARC?292:262;X.save();X.translate(W/2,vy);X.transform(1,0,-.18,1,0,0);logoTxt('VS',0,0,Math.round(150*(1.5-.5*kv)));X.restore();
   pulseLine(W/2-120,W/2+120,vy+82,'#ff8a2a');leaf(W/2-140,vy+82,true);leaf(W/2+140,vy+82,false);
   // arena da luta
   const ar=ARENAS[arena];X.font='20px "Bungee",Impact,sans-serif';const aw=Math.round(Math.min(540,Math.max(300,X.measureText(ar.name).width+60)));
@@ -1349,15 +1527,16 @@ function drawTrain(){const bx=W/2-250,by=118,bh=trainAdv?80:58;X.fillStyle='rgba
     txt(t,W/2,by+64,11,trainAdv.kd?'#f6e7c6':v>=0?'#2fd1bd':'#ff6a5a','center','#120a1c','Press Start 2P',3)}
   txt('BONECO: '+['PARADO','DEFENDE','LUTA'][dummy]+' [T]   CAIXAS: '+(showBoxes?'SIM':'NÃO')+' [V]',W/2,by+18,11,'#f6e7c6','center','#120a1c','Press Start 2P',3);
   txt(trainStat?'ÚLTIMO COMBO: '+trainStat.n+(trainStat.n>1?' GOLPES':' GOLPE')+' • '+trainStat.dmg+' DE DANO':'BATA NO BONECO • SUPER SEMPRE CHEIO',W/2,by+42,11,'#ffd21f','center','#120a1c','Press Start 2P',3)}
+const MROW0=180,MROWH=54;
 function drawMode(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   X.fillStyle='#1d1030';oct(W/2-320,80,640,490,24);X.fill();X.strokeStyle='#ffd21f';X.lineWidth=4;oct(W/2-320,80,640,490,24);X.stroke();
   gradTxt('MODO DE JOGO',W/2,130,48,'#fff6c2','#ff9a2e');
-  const rows=[['ARCADE','Vença os outros '+(IDS.length-1)+' lutadores, um por um'],['1 JOGADOR','Você contra a CPU, melhor de 3'],['2 JOGADORES','No mesmo teclado ou com 2 controles'],['TREINO','Boneco, vida infinita e super sempre cheio'],['VOLTAR','']];
-  rows.forEach(([a,b],i)=>{const y=196+i*66,on=modeSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-290,y-30,580,62)}
+  const rows=[['HISTÓRIA','A Noite da Vazante: a história de cada lutador'],['ARCADE','Vença os outros '+(IDS.length-1)+' lutadores, um por um'],['1 JOGADOR','Você contra a CPU, melhor de 3'],['2 JOGADORES','No mesmo teclado ou com 2 controles'],['TREINO','Boneco, vida infinita e super sempre cheio'],['VOLTAR','']];
+  rows.forEach(([a,b],i)=>{const y=MROW0+i*MROWH,on=modeSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-290,y-27,580,54)}
     txt(a,W/2-260,y,26,on?'#ffd21f':'#e9d9f0','left');if(b)txt(b.toUpperCase(),W/2-260,y+26,9,on?'#fff':'#a993b8','left','#120a1c','Press Start 2P',3)});
-  if(modeSel===2){txt('J1: W A S D + F soco  R forte  G chute  T forte  H esp.  Y super',W/2,498,9,'#2fd1bd','center','#120a1c','Press Start 2P',3);
-    txt('J2: SETAS + J soco  U forte  K chute  I forte  L esp.  O super',W/2,522,9,'#ff8a2a','center','#120a1c','Press Start 2P',3)}
-  else txt('↑ ↓ ESCOLHER   ENTER CONFIRMA',W/2,520,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
+  if(modeSel===3){txt('J1: W A S D + F soco  R forte  G chute  T forte  H esp.  Y super',W/2,512,9,'#2fd1bd','center','#120a1c','Press Start 2P',3);
+    txt('J2: SETAS + J soco  U forte  K chute  I forte  L esp.  O super',W/2,534,9,'#ff8a2a','center','#120a1c','Press Start 2P',3)}
+  else txt('↑ ↓ ESCOLHER   ENTER CONFIRMA',W/2,528,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
 function drawQuote(cx,y,w){if(!quote)return y;const c=CH[quote.id],ls=wrap('“'+quote.txt+'”',Math.floor((w-48)/14)),h=ls.length*26+62;
   goldBox(cx-w/2,y,w,h);ls.forEach((l,i)=>txt(l,cx,y+28+i*26,13,SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',4));
   txt('— '+c.name,cx,y+h-22,12,SEL_TEAL,'center',SEL_NAVY,'Press Start 2P',4);return y+h}
@@ -1374,7 +1553,7 @@ function drawResult(){drawFight();const v=Math.min(1,pt/60);X.fillStyle='rgba(10
   pulseLine(cx-150,cx+150,172,'#ff8a2a');
   const qy=drawQuote(cx,200,pw);
   let opts=['REVANCHE','VOLTAR AO INÍCIO'];
-  if(MODE==='arcade'){const last=ARC.stage>=ARC.order.length-1;opts=w1?[last?'VER O FINAL':'PRÓXIMA LUTA','VOLTAR AO INÍCIO']:['CONTINUAR','VOLTAR AO INÍCIO']}
+  if((MODE==='arcade'||MODE==='historia')&&ARC){const last=ARC.stage>=ARC.order.length-1;opts=w1?[last?'VER O FINAL':'PRÓXIMA LUTA','VOLTAR AO INÍCIO']:['CONTINUAR','VOLTAR AO INÍCIO']}
   opts.forEach((o,i)=>{const on=pauseSel===i,y=Math.max(qy+40,430)+i*62,bw=340;
     X.fillStyle=on?'rgba(14,15,38,.95)':'rgba(14,15,38,.7)';X.fillRect(cx-bw/2,y-24,bw,48);
     X.strokeStyle=on?SEL_TEAL:SEL_GOLD;X.lineWidth=on?4:2;if(on){X.save();X.shadowColor=SEL_TEAL;X.shadowBlur=12;X.strokeRect(cx-bw/2,y-24,bw,48);X.restore()}else X.strokeRect(cx-bw/2,y-24,bw,48);
@@ -1400,7 +1579,7 @@ function drawEnding(){const k=Math.min(1,pt/30),kt=Math.min(1,pt/45),c=CH[P1ID],
   ficha(P1ID,false,'1P',SEL_TEAL);
   const t=FEM[P1ID]?'CAMPEÃ':'CAMPEÃO';X.save();X.translate(cx,92);X.transform(1,0,-.18,1,0,0);logoTxt(t,0,0,Math.round(74*(1.3-.3*kt)));X.restore();
   leaf(cx-150,158,true);leaf(cx+150,158,false);txt('DO CAIS',cx,158,26,'#ffd21f','center',SEL_NAVY,'Bungee',6);pulseLine(cx-120,cx+120,186,'#ff8a2a');
-  if(pt>40){const ls=wrap(ENDINGS[P1ID],30);goldBox(cx-250,212,500,ls.length*28+40);ls.forEach((l,i)=>txt(l,cx,234+i*28,13,SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',4))}
+  if(pt>40){const ls=wrap(MODE==='historia'&&STORY[P1ID]?STORY[P1ID].fim:ENDINGS[P1ID],30);goldBox(cx-250,212,500,ls.length*28+40);ls.forEach((l,i)=>txt(l,cx,234+i*28,13,SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',4))}
   if(pt>70&&ARC){const s=Math.floor((ARC.t1||tick)-ARC.t0)/60|0,mm=String(Math.floor(s/60)).padStart(2,'0'),ss=String(s%60).padStart(2,'0');
     goldBox(cx-220,412,440,116);
     [['LUTAS VENCIDAS',ARC.order.length+' DE '+ARC.order.length],['CONTINUES',String(ARC.cont)],['TEMPO',mm+':'+ss]].forEach(([a,b],i)=>{
@@ -1408,19 +1587,44 @@ function drawEnding(){const k=Math.min(1,pt/30),kt=Math.min(1,pt/45),c=CH[P1ID],
   if(pt>90&&tick%60<40)txt('ENTER VOLTA AO INÍCIO',cx,H-60,12,SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',4);
   SCVIEW={scene:'ending',winner:P1ID,arts:[art],title:t}}
 
+/* cena de diálogo do modo história: retrato grande de quem fala (jogador à esquerda), caixa de texto embaixo, texto letra por letra */
+const TYPE_SPD=1.4;
+function speaker(w){return w==='vz'?{name:VZNAME,col:'#ff4a2e'}:w==='nr'?null:{name:CH[w]?CH[w].name:w,col:w===P1ID?SEL_TEAL:'#ff8a2a'}}
+function drawStory(){const T=TALK;if(!T)return;const [who,s]=T.lines[T.i],sp=speaker(who),im=T.bg&&A[T.bg];
+  if(im){X.drawImage(im,0,0,W,H);X.fillStyle='rgba(10,12,34,.62)';X.fillRect(0,0,W,H)}else nightBg([[0,.3],[.5,.6],[1,.3]]);
+  const me=who===P1ID,ot=T.other&&who===T.other;let a1='',a2='';
+  X.save();if(!me)X.filter='brightness(.38) saturate(.6)';a1=drawBig(P1ID,false,me?1:.6);X.restore();
+  if(T.other){X.save();if(!ot)X.filter='brightness(.38) saturate(.6)';a2=drawBig(T.other,true,ot?1:.6);X.restore()}
+  if(T.title){X.save();X.translate(W/2,52);X.transform(1,0,-.18,1,0,0);logoTxt(T.title,0,0,fitFont(T.title,40,520,'Bungee'));X.restore();pulseLine(W/2-120,W/2+120,86,'#ff8a2a')}
+  const bx=70,by=440,bw=W-140,bh=176,ls=wrap(s,62);let left=Math.floor(T.t*TYPE_SPD);
+  goldBox(bx,by,bw,bh,.94);
+  if(sp){X.font='20px "Bungee",Impact,sans-serif';const pw=Math.max(140,Math.round(X.measureText(sp.name).width)+44);tagPlate(me||!T.other||who==='vz'?bx+20:bx+bw-20-pw,by-18,sp.name,sp.col,pw,34)}
+  ls.forEach((l,i)=>{if(left<=0)return;const part=l.slice(0,left);left-=l.length+1;
+    txt(part,bx+34,by+48+i*32,15,sp?SEL_CREAM:'#ffd9a0','left',SEL_NAVY,'Press Start 2P',4)});
+  const done=T.t*TYPE_SPD>=s.length;
+  if(done&&tick%40<26){X.fillStyle='#ff8a2a';X.beginPath();X.moveTo(bx+bw-44,by+bh-30);X.lineTo(bx+bw-26,by+bh-30);X.lineTo(bx+bw-35,by+bh-18);X.closePath();X.fill()}
+  txt('ENTER AVANÇA   ESC PULA',bx+bw-20,by+bh+14,9,'#cdb9d8','right',SEL_NAVY,'Press Start 2P',3);
+  SCVIEW={scene:'story',who,line:T.i,lines:T.lines.length,arts:[a1,a2],title:T.title}}
+// grito do Comodoro do navio, quando o campeão dele perde metade da vida na luta final
+function drawBark(){const k=Math.min(1,(tick-ARC.bark)/10),y=132;X.save();X.globalAlpha=k;goldBox(W/2-320,y,640,62,.92);
+  tagPlate(W/2-300,y-14,VZNAME,'#ff4a2e',220,28);txt(BARK,W/2,y+36,fitFont(BARK,12,600,'Press Start 2P'),SEL_CREAM,'center',SEL_NAVY,'Press Start 2P',3);X.restore()}
+// estrela dourada nas casas de quem já terminou a história
+function star(cx,cy,r){X.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;X.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q)}X.closePath();
+  X.fillStyle='#ffd21f';X.fill();X.strokeStyle=SEL_NAVY;X.lineWidth=2;X.stroke()}
+
 /* ---------- scene flow ---------- */
 function update(){
   tick++;pollPad();if(document.body.dataset.cena!==scene){document.body.dataset.cena=scene;const sb=document.querySelector('#touch .start');if(sb)sb.textContent=scene==='fight'?'PAUSA':'OK'}
-  if(['title','options','mode','select','vs'].includes(scene))playMusic('menu');musTick();
+  if(['title','options','mode','select','vs','story'].includes(scene))playMusic('menu');musTick();
   const inFight=scene==='fight'&&!paused;
   const ok=inFight?false:(take('start')||take('p')),esc=inFight?(take('esc')||take('start')):take('esc');
   if(scene==='title'){
     if(take('up')||take('down')){menu^=1;SFX.menu()}
     if(ok){SFX.ok();if(menu===0){scene='mode';modeSel=0}else{scene='options';optSel=0}}
   }else if(scene==='mode'){
-    if(take('up')){modeSel=(modeSel+4)%5;SFX.menu()}if(take('down')){modeSel=(modeSel+1)%5;SFX.menu()}
-    if((ok&&modeSel===4)||esc||take('k')){scene='title';SFX.menu()}
-    else if(ok){SFX.ok();MODE=['arcade','1p','2p','treino'][modeSel];dummy=0;ARC=null;scene='select';selCur=0;selCur2=1;locked='';locked2='';pt=0;preloadBig();clearPressed();for(const k in held)held[k]=false}
+    if(take('up')){modeSel=(modeSel+5)%6;SFX.menu()}if(take('down')){modeSel=(modeSel+1)%6;SFX.menu()}
+    if((ok&&modeSel===5)||esc||take('k')){scene='title';SFX.menu()}
+    else if(ok){SFX.ok();MODE=['historia','arcade','1p','2p','treino'][modeSel];dummy=0;ARC=null;scene='select';selCur=0;selCur2=1;locked='';locked2='';pt=0;preloadBig();clearPressed();for(const k in held)held[k]=false}
   }else if(scene==='options'){
     if(take('up')){optSel=(optSel+7)%8;SFX.menu()}if(take('down')){optSel=(optSel+1)%8;SFX.menu()}
     const l=take('left'),r=take('right');
@@ -1449,9 +1653,10 @@ function update(){
     if(!locked){
       {const dx=take('left')?-1:take('right')?1:0,dy=take('up')?-1:take('down')?1:0;if(dx||dy){selCur=gridMove(selCur,dx,dy);SFX.menu()}}
       if(ok&&MODE==='arcade'){startArcade(IDS[selCur]);locked=P1ID;cpuRoll=0;pt=0;needFighter(P1ID);SFX.ok()}
+      else if(ok&&MODE==='historia'){const sv=loadStory();if(sv&&sv.id===IDS[selCur])resumeStory(sv);else startStory(IDS[selCur]);locked=P1ID;cpuRoll=0;pt=0;needFighter(P1ID);SFX.ok()}
       else if(ok){P1ID=IDS[selCur];let others=IDS.filter(i=>i!==P1ID);if(navigator.onLine===false&&others.some(i=>A[i]))others=others.filter(i=>A[i]);P2ID=others[Math.floor(Math.random()*others.length)];locked=P1ID;cpuRoll=50;pt=0;needFighter(P1ID);needFighter(P2ID);SFX.ok()}
       if(esc||take('k')){scene='title'}
-    }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){pickArena();scene='vs';pt=0}}
+    }else{if(cpuRoll>0){cpuRoll--;if(cpuRoll%5===0)SFX.menu();if(cpuRoll===0){SFX.ok();pt=0}}else if(pt>50){if(MODE==='historia')storyBegin();else{pickArena();scene='vs';pt=0}}}
   }else if(scene==='vs'){pt++;if(!matchReady()){needFighter(P1ID);needFighter(P2ID);need(ARENAS[arena].img+'.jpg').catch(()=>{})}
     else if(pt>110||(pt>30&&ok)){startMatch();clearPressed();setTimeout(prefetchAll,8000)}
     if(esc&&!matchReady()){scene='select';locked='';locked2='';cpuRoll=0;SFX.menu()}}
@@ -1464,13 +1669,18 @@ function update(){
     if(MODE==='treino'&&take('hb')){showBoxes=!showBoxes;SFX.menu()}
     const n=slow>0?(tick%3===0?1:0):1;if(slow>0)slow--;
     for(let i=0;i<n;i++)stepFight();
+    if(MODE==='historia'&&ARC&&ARC.stage===ARC.order.length-1&&!ARC.bark&&phase==='fight'&&P2.hp<=50){ARC.bark=tick;say(BARK)}
   }else if(scene==='result'){pt++;stepFight();
     if(pt>40){if(take('up')||take('down')){pauseSel^=1;SFX.menu()}
       if(ok){const sel=pauseSel;pauseSel=0;SFX.ok();
         if(sel===1){scene='title';ARC=null}
-        else if(MODE!=='arcade')startMatch();
+        else if(MODE!=='arcade'&&MODE!=='historia')startMatch();
+        else if(P1.wins>=2&&MODE==='historia')storyWin();
         else if(P1.wins>=2){if(ARC.stage>=ARC.order.length-1){scene='ending';pt=0;ARC.t1=tick;playMusic(null);jingle(JINGLE.win,150);say(FEM[P1ID]?'Temos uma nova campeã!':'Temos um novo campeão!')}else arcNext()}
-        else{ARC.cont++;scene='vs';pt=0;clearPressed()}}}}
+        else{ARC.cont++;ARC.bark=0;saveStory();scene='vs';pt=0;clearPressed()}}}}
+  else if(scene==='story'){pt++;const T=TALK;if(!T){scene='title';return}T.t++;const n=T.lines[T.i][1].length;
+    if(esc){TALK=null;SFX.menu();T.next()}
+    else if(ok&&T.t>6){if(T.t*TYPE_SPD<n)T.t=Math.ceil(n/TYPE_SPD);else if(++T.i>=T.lines.length){TALK=null;T.next()}else{T.t=0;SFX.menu()}}}
   else if(scene==='ending'){pt++;if(pt>90&&(ok||esc)){scene='title';ARC=null;SFX.menu()}}
 }
 
@@ -1483,6 +1693,7 @@ function draw(){
   else if(scene==='fight')drawFight();
   else if(scene==='result')drawResult();
   else if(scene==='ending')drawEnding();
+  else if(scene==='story')drawStory();
   if(padNote&&tick-padNote.t<150){X.fillStyle='rgba(18,10,28,.88)';X.fillRect(W/2-230,12,460,34);
     txt(padNote.txt,W/2,30,12,'#2fd1bd','center','#120a1c','Press Start 2P',3)}
 }
@@ -1493,7 +1704,7 @@ function loop(ts){if(!last)last=ts;acc+=Math.min(100,ts-last);last=ts;
 if(/teste/.test(location.search)){window.PB={CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
-  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},
+  get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,STORY,ABERTURA,CHAL,CAMPF,STORY_N,startStory,storyCamp,storyPre,loadStory,storyDone,get TALK(){return TALK},set modeSel(v){modeSel=v},get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},
   manual(v){manual=v},KMAP,KDEF,KEYS,KEYS2P,KEYN,assignKey,get keyWait(){return keyWait},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},
   frames(id,anim){return animO(id,anim).frames}}}
@@ -1508,8 +1719,8 @@ cv.addEventListener('pointerdown',e=>{au();goFull();cv.focus();const r=cv.getBou
     // toque ou clique: o primeiro mostra a prévia, o segundo no mesmo lutador confirma (com o mouse a prévia já vem ao passar por cima)
     if(i>=0&&!locked){if(selCur===i)pressed.start=true;else{selCur=i;SFX.menu()}}
     else if(x>=SEL_OK[0]-110&&x<=SEL_OK[2]&&y>=SEL_OK[1]&&y<=SEL_OK[3]&&!locked)pressed.start=true}
-  else if(scene==='mode'){const i=Math.round((y-196)/66);if(i>=0&&i<5){if(modeSel===i)pressed.start=true;else{modeSel=i;SFX.menu()}}}
-  else if(scene==='vs'||scene==='result'||scene==='ending'||scene==='options')pressed.start=true;
+  else if(scene==='mode'){const i=Math.round((y-MROW0)/MROWH);if(i>=0&&i<6){if(modeSel===i)pressed.start=true;else{modeSel=i;SFX.menu()}}}
+  else if(scene==='vs'||scene==='result'||scene==='ending'||scene==='options'||scene==='story')pressed.start=true;
   else if(scene==='fight'&&MODE==='treino'&&!paused&&y>118&&y<176&&Math.abs(x-W/2)<250){if(x<W/2)dummy=(dummy+1)%3;else showBoxes=!showBoxes;SFX.menu()}
 });
 

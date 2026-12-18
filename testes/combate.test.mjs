@@ -254,8 +254,8 @@ await test('Arenas: as duas carregam, ALTERNAR troca a cada luta e a escolha fix
 /* ---------- modo arcade ---------- */
 await test('Arcade: escolhe no menu, enfrenta todos os outros sem repetir, perde, continua e chega à tela final',()=>{
   const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
-  PB.scene='title';key('start');                // LUTAR → modo de jogo (ARCADE é a primeira opção)
-  key('start');if(PB.MODE!=='arcade')return {mode:PB.MODE};
+  PB.scene='title';key('start');                // LUTAR → modo de jogo (HISTÓRIA é a primeira opção, ARCADE a segunda)
+  key('down');key('start');if(PB.MODE!=='arcade')return {mode:PB.MODE};
   key('right');key('start');const me=PB.P1ID,arc=PB.ARC;
   const order=arc&&arc.order.slice();
   const n=Object.keys(PB.CH).length-1;if(!order||order.length!==n||new Set(order).size!==n||order.includes(me))return {order,me};
@@ -276,6 +276,52 @@ await test('Arcade: a CPU fica mais difícil ao longo da escada e respeita a dif
 await test('Frases de vitória e finais em pt-BR para todo o elenco, curtas para caber na tela',()=>{
   const bad=[];for(const id of Object.keys(PB.CH)){const q=PB.QUOTES[id],e=PB.ENDINGS[id];
     if(!q||q.length<2||q.some(t=>t.length>70))bad.push(id+' frases');if(!e||e.length>110)bad.push(id+' final')}
+  return bad.length?bad:true});
+
+/* ---------- modo história ---------- */
+await test('História: escolhe no menu, abertura, 7 lutas com o rival na 6ª e o campeão na 7ª, perde e continua, salva o progresso e chega ao final',()=>{
+  const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
+  try{localStorage.removeItem('pb_hist');localStorage.removeItem('pb_hist_fim')}catch(e){}
+  PB.scene='title';key('start');key('start');if(PB.MODE!=='historia')return {mode:PB.MODE};
+  key('right');key('right');key('start');const me=PB.P1ID,arc=PB.ARC,st=PB.STORY[me];
+  if(me!=='dalia'||!arc||!arc.story)return {me,arc};
+  const o=arc.order;if(o.length!==7||new Set(o).size!==7||o.includes(me)||o[5]!==st.rival||o[6]!==PB.storyCamp(me))return {order:o};
+  // a abertura aparece depois da seleção; ENTER avança (primeiro completa a fala, depois passa)
+  let h=0;while(PB.scene!=='story'&&h++<200)PB.update();
+  if(!PB.TALK||PB.TALK.lines.length!==PB.ABERTURA.length+st.intro.length)return {abertura:PB.TALK&&PB.TALK.lines.length};
+  const talks=[];let lost=false,g=0,saved=null;
+  let cur=null;const pass=()=>{let n=0;while(PB.scene==='story'&&n++<60){if(PB.TALK!==cur){cur=PB.TALK;talks.push(PB.ARC.stage+':'+cur.lines.length)}for(let i=0;i<8;i++)PB.update();key('start')}};
+  while(PB.scene!=='ending'&&g++<40){
+    if(PB.scene==='story'){pass();continue}
+    h=0;while(PB.scene!=='fight'&&h++<600)PB.update();if(PB.scene!=='fight')return {preso:PB.scene};
+    const loseNow=!lost&&PB.ARC.stage===2;
+    h=0;while(PB.scene==='fight'&&h++<30000){if(PB.phase==='fight'){const v=loseNow?PB.P1:PB.P2;v.hp=0;v.lag=0}PB.update()}
+    for(let i=0;i<50;i++)PB.update();
+    if(loseNow)lost=true;
+    key('start');if(PB.ARC&&PB.ARC.stage===4&&!saved)saved=PB.loadStory()}
+  const done=PB.storyDone(),after=PB.loadStory();
+  // conversas: abertura, desafio antes da 2ª e da 4ª, rival antes e depois, campeão antes da final, final
+  const exp=['0:'+(PB.ABERTURA.length+st.intro.length),'1:2','3:2','5:'+st.pre.length,'6:'+st.pos.length,'6:3','6:'+st.end.length];
+  return PB.scene==='ending'&&PB.ARC.cont===1&&JSON.stringify(talks)===JSON.stringify(exp)&&saved&&saved.id==='dalia'&&saved.stage===4&&!after&&done.includes('dalia')
+    ||{scene:PB.scene,talks,exp,saved,after,done}});
+await test('História: ESC pula a conversa e o jogo retoma a luta salva da mesma lutadora',()=>{
+  const key=k=>{PB.down(k);PB.update();PB.up(k);PB.update()};
+  try{localStorage.setItem('pb_hist',JSON.stringify({id:'breu',order:['iris','dalia','faisca','brasa','garanca','lastro','elastica'],stage:3,cont:2}))}catch(e){}
+  PB.scene='title';key('start');key('start');for(let i=0;i<1;i++)key('right');key('start');
+  if(PB.P1ID!=='breu'||PB.ARC.stage!==3||PB.ARC.cont!==2)return {p1:PB.P1ID,arc:PB.ARC};
+  let h=0;while(PB.scene!=='story'&&h++<200)PB.update();const t=PB.TALK&&PB.TALK.title;
+  key('esc');h=0;while(PB.scene==='story'&&h++<5)PB.update();
+  try{localStorage.removeItem('pb_hist')}catch(e){}
+  return t==='LUTA 4 DE 7'&&PB.scene==='vs'&&PB.P2ID==='brasa'||{t,scene:PB.scene,p2:PB.P2ID}});
+await test('História: todo o elenco tem abertura, rival, conversas e final em pt-BR que cabem na caixa',()=>{
+  const bad=[],ids=Object.keys(PB.CH),ok=w=>w==='vz'||w==='nr'||ids.includes(w);
+  for(const id of ids){const s=PB.STORY[id];if(!s){bad.push(id+' sem história');continue}
+    if(!ids.includes(s.rival)||s.rival===id||s.rival===PB.storyCamp(id))bad.push(id+' rival');
+    if(!PB.CHAL[id]||PB.CHAL[id].length<2)bad.push(id+' desafio');
+    for(const k of ['intro','pre','pos','fin','end'])if(!s[k]||!s[k].length||s[k].some(l=>!ok(l[0])||!l[1]||l[1].length>186))bad.push(id+' '+k);
+    if(s.pre&&!s.pre.some(l=>l[0]===s.rival))bad.push(id+' rival não fala');
+    if(!s.fim||s.fim.length>110)bad.push(id+' fim')}
+  for(const c of ['elastica','lastro'])if(!PB.CAMPF[c])bad.push(c+' campeão');
   return bad.length?bad:true});
 
 /* ---------- 5. partida inteira ---------- */

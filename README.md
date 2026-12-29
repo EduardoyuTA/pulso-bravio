@@ -20,7 +20,7 @@ python -m http.server 8000
 ### Modos
 
 - **História (A Noite da Vazante):** na seca mais forte que o porto já viu, o Comodoro Vazante quer comprar o cais e propõe um torneio. Cada lutador tem a sua história: abertura, 7 lutas (o rival na 6ª e o campeão da Companhia na final), conversas antes e depois das lutas e um final próprio. Enter avança a conversa, Esc pula. O progresso fica salvo no navegador, e quem já terminou a história ganha uma estrela na seleção.
-- **Arcade:** escolha seu lutador e enfrente os outros 8 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
+- **Arcade:** escolha seu lutador e enfrente os outros 10 em ordem sorteada, com a CPU ficando mais difícil a cada luta. Perdeu, pode continuar contra o mesmo adversário. No fim vem a tela de campeão com o epílogo do lutador, as lutas vencidas, os continues e o tempo.
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano e a vantagem do último golpe em quadros (positiva: você age primeiro; negativa: o adversário pode punir). `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
@@ -85,6 +85,7 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 | **Pulso** | Esquivas baixas e joelhadas | Pulso Ascendente (avanço baixo e joelhada) | Joelhada Cardíaca (alta) | Taquicardia |
 | **Elástica** | Combate elástico de longo alcance | Estalo Elástico (braço esticado de longe) | Laço Elástico (puxa o adversário) | Onda de Retorno |
 | **Matinta** | Distância e surpresa | Assobio da Matinta (onda de som lenta) | Voo da Rasga-Mortalha (some e reaparece chutando) | Noite da Matinta |
+| **Umbra** | Magia e portais | Orbe do Vazio (orbe lento) | Passagem Sombria (entra no portal e sai atrás com um gancho) | Eclipse Total |
 
 Todos têm agarrão (3 quadros: aproximação, agarrão e lançamento). As artes do agarrão e do especial 2 entram com
 `codigo/importar_golpes.py` (ver o cabeçalho do script).

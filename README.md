@@ -120,6 +120,13 @@ artes/           Artes originais
 - Supergolpe: invulnerável até o impacto do último golpe. A recuperação desse último golpe fica aberta, e quem defende sai do atordoamento logo (`SUPER_BLK`), então um supergolpe defendido pode ser punido.
 - Meia-lua: `↓` ainda pressionado até 18 quadros antes do `→`, e o soco até 6 quadros depois do `→` (ajustável em `CMD`). A frente é para onde o lutador está virado, e o histórico é apagado ao virar de lado, ao soltar o especial e a cada round.
 
+## Física dos corpos e efeitos visuais
+
+- Os números da física ficam em `PHYS` e o peso de cada lutador em `MASS`, no `index.html`. O passo acelera e freia em poucos quadros, o golpe dado andando leva o embalo, o pulo tem 3 quadros de preparo no chão (dá para escolher a direção neles), o pouso tem 2 quadros sem golpear (4 depois de golpe aéreo, mas dá para defender) e quem é derrubado quica uma vez e desliza.
+- Lutador pesado (Breu, Lastro) recua menos e cede menos no empurra-empurra.
+- Cada arena tem a sua luz (`luz` em `ARENAS`): posição da fonte, cor do ambiente, contorno aceso e inclinação da sombra. Com `molhado: true` o piso reflete os lutadores. A sombra é a silhueta do próprio quadro.
+- Em aparelho lento os efeitos baixam sozinhos (`FXQ`), sem mudar a jogabilidade.
+
 ## Testes
 
 ```bash

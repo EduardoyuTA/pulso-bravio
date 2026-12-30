@@ -32,6 +32,7 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Ação | Tecla |
 |---|---|
 | Andar / pular / agachar | `←` `→` `↑` `↓` |
+| Arrancada / recuo rápido | `→` `→` / `←` `←` (dois toques rápidos) |
 | Soco / soco forte | `Z` / `A` |
 | Chute / chute forte | `X` / `S` |
 | Especial | `C` ou `↓ ↘ →` + soco (a meia-lua precisa ser rápida e o soco logo em seguida) |
@@ -126,6 +127,13 @@ artes/           Artes originais
 - Lutador pesado (Breu, Lastro) recua menos e cede menos no empurra-empurra.
 - Cada arena tem a sua luz (`luz` em `ARENAS`): posição da fonte, cor do ambiente, contorno aceso e inclinação da sombra. Com `molhado: true` o piso reflete os lutadores. A sombra é a silhueta do próprio quadro.
 - Em aparelho lento os efeitos baixam sozinhos (`FXQ`), sem mudar a jogabilidade.
+
+## Arrancada, emenda e contra-ataque
+
+- **Arrancada:** dois toques para a frente. A partir do 4º quadro ela pode virar golpe, pulo ou defesa (botão). **Recuo rápido:** dois toques para trás; é invulnerável só nos primeiros quadros. Números em `DASH`.
+- **Emenda:** golpe normal que encosta no adversário (acertado ou defendido) pode ser interrompido por especial ou supergolpe até `CANCEL` quadros depois do impacto. Golpe que derruba não emenda.
+- **Contra-ataque:** acertar quem está no preparo ou no impacto de um golpe dá 20% a mais de dano e prende por mais 6 quadros (`CTR`). Acertar na recuperação mostra PUNIÇÃO, sem bônus.
+- Quem acerta o primeiro golpe do round ganha 8 pontos de barra SUPER.
 
 ## Testes
 

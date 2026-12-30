@@ -24,5 +24,5 @@ const res=await page.evaluate(N=>{PB.manual(true);const ids=Object.keys(PB.CH),t
   return {tot,pair,n:ids.length}},N);
 console.log('Vitórias ('+N*2*(res.n-1)+' lutas por lutador):');
 for(const [id,[w,n]] of Object.entries(res.tot))console.log('  '+id.padEnd(7)+String(Math.round(100*w/n)).padStart(3)+'%');
-console.log('\nPares:');for(const [k,v] of Object.entries(res.pair))console.log('  '+k.padEnd(16)+Object.entries(v).map(([id,w])=>id+' '+w).join('  '));
+console.log('\nPares:');for(const [k,v] of Object.entries(res.pair))console.log('  '+k.padEnd(20)+Object.entries(v).map(([id,w])=>id+' '+w).join('  '));
 await browser.close();

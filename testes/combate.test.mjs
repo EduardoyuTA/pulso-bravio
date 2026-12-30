@@ -74,7 +74,7 @@ await test('Chute aéreo que erra: sem dano e volta à pose de salto até aterri
 await test('Aterrissar antes do fim encerra o ataque aéreo e só um golpe por salto',()=>{
   const [I]=H.fight('iris','breu','treino');H.place(300,900);
   PB.down('up');H.step();PB.up('up');H.step(30);H.tap('k');H.step();const a=I.st;
-  for(let i=0;i<20&&I.st!=='idle';i++)H.step();
+  for(let i=0;i<30&&I.st!=='idle';i++)H.step();
   const landed=I.st==='idle'&&I.mv===null&&I.y===0;
   PB.down('up');H.step();PB.up('up');H.step(4);H.tap('p');H.step(2);const first=I.st;H.step(I.mv?I.mv.len+1:1);H.tap('k');H.step(2);
   return a==='airatk'&&landed&&first==='airatk'&&I.st==='jump'||{a,landed,first,now:I.st}});
@@ -466,6 +466,93 @@ await test('Agarrão: logo depois de defender ninguém pode ser agarrado (sai so
   PB.down('right');H.tap('P');H.step(1);H.release('');const mv=A.mvn;
   let g=0;while(D.noGrab>0&&g++<30)H.step();
   return prot&&mv==='strong'||{prot,mv,ng:D.noGrab}});
+
+/* ---------- física dos corpos ---------- */
+await test('Andar tem aceleração e freada curtas: começa devagar, chega à velocidade cheia e desliza pouco ao soltar',()=>{
+  const [I]=H.fight('iris','breu');H.place(200,1000);const xs=[I.x];PB.down('right');for(let i=0;i<14;i++){H.step();xs.push(I.x)}PB.up('right');
+  const v=xs.slice(1).map((x,i)=>x-xs[i]),x0=I.x;H.step(12);const slide=I.x-x0,x1=I.x;H.step(5);const full=PB.CH.iris.walk[0];
+  return v[0]>0&&v[0]<full*.6&&Math.abs(v[13]-full)<.1&&slide>1&&slide<12&&Math.abs(I.x-x1)<.1||{v,slide}});
+await test('Golpe em movimento leva o embalo do passo; parado não sai do lugar',()=>{
+  const go=walk=>{const [I]=H.fight('iris','breu');H.place(200,1000);if(walk)PB.down('right');H.step(12);PB.up('right');const x=I.x;H.tap('p');H.step(10);return I.x-x};
+  const a=go(true),b=go(false);return a>6&&a<30&&b===0||{a,b}});
+await test('Pulo tem preparo no chão e aceita a direção apertada durante o preparo',()=>{
+  const [I]=H.fight('iris','breu');H.place(300,1000);PB.down('up');H.step();PB.up('up');const st=I.st,y=I.y;PB.down('right');H.step(1);PB.up('right');
+  let g=0;while(I.st==='prejump'&&g++<10)H.step();const x=I.x;H.step(10);
+  return st==='prejump'&&y===0&&g>0&&g<5&&I.st==='jump'&&I.y>60&&I.x-x>30||{st,y,g,now:I.st,h:I.y,dx:I.x-x}});
+await test('Pouso: alguns quadros sem golpear, mas dá para defender; golpe aéreo pousa mais pesado',()=>{
+  const land=atk=>{const [I]=H.fight('iris','breu');H.place(300,1000);PB.down('up');H.step();PB.up('up');H.step(36);if(atk)H.tap('k');let g=0;while(I.st!=='land'&&g++<60)H.step();
+    let n=0;while(I.st==='land'&&n<20){H.step();n++}return n};
+  const a=land(false),b=land(true);
+  const [B,I]=H.fight('breu','iris');H.place(500,640);I.st='land';I.t=0;I.landT=6;PB.down('2right');PB.startMove(B,'jab');B.t=B.mv.act[0]-1;H.step();PB.up('2right');
+  return a>0&&a<b&&b<=8&&I.st==='bstun'||{a,b,st:I.st}});
+await test('Queda quica uma vez, desliza e para; o lutador levanta depois',()=>{
+  const [I,B]=H.fight('iris','breu');H.place(400,540);PB.startMove(I,'ckick');const ys=[];let g=0;while(B.st!=='down'&&g++<200){H.step();ys.push(B.y)}
+  let tops=0;for(let i=1;i<ys.length-1;i++)if(ys[i]>1.5&&ys[i]>ys[i-1]&&ys[i]>=ys[i+1])tops++;const x0=B.x;H.step(20);const x1=B.x;H.step(5);const x2=B.x;for(let i=0;i<60;i++)H.step();
+  return tops===2&&x1-x0>1&&Math.abs(x2-x1)<.2&&B.st==='idle'&&B.vx===0||{tops,d1:x1-x0,d2:x2-x1,st:B.st,vx:B.vx}});
+await test('Peso: o mesmo golpe empurra mais a Íris do que o Breu e o Lastro',()=>{
+  const d=id=>{const [,D]=H.fight('dalia',id);H.place(500,640);PB.startMove(PB.P1,'jab');const x=D.x;for(let i=0;i<40;i++)H.step();return D.x-x};
+  const r=['iris','breu','lastro'].map(d);return r[0]>r[1]*1.1&&r[0]>r[2]*1.1&&r[1]>5||r});
+await test('Corpos sobrepostos se separam aos poucos (sem teleporte), inclusive no canto',()=>{
+  const r=[];for(const [x1,x2] of [[600,610],[1082,1080],[70,72]]){const [A,B]=H.fight('breu','lastro');A.x=x1;B.x=x2;let max=0;const min=A.c.w+B.c.w;
+    for(let i=0;i<40;i++){const a=A.x,b=B.x;H.step();max=Math.max(max,Math.abs(A.x-a),Math.abs(B.x-b))}
+    r.push([Math.round(max*10)/10,Math.round(Math.abs(A.x-B.x)),min])}
+  return r.every(([m,d,min])=>m<=14&&d>=min-1)||r});
+
+/* ---------- arrancada, emenda e contra-ataque ---------- */
+await test('Dois toques para a frente arrancam mais longe que andar; um toque ou toques lentos só andam',()=>{
+  const go=(gap,n)=>{const [I]=H.fight('iris','breu');H.place(200,1000);const x=I.x;let d=0;for(let j=0;j<n;j++){PB.down('right');H.step(2);PB.up('right');H.step(gap);if(I.st==='dash')d=1}for(let i=0;i<25;i++){H.step();if(I.st==='dash')d=1}return [d,I.x-x,I.st]};
+  const a=go(3,2),b=go(3,1),c=go(20,2);return a[0]===1&&a[1]>80&&a[2]==='idle'&&b[0]===0&&c[0]===0||{a,b,c}});
+await test('Recuo rápido: dois toques para trás, escapa de um golpe no começo e fica aberto no fim',()=>{
+  const go=late=>{const [B,I]=H.fight('breu','iris');H.place(500,640);const tap=()=>{PB.down('2right');H.step();PB.up('2right');H.step()};tap();PB.down('2right');H.step();PB.up('2right');const st=I.st;
+    if(late)H.step(10);I.x=B.x+140;PB.startMove(B,'jab');B.t=B.mv.act[0]-1;H.step();return [st,I.hp]};
+  const a=go(false),b=go(true);return a[0]==='bdash'&&a[1]===100&&b[1]<100||{a,b}});
+await test('Da arrancada sai golpe com embalo e dá para defender com o botão',()=>{
+  const dash=()=>{const [I]=H.fight('iris','breu');H.place(200,1000);PB.down('right');H.step();PB.up('right');H.step();PB.down('right');H.step();PB.up('right');H.step(6);return I};
+  let I=dash();const x=I.x;H.tap('P');H.step(8);const a=[I.mvn,I.st,I.x-x];I=dash();PB.down('g');H.step(2);const b=I.st;PB.up('g');return a[0]==='strong'&&a[2]>12&&b==='block'||{a,b}});
+await test('Golpe que acerta emenda no especial e no supergolpe; no vazio não emenda',()=>{
+  const go=(x2,key,meter)=>{const [I,B]=H.fight('iris','breu');H.place(500,x2);I.meter=meter;PB.startMove(I,'strong');H.step(I.mv.act[0]+1);H.settle();const len=I.mv.len;H.tap(key);H.step(2);return [I.mvn,PB.cutinOn,I.t<len]};
+  const a=go(650,'s',0),b=go(1000,'s',0),c=go(650,'x',100);return a[0]==='spec'&&b[0]==='strong'&&c[1]===true||{a,b,c}});
+await test('Emenda é combo de verdade: soco forte da Íris e Maré de Punhos somam 2 golpes, e ninguém fica preso para sempre',()=>{
+  const [I,B]=H.fight('iris','breu');H.place(500,650);PB.startMove(I,'strong');H.step(I.mv.act[0]+1);H.settle();H.tap('s');let m=0;for(let i=0;i<60;i++){H.step();m=Math.max(m,I.combo)}
+  // no canto: soco forte + especial repetidos sem parar; o combo tem de acabar
+  let worst=0;for(const id of Object.keys(PB.CH)){const [A,D]=H.fight(id,'breu');H.place(920,1082);for(let i=0;i<500;i++){D.hp=100;if(i%4===0)H.tap(A.st==='atk'&&A.hitDone?'s':'P');H.step();worst=Math.max(worst,A.combo)}}
+  return m===2&&worst<=8||{m,worst}});
+await test('Contra-ataque dá mais dano; punição avisa; troca de golpes não conta como contra-ataque',()=>{
+  const go=(t,both)=>{const [B,I]=H.fight('breu','iris');H.place(500,650);PB.startMove(I,'hkick');I.t=t;if(both){I.t=I.mv.act[0]-1}PB.startMove(B,'jab');B.t=B.mv.act[0]-1;H.step();return [100-I.hp,PB.calls.map(c=>c.k).filter(k=>k!=='first').join()]};
+  const [B,I]=H.fight('breu','iris');H.place(500,650);PB.startMove(B,'jab');B.t=B.mv.act[0]-1;H.step();const base=[100-I.hp,PB.calls.map(c=>c.k).join()];
+  const ctr=go(1),pun=go(16),tr=go(0,true);
+  return base[1]==='first'&&ctr[0]>base[0]&&ctr[1]==='ctr'&&pun[0]===base[0]&&pun[1]==='pun'&&tr[1]===''||{base,ctr,pun,tr}});
+await test('Supergolpe de cada lutador encaixa inteiro em todo o elenco (nenhum golpe passa por cima)',()=>{
+  const ids=Object.keys(PB.CH),bad=[];for(const a of ids)for(const d of ids){const [A,D]=H.fight(a,d);H.place(300,480);A.meter=100;H.tap('x');for(let i=0;i<400;i++)H.step();
+    const got=(100-D.hp)/(PB.CH[d].armor||1);if(got<35)bad.push(a+' em '+d+': '+Math.round(got))}return bad.length?bad:true});
+await test('Supergolpe vira para o adversário que passou para as costas entre um golpe e outro',()=>{
+  const [I,B]=H.fight('iris','breu');H.place(500,1000);I.meter=100;H.tap('x');let g=0;while(!(I.st==='atk'&&I.mv.sup)&&g++<200)H.step();B.x=250;const a=I.face,id=I.atkId;while(I.atkId===id&&g++<300)H.step();
+  return a===1&&I.face===-1||{a,f:I.face}});
+await test('CPU usa arrancada, recuo rápido e emenda',()=>{
+  const rnd=Math.random;let seed=99;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={dash:0,bdash:0,emenda:0};
+  for(const [a,b] of [['iris','breu'],['dalia','faisca'],['umbra','pulso'],['garanca','lastro']]){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;const pr=[{},{}];
+    while(PB.scene==='fight'&&g++<7200){PB.update();[PB.P1,PB.P2].forEach((f,i)=>{const q=pr[i];if(f.st!==q.st&&u[f.st]!=null)u[f.st]++;if(f.atkId!==q.id&&q.st==='atk'&&q.hit&&f.st==='atk'&&/^spec/.test(f.mvn)&&!f.supQ)u.emenda++;pr[i]={st:f.st,id:f.atkId,hit:f.hitDone}})}}
+  Math.random=rnd;return u.dash>3&&u.bdash>3&&u.emenda>1||u});
+
+/* ---------- gráficos ---------- */
+await test('Luz da arena: o quadro iluminado muda de cor, mantém a silhueta e o cache tem limite',()=>{
+  const px=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;H.fight('iris','breu');const fr=PB.frames('iris','idle')[0],raw=PB.silBuf('iris',fr,'#000000'),lit=PB.litBuf('iris',fr,1),a=px(raw),b=px(lit);
+  let sil=0,op=0;for(let i=3;i<a.length;i+=4){if((a[i]>127)!==(b[i]>127))sil++;if(b[i]>127)op++}
+  const l2=px(PB.litBuf('iris',fr,-1));let dif=0;for(let i=0;i<b.length;i+=4)if(b[i+3]>127&&Math.abs(b[i]-l2[i])>8)dif++;
+  for(const id of Object.keys(PB.CH))for(const n of ['idle','walk','jab','kick','ko'])for(const f of PB.frames(id,n))if(PB.hasSheet(id)){PB.litBuf(id,f,1);PB.litBuf(id,f,-1)}
+  return sil===0&&op>1000&&dif>50&&PB.bufCount()<=PB.BUFMAX||{sil,op,dif,n:PB.bufCount()}});
+await test('Investida e supergolpe deixam rastro que some sozinho; golpe comum não deixa',()=>{
+  const max=(id,mv)=>{const [A]=H.fight(id,'breu');H.place(200,1000);PB.startMove(A,mv);let m=0;for(let i=0;i<A.c.moves[mv].len;i++){H.step();m=Math.max(m,PB.trails.length)}H.step(40);return [m,PB.trails.length]};
+  const a=max('dalia','spec'),b=max('dalia','jab');return a[0]>=3&&a[1]===0&&b[0]===0||{a,b}});
+await test('Câmera de impacto: aproxima no nocaute, nunca mostra fora da arena e volta ao normal',()=>{
+  const [A,B]=H.fight('iris','breu');H.place(930,1075);B.hp=1;PB.startMove(A,'strong');let z=1,out=0;
+  for(let i=0;i<130;i++){H.step();const c=PB.cam;z=Math.max(z,c.z);const x0=c.x-576/c.z,y0=c.y-324/c.z;if(x0<-.01||y0<-.01||x0+1152/c.z>1152.01||y0+648/c.z>648.01)out++}
+  const [C]=H.fight('iris','breu');H.step(60);return z>1.08&&z<1.3&&out===0&&PB.cam.z===1||{z,out,end:PB.cam.z}});
+await test('Aparelho lento: os efeitos baixam sozinhos; um engasgo curto ou 60 quadros por segundo não mexem',()=>{
+  H.fight('iris','breu');PB.FXQ=2;const run=(dt,n)=>{for(let i=0;i<n;i++)PB.watchSpeed(dt)};run(16.7,180);const a=PB.FXQ;run(40,40);run(16.7,180);const b=PB.FXQ;run(40,270);const c=PB.FXQ;PB.FXQ=2;
+  return a===2&&b===2&&c<2||{a,b,c}});
+await test('As duas arenas desenham em todos os níveis de efeito sem erro',()=>{
+  for(const q of [0,1,2])for(const a of [0,1]){PB.FXQ=q;H.fight('umbra','matinta');PB.arena=a;for(let i=0;i<12;i++){H.step(5);PB.draw()}}PB.FXQ=2;return true});
 
 await test('CPU usa o agarrão e o segundo especial',()=>{
   const rnd=Math.random;let seed=777;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;

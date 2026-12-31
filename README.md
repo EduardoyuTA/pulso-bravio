@@ -175,6 +175,8 @@ npm test
 
 `testes/navegador.test.mjs` confere a carga em duas etapas, o controle de videogame (1 e 2 jogadores) e os arquivos do app (manifesto, service worker, fontes locais).
 
+`testes/atualizacao.test.mjs` abre uma versão antiga, publica outra por cima e confere que o jogo nunca mistura artes das duas (e que abre sem internet).
+
 `testes/combate.test.mjs` abre o jogo num navegador sem janela, avança a simulação quadro a quadro e confere os golpes aéreos, a troca simultânea, a defesa, o comando de especial, projéteis, supergolpe (inclusive a punição quando defendido), canto sem sequência infinita, queda e partidas inteiras CPU contra CPU.
 
 ### Equilíbrio

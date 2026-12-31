@@ -15,7 +15,7 @@ function check(name,r){if(r===true){pass++;out.push('  ok   '+name)}else{fail++;
   const miss=m.icons.map(i=>i.src).filter(s=>!fs.existsSync(path.join(ROOT,s)));
   check('Manifesto válido e ícones existem',m.name==='Pulso Bravio'&&m.icons.length>=2&&!miss.length||{miss});
   const sw=fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');let ok=true;try{new vm.Script(sw)}catch(e){ok=e.message}
-  const list=sw.slice(sw.indexOf('const BASE'),sw.indexOf('];',sw.indexOf('const BASE')));
+  const list=sw.slice(sw.indexOf('const FIXOS'),sw.indexOf('];',sw.indexOf('const BASE')));
   const base=[...list.matchAll(/'((?:assets\/)?[\w\-./]+\.(?:html|json|jpg|png|webp|woff2|webmanifest))'/g)].map(x=>x[1]).filter(f=>!f.includes('${'));
   const sprites=fs.readdirSync(path.join(ROOT,'assets')).filter(f=>/_parado\.webp$/.test(f));
   const IDS_SW=(sw.match(/const IDS = \[([^\]]*)\]/)||['',''])[1].split(',').filter(x=>x.trim()).length; // um _parado.webp por lutador do sw.js

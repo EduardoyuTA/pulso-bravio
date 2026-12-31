@@ -95,7 +95,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
   <span>Treino: <kbd>T</kbd> muda o boneco &nbsp; <kbd>V</kbd> mostra as caixas de golpe</span>
   <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>R2</b> defesa &nbsp; <b>Start</b> pausa</span>
 </div>
-<script src="graficos.js"></script>
+<script src="graficos.js?v=pulso-bravio-v1"></script>
 <script>
 {
 const cv=document.getElementById('c'),X=cv.getContext('2d'),ctx2=X;
@@ -106,13 +106,18 @@ function fitRS(){const n=Math.max(1,Math.min(rsMax,rsFix||Math.ceil(cv.clientWid
 addEventListener('resize',fitRS);
 const W=1152,H=648,GROUND=592,LEFT=70,RIGHT=W-70;
 const A={};let META=null;
+/* versão publicada (codigo/empacotar.sh troca pela do commit, aqui, no graficos.js acima e no sw.js). Vai no endereço de cada
+   arte, para o navegador nunca juntar uma folha antiga guardada com o sprites.json novo: os lutadores saem cortados ou somem. */
+const VERSAO='pulso-bravio-v1',arq=f=>'assets/'+f+'?v='+VERSAO;
+// o service worker das versões até 31/12/2026 ignora o ?v= e devolve a arte antiga: apaga o que ele guardou antes de pedir as artes
+async function limpaCache(){try{for(const k of await caches.keys())if(k.startsWith('pulso-bravio-')&&k!==VERSAO)await caches.delete(k)}catch(e){}}
 const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica','matinta','umbra'];
 /* carga em duas etapas: antes do título só o que os menus usam (telas, retratos e a folha pequena do
    parado de cada lutador); a folha inteira de cada lutador e a arena baixam quando a luta é escolhida */
 const files=['title_a.jpg','title_b.jpg','selecao_fundo.jpg','rostos.webp',...IDS.map(i=>i+'_parado.webp')];
 // retratos grandes da seleção: baixam logo depois do título, antes de alguém chegar à grade (sem piscar ao navegar)
 const preloadBig=()=>IDS.forEach(i=>need(i+'_grande.webp').catch(()=>{}));
-function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='assets/'+src})}
+function img(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=arq(src)})}
 const LOADS={},FAILS={};
 function need(f){const key=f.split('.')[0];if(A[key])return Promise.resolve(A[key]);
   if(!LOADS[f]&&!(FAILS[f]>performance.now()))LOADS[f]=img(f).then(i=>A[key]=i,e=>{delete LOADS[f];FAILS[f]=performance.now()+3000;throw e});
@@ -2104,11 +2109,11 @@ cv.addEventListener('pointerdown',e=>{au();goFull();cv.focus();const r=cv.getBou
   else if(scene==='fight'&&MODE==='treino'&&!paused&&y>118&&y<176&&Math.abs(x-W/2)<250){if(x<W/2)dummy=(dummy+1)%3;else showBoxes=!showBoxes;SFX.menu()}
 });
 
-(async()=>{requestAnimationFrame(loop);
+(async()=>{requestAnimationFrame(loop);await Promise.race([limpaCache(),new Promise(r=>setTimeout(r,3000))]);
   try{await Promise.race([document.fonts.load('20px "Bungee"'),new Promise(r=>setTimeout(r,2500))]);await document.fonts.load('12px "Press Start 2P"').catch(()=>{})}catch(e){}
   // nos testes (?teste, menos ?teste=carga) tudo carrega antes, para PB.match poder começar qualquer luta na hora
   const boot=/teste/.test(location.search)&&!/carga/.test(location.search)?[...files,...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...ARENAS.map(a=>a.img+'.jpg')]:files;
-  const [meta,...ims]=await Promise.all([fetch('assets/sprites.json').then(r=>r.json()),...boot.map(img)]);
+  const [meta,...ims]=await Promise.all([fetch(arq('sprites.json')).then(r=>r.json()),...boot.map(img)]);
   META=meta;SC=META.scale||1.45;for(const c of Object.values(META.chars)){const k=c.res||1;for(const q of [...Object.values(c.anims),c.fx||{frames:[]}])for(const f of q.frames)f.k=k}
   boot.forEach((f,i)=>A[f.split('.')[0]]=ims[i]);prep();scene='title';cv.focus();preloadBig();
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)prefetchAll()})();

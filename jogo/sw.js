@@ -2,19 +2,22 @@
    - Na instalação, guarda o que o título e os menus usam.
    - Folhas dos lutadores e arenas são guardadas na primeira vez em que são baixadas
      (instalado como app, o jogo baixa o elenco inteiro em segundo plano).
-   - Página, graficos.js e sprites.json: rede primeiro (pega atualização), cache se estiver offline.
-   Ao publicar uma versão nova, troque VERSAO para limpar o cache antigo. */
+   - Página: rede primeiro (pega atualização), cache se estiver offline.
+   - As artes, o sprites.json e o graficos.js têm a versão no endereço (?v=), igual à do index.html: arte de uma
+     versão nunca serve para outra.
+   Ao publicar, codigo/empacotar.sh troca VERSAO, o que também limpa o cache antigo. */
 const VERSAO = 'pulso-bravio-v1';
 const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica', 'matinta', 'umbra'];
-const BASE = ['index.html', 'graficos.js', 'manifest.webmanifest', 'assets/sprites.json',
+const FIXOS = ['index.html', 'manifest.webmanifest',
+  'assets/fontes/bungee.woff2', 'assets/fontes/press-start-2p.woff2', 'assets/icones/icone-192.png'];
+const BASE = ['graficos.js', 'assets/sprites.json',
   'assets/title_a.jpg', 'assets/title_b.jpg', 'assets/selecao_fundo.jpg', 'assets/rostos.webp',
-  'assets/fontes/bungee.woff2', 'assets/fontes/press-start-2p.woff2',
-  'assets/icones/icone-192.png',
   ...IDS.map(i => `assets/${i}_parado.webp`),
   ...IDS.map(i => `assets/${i}_grande.webp`)];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll([
+    ...FIXOS.map(f => new Request(f, {cache: 'no-cache'})), ...BASE.map(f => `${f}?v=${VERSAO}`)])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -26,12 +29,12 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  const fresh = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('graficos.js') || url.pathname.endsWith('sprites.json');
+  const pagina = req.mode === 'navigate' || url.pathname.endsWith('.html');
   e.respondWith(caches.open(VERSAO).then(async c => {
-    const key = url.pathname.endsWith('/') ? req.url + 'index.html' : req.url;
-    const hit = await c.match(key, {ignoreSearch: true}) || await c.match(req, {ignoreSearch: true});
-    const net = () => fetch(req).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
-    if (fresh) return net().catch(() => hit || Response.error());
+    const key = pagina ? url.origin + url.pathname.replace(/\/$/, '/index.html') : req.url;
+    const hit = await c.match(key);
+    const net = () => fetch(req, pagina ? {cache: 'no-cache'} : {}).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
+    if (pagina) return net().catch(() => hit || Response.error());
     return hit || net();
   }));
 });

@@ -50,7 +50,7 @@ await test(pg,'A memória dos mapas tem limite',()=>{let n=0;H.go('iris','breu',
 await test(pg,'Folhas em alta definição: todo quadro cabe na folha e cai no mesmo lugar em qualquer definição de tela',()=>{const bad=[];
   for(const id of Object.keys(PB.CH)){const c=PB.META.chars[id],im=PB.sheet(id);if(c.res!==2)bad.push(id+' sem res');
     for(const n in c.anims)for(const f of c.anims[n].frames)if((f.x+f.w)*f.k>im.width||(f.y+f.h)*f.k>im.height)bad.push(id+' '+n)}
-  const cv=document.getElementById('c'),r=[];for(const s of [1,2]){PB.RS=s;H.go('breu','iris',0);H.st(2);PB.draw();r.push([cv.width,PB.GX.canvas.width],H.px(...[380,430,60,60].map(v=>v*s)))}PB.RS=1;
+  const cv=document.getElementById('c'),r=[];H.go('breu','iris',0);H.st(2);for(const s of [1,2]){PB.RS=s;PB.draw();r.push([cv.width,PB.GX.canvas.width],H.px(...[380,430,60,60].map(v=>v*s)))}PB.RS=1;
   if(r[0].join()!=='1152,1152'||r[2].join()!=='2304,2304'||r[1].some((v,i)=>Math.abs(v-r[3][i])>6))bad.push(r);return !bad.length||bad});
 
 await test(pg,'Em aparelho lento a definição da tela cai antes do motor de luz',()=>{H.go('iris','breu',0);PB.GXQ=2;PB.FXQ=2;PB.RS=2;for(let i=0;i<200;i++)PB.watchSpeed(40);const r=[PB.RS,PB.GXQ,PB.FXQ].join();PB.RS=1;return r==='1,2,2'||r});

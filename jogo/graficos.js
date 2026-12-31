@@ -327,7 +327,7 @@ function create(opt){opt=opt||{};
     gl.enable(gl.BLEND);s.paint(brush,true);drawFx(true);flushRects(cam);
     use(PR.layer,{uSize:[W,H],uFlip:1,uT0:LAY.t});full();
     for(const p of s.sprites){const r=p.fr,m=Math.min(80,Math.abs(p.vx)*4),sx=S*p.sx,sy=S*p.sy,x0=p.x-r.ax*sx,x1=x0+r.w*sx,y0=p.y-r.ay*sy;
-      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax,r.ay],uFr:[r.x,r.y,r.w,r.h],uSc:[sx,sy],uVel:[p.vx,0],uAlpha:p.a,uGain:1.1});quad()}
+      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax,r.ay],uFr:[r.x,r.y,r.w,r.h],uSc:[sx,sy],uVel:[p.vx,0],uAlpha:p.a,uGain:.3});quad()}
     drawFx(false);s.paint(brush,false);flushRects(cam);gl.disable(gl.BLEND);
     // luz volumétrica e brilho, em um quarto do tamanho
     bind(VOL);use(PR.volume,{uSize:[W/4,H/4],uFlip:1,uT0:SC1.t,uLayer:LAY.t,uNoise:NOISE,uCam:cam,uKey:g.chave,uSun:sun,uTick:s.tick,uArena:s.arena.i,uTaps:lite?4:8,...Lu});full();

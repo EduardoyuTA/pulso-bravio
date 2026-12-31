@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pulso Bravio</title>
-<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, no Porto de Manaus e no Pátio das Oficinas. Nove lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou com controle de videogame, em modo treino, com controles de toque no celular e para jogar offline.">
-<meta name="description" content="Jogo de luta 2D em pixel art, estilo fliperama dos anos 90. Nove lutadores, 1 ou 2 jogadores, teclado, toque ou controle de videogame.">
+<meta name="claude:search" content="Pulso Bravio é um jogo de luta 2D em pixel art, estilo fliperama dos anos 90, no Porto de Manaus e no Pátio das Oficinas. Onze lutadores com golpes especiais e supergolpes, contra o computador, para dois jogadores no mesmo teclado ou com controle de videogame, em modo treino, com controles de toque no celular e para jogar offline.">
+<meta name="description" content="Jogo de luta 2D em pixel art, estilo fliperama dos anos 90. Onze lutadores, 1 ou 2 jogadores, teclado, toque ou controle de videogame.">
 <meta name="theme-color" content="#140c1e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icones/icone-192.png" type="image/png">
@@ -1200,7 +1200,7 @@ const CALLS={first:['PRIMEIRO GOLPE','#ffd21f'],ctr:['CONTRA-ATAQUE','#ff6a3a'],
 let calls=[],firstHit=false;
 function call(f,k){calls=calls.filter(c=>c.f!==f||c.k!==k);calls.push({f,k,t:0})}
 function drawCalls(){for(const f of [P1,P2]){const left=f===P1;calls.filter(c=>c.f===f).forEach((c,i)=>{const k=Math.min(1,c.t/7),[s,col]=CALLS[c.k];X.save();X.globalAlpha=c.t>55?Math.max(0,1-(c.t-55)/15):1;
-  const x=left?24-260*(1-k):W-24+260*(1-k);txt(s,x,272+i*32,c.t<9?24:20,c.t<5?'#ffffff':col,left?'left':'right','#120a1c','Bungee',6);X.restore()})}}
+  const x=left?24-260*(1-k):W-24+260*(1-k);txt(s,x,284+i*32,c.t<9?24:20,c.t<5?'#ffffff':col,left?'left':'right','#120a1c','Bungee',6);X.restore()})}}
 // defesa perfeita: a defesa foi apertada até DEF.win quadros antes do golpe. A CPU acerta o tempo às vezes, conforme a dificuldade.
 function perfect(d,m){if(m.sup||MODE==='treino'&&d.cpu)return false;return d.cpu?Math.random()<[.01,.05,.12][curDif()]:d.gT>0&&d.gT<=DEF.win&&!(d.fbLock>0)}
 function applyHit(a,d,m,cx,cy,isProj,blk){
@@ -2206,7 +2206,7 @@ function loop(ts){if(!last)last=ts;watchSpeed(ts-last);acc+=Math.min(100,ts-last
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
 if(/teste/.test(location.search)){window.PB={SEQ,JUG,DEF,FATAL,ESM,HOP,ROLL,canFatal,seqRows,defRows,get slow(){return slow},set listPg(v){listPg=v},get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
-  get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
+  set tick(v){tick=v},get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,STORY,ABERTURA,CHAL,CAMPF,STORY_N,startStory,storyCamp,storyPre,loadStory,storyDone,get TALK(){return TALK},set modeSel(v){modeSel=v},get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},
   manual(v){manual=v},KMAP,KDEF,KEYS,KEYS2P,KEYN,assignKey,get keyWait(){return keyWait},get lastHits(){return lastHits},startRound,update,down,up,held,stepFight,startMove,special,hitbox,hurt,activeNow,curFrame,findContacts,
   match(a,b,mode){MODE=mode||'2p';P1ID=a;P2ID=b;startMatch();phase='fight';pt=0},

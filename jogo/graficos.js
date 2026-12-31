@@ -289,7 +289,7 @@ function create(opt){opt=opt||{};
   let fx=[],seed=4242;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const add=q=>{if(fx.length<700)fx.push(q)};
   const HOT={s:['#ffe9a0','#ffb43a','#ff7a1f'],h:['#fff0b0','#ff9a2e','#ff4a1f'],k:['#fff6c2','#ffb21f','#ff3a3a'],b:['#e8f8ff','#8fd0ff','#4a8aff']};
-  function burst(x,y,k,dir){const n={s:10,b:10,h:26,k:60}[k]||10,p=HOT[k]||HOT.s,v=k==='k'?12:k==='h'?9:6;
+  function burst(x,y,k,dir,pal){const n={s:10,b:10,h:26,k:60}[k]||10,p=pal?pal.slice(1,4):HOT[k]||HOT.s,v=k==='k'?12:k==='h'?9:6;
     for(let i=0;i<n;i++){const a=(rnd()-.5)*2.2+(dir>0?0:Math.PI),s=v*(.25+rnd());add({k:'brasa',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2.4,g:.2,d:.965,t:0,life:26+rnd()*44,c:p[rnd()*3|0],z:rnd()<.3?4:2})}
     if(k!=='b')for(let i=0;i<(k==='s'?3:8);i++)add({k:'fumo',x:x+(rnd()-.5)*24,y:y+(rnd()-.5)*24,vx:dir*rnd()*1.4,vy:-.4-rnd()*.8,g:-.006,d:.97,t:0,life:26+rnd()*22,c:'#b9a3b8',z:8+(rnd()*3|0)*4})}
   function ground(x,dir,n,wet){for(let i=0;i<n;i++){const s=dir||(i&1?1:-1);

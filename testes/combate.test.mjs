@@ -217,14 +217,14 @@ await test('Supergolpes da Garança e do Lastro encaixam todos os golpes',()=>{
 await test('Garança, Lastro, Pulso, Elástica, Matinta e Umbra na seleção: 11 lutadores e retratos carregados',()=>{
   const ids=Object.keys(PB.CH);const miss=['garanca','lastro','pulso','elastica','matinta','umbra'].filter(id=>!ids.includes(id)||!PB.META.chars[id]);
   return miss.length===0&&ids.length===11||{ids,miss}});
-await test('Pulso Ascendente: avança e derruba; defendido em pé tira pouco; Taquicardia encaixa os 5 golpes',()=>{
+await test('Pulso Ascendente: avança e derruba; defendido em pé tira pouco; Taquicardia encaixa os 7 golpes',()=>{
   let [A,D]=H.fight('pulso','iris');H.place(300,520);PB.startMove(A,'spec');const seen=new Set();let g=0;
   while(g++<120){H.step();seen.add(D.st)}const dano=100-D.hp,kd=seen.has('fall')||seen.has('down');
   [A,D]=H.fight('pulso','iris');H.place(300,520);PB.down('2right');H.step();PB.startMove(A,'spec');g=0;let blk=false;
   while(g++<120){H.step();if(D.st==='bstun')blk=true}PB.up('2right');const chip=100-D.hp;
   [A,D]=H.fight('pulso','iris');H.place(400,560);A.meter=100;H.tap('x');g=0;let drops=0,hp=D.hp;
   while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80)){H.step();if(D.hp<hp){drops++;hp=D.hp}}
-  return dano>=12&&kd&&blk&&chip<=3&&drops===5&&100-D.hp===36||{dano,kd,blk,chip,drops,sup:100-D.hp}});
+  return dano>=12&&kd&&blk&&chip<=3&&drops===7&&100-D.hp===36||{dano,kd,blk,chip,drops,sup:100-D.hp}});
 
 await test('Estalo Elástico: o braço esticado acerta de longe (onde o soco fraco não chega) e defendido tira pouco; Onda de Retorno encaixa os 5 golpes',()=>{
   const reach=(mv,gap)=>{const [A,D]=H.fight('elastica','iris','treino');H.place(300,300+gap);PB.startMove(A,mv);let g=0;while(g++<60)H.step();return 100-D.hp};
@@ -528,6 +528,36 @@ await test('Supergolpe de cada lutador encaixa inteiro em todo o elenco (nenhum 
 await test('Supergolpe vira para o adversário que passou para as costas entre um golpe e outro',()=>{
   const [I,B]=H.fight('iris','breu');H.place(500,1000);I.meter=100;H.tap('x');let g=0;while(!(I.st==='atk'&&I.mv.sup)&&g++<200)H.step();B.x=250;const a=I.face,id=I.atkId;while(I.atkId===id&&g++<300)H.step();
   return a===1&&I.face===-1||{a,f:I.face}});
+/* ---------- supergolpes e especial turbinado ---------- */
+await test('Supergolpe que não encosta no primeiro golpe acaba ali e deixa quem errou aberto; de longe a corrida alcança',()=>{
+  const r={};for(const id of Object.keys(PB.CH)){
+    let [A,D]=H.fight(id,'iris');H.place(200,1000);A.meter=100;H.tap('x');let g=0,open=0;while(g++<400&&(PB.cutinOn||A.st!=='idle'||g<5)){H.step();if(A.st==='swhiff'&&A.inv===0)open++}
+    const vazio=D.hp===100&&open>=15&&!A.supQ&&!PB.projs.length;
+    [A,D]=H.fight(id,'iris');H.place(300,700);A.meter=100;H.tap('x');g=0;while(g++<700&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<100))H.step();
+    if(!vazio||100-D.hp<35)r[id]={open,hp:D.hp}}
+  return Object.keys(r).length===0||r});
+await test('Supergolpe defendido em pé: ninguém leva a sequência pela defesa (só o desgaste)',()=>{
+  const r={};for(const id of Object.keys(PB.CH)){const [A,D]=H.fight(id,'iris');H.place(400,560);A.meter=100;PB.down('2g');H.tap('x');let g=0;while(g++<600&&(A.supQ||PB.hitstop>0||A.st==='atk'||g<80))H.step();PB.up('2g');if(D.hp<88||D.hp===100)r[id]=D.hp}
+  return Object.keys(r).length===0||r});
+await test('Final do supergolpe: cada lutador tem o seu, aparece no último golpe e some sozinho',()=>{
+  const r={};for(const id of Object.keys(PB.CH)){const [A,D]=H.fight(id,'iris');H.place(400,560);A.meter=100;H.tap('x');let g=0,mx=0;while(g++<520){H.step();mx=Math.max(mx,PB.vfx.length);if(PB.vfx.length&&g%9===0)PB.draw()}
+    if(mx<4||PB.vfx.length||!PB.ELEM[id])r[id]={mx,resta:PB.vfx.length}}
+  return Object.keys(r).length===0||r});
+await test('Especial turbinado: gasta meia barra, tira mais e derruba, nos 11 lutadores; sem meia barra não sai',()=>{
+  const go=(id,ex,meter=50)=>{const [A,D]=H.fight(id,'iris');H.place(400,570);A.meter=meter;if(ex)H.tap('x');else PB.startMove(A,'spec');let g=0,kd=false,inv=0;while(g++<150){H.step();if(D.st==='fall')kd=true;if(A.st==='atk'&&A.inv>0)inv++}return{dano:100-D.hp,kd,m:A.meter,inv}};
+  const r={};for(const id of Object.keys(PB.CH)){const n=go(id,false),t=go(id,true);if(!(t.dano>n.dano&&t.kd&&t.m<20&&t.inv>=3))r[id]={n,t}}
+  const no=go('iris',true,49);if(no.dano)r.semBarra=no;return Object.keys(r).length===0||r});
+await test('Turbinado: ↓ + SUPER solta o especial 2; barra cheia solta o supergolpe, e a meia-lua + SUPER ainda escolhe o turbinado',()=>{
+  const [A]=H.fight('iris','breu');H.place(300,800);A.meter=60;PB.down('down');H.step(2);H.tap('x');H.step(2);const a=A.mvn==='spec2'&&!!A.mv.ex&&A.meter===10;PB.up('down');
+  const [B]=H.fight('iris','breu');H.place(300,800);B.meter=100;H.tap('x');H.step(2);const b=PB.cutinOn&&B.meter===0;
+  H.step(400);const [C]=H.fight('iris','breu');H.place(300,800);C.meter=100;H.motion('','right');H.tap('x');H.step(2);const c=!PB.cutinOn&&C.mvn==='spec'&&!!C.mv.ex&&C.meter===50;H.release('');
+  return a&&b&&c||{a,b,c,mv:C.mvn,m:C.meter}});
+await test('Projétil turbinado apaga o projétil comum e segue; dois comuns se anulam',()=>{
+  const go=ex=>{const [A,B]=H.fight('iris','matinta');H.place(200,950);if(ex){A.meter=50;H.tap('x')}else PB.startMove(A,'spec');PB.startMove(B,'spec');let g=0;while(g++<200&&B.hp===100)H.step();return 100-B.hp};
+  const ex=go(true),n=go(false);return ex>=14&&n===0||{ex,n}});
+await test('Nocaute com supergolpe mostra SUPER K.O.!',()=>{
+  const [A,D]=H.fight('breu','iris');H.place(400,560);D.hp=30;A.meter=100;H.tap('x');let g=0;while(g++<500&&PB.phase==='fight')H.step();const m=PB.msg;
+  const [B,E]=H.fight('breu','iris');H.place(400,540);E.hp=3;PB.startMove(B,'jab');g=0;while(g++<60&&PB.phase==='fight')H.step();return m==='SUPER K.O.!'&&PB.msg==='K.O.!'||[m,PB.msg]});
 await test('CPU usa arrancada, recuo rápido e emenda',()=>{
   const rnd=Math.random;let seed=99;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={dash:0,bdash:0,emenda:0};
   for(const [a,b] of [['iris','breu'],['dalia','faisca'],['umbra','pulso'],['garanca','lastro']]){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;const pr=[{},{}];

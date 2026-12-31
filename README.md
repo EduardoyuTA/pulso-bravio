@@ -1,6 +1,6 @@
 # PULSO BRAVIO
 
-Jogo de luta 2D no estilo fliperama dos anos 90, com pixel art própria com duas arenas: **Porto de Manaus ao pôr do sol** e **Pátio das Oficinas após a chuva**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
+Jogo de luta 2D no estilo fliperama dos anos 90, com lutadores em alta definição e duas arenas em pixel art: **Porto de Manaus ao pôr do sol** e **Pátio das Oficinas após a chuva**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
 
 **Jogar online:** https://claude.ai/artifact/SdnkLtebzzVbpubuidMAgL
 
@@ -156,6 +156,8 @@ A luta é desenhada em WebGL2, sem bibliotecas e sem arte nova: os mapas são ca
 
 Os valores de cada arena ficam em `gx`, dentro de `ARENAS`. Arena nova precisa dessa entrada. Para ver o motor num navegador sem placa de vídeo: `index.html?teste&gx=1`.
 
+A tela é desenhada na definição do monitor (até 2x a medida de 1152x648, até 1,5x no celular). Se a luta ficar lenta, a definição cai primeiro, depois o motor de luz e por último os efeitos 2D.
+
 ## Arrancada, emenda e contra-ataque
 
 - **Arrancada:** dois toques para a frente. A partir do 4º quadro ela pode virar golpe, pulo ou defesa (botão). **Recuo rápido:** dois toques para trás; é invulnerável só nos primeiros quadros. Números em `DASH`.
@@ -201,13 +203,22 @@ python codigo/importar_artes.py artes/Pulso-Bravio-Artes jogo/assets
 
 O script junta as folhas de cada lutador em um `.webp`, escala 1,45x, atualiza `jogo/assets/sprites.json` e recalcula as áreas atingíveis de cada quadro (`codigo/caixas_combate.py`).
 
-Depois, deixe as folhas leves para o navegador (precisa do `cwebp`: pacote `webp` no Linux, `brew install webp` no Mac):
+Em seguida, redesenhe os quadros em alta definição (traço liso, tinta interna mais leve, pele mais natural). As artes originais em `artes/` não mudam, e as medidas, caixas e alcances do jogo também não: o campo `res` de `sprites.json` diz quantos pixels da folha há por medida.
+
+```bash
+pip install openvino onnx scipy numpy
+python codigo/realcar_sprites.py <pasta dos modelos> jogo/assets
+```
+
+O começo do script explica de onde vêm os modelos (Real-ESRGAN, licença BSD). Leva uns 2 minutos por lutador. Para os retratos, rode `retratos_selecao.py` e depois `python codigo/realcar_sprites.py <pasta dos modelos> retratos`.
+
+Por fim, deixe as folhas leves para o navegador (precisa do `cwebp`: pacote `webp` no Linux, `brew install webp` no Mac):
 
 ```bash
 python codigo/otimizar_sprites.py jogo/assets
 ```
 
-Ele regrava cada folha em "quase sem perda" (no máximo ~8 de 255 por canal, sem borrar contorno) e gera `<id>_parado.webp`, a folha pequena que a seleção usa antes de a folha inteira baixar.
+Ele comprime cada folha (qualidade 90 nas de alta definição, "quase sem perda" nas de pixel) e gera `<id>_parado.webp`, a folha pequena que a seleção usa antes de a folha inteira baixar.
 
 ---
 

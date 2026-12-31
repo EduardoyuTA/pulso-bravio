@@ -99,6 +99,11 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 <script>
 {
 const cv=document.getElementById('c'),X=cv.getContext('2d'),ctx2=X;
+/* definição da tela: o jogo inteiro usa medidas de 1152x648 e RS diz quantos pixels de verdade cada medida ganha,
+   conforme o tamanho em que o jogo aparece (até 2; até 1,5 no celular). Cai para 1 se a luta ficar lenta. */
+let RS=1,rsFix=0,rsMax=matchMedia('(pointer:coarse)').matches?1.5:2;
+function fitRS(){const n=Math.max(1,Math.min(rsMax,rsFix||Math.ceil(cv.clientWidth*(window.devicePixelRatio||1)/1152*4-.2)/4));if(n!==RS){RS=n;cv.width=Math.round(1152*RS);cv.height=Math.round(648*RS)}}
+addEventListener('resize',fitRS);
 const W=1152,H=648,GROUND=592,LEFT=70,RIGHT=W-70;
 const A={};let META=null;
 const IDS=['iris','breu','dalia','faisca','brasa','garanca','lastro','pulso','elastica','matinta','umbra'];
@@ -1234,8 +1239,8 @@ function drawVfx(X=ctx2){const P=4,sn=n=>Math.round(n/P)*P;for(const v of vfx){i
     if(head<W){X.globalAlpha=1;X.fillStyle=c[3];X.fillRect((v.dir>0?head:W-head)-8,y-8,16,16)}}}
   X.globalAlpha=1}
 // as cópias da arte do efeito, no desenho 2D (com placa de vídeo elas entram na lista do motor de luz)
-function drawVfxArt(){X.save();X.imageSmoothingEnabled=false;for(const v of vfx){if(v.t<0||v.k!=='arte')continue;const q=META.chars[v.id].fx.frames[vfxFrame(v)],p=vfxPos(v);X.save();X.globalAlpha=p.a;X.translate(Math.round(p.x),Math.round(p.y));X.scale(p.sx,1);
-    X.drawImage(A[v.id+'_fx'],q.x,q.y,q.w,q.h,Math.round(-q.ax*SC),Math.round(-q.ay*SC),q.w*SC,q.h*SC);X.restore()}X.restore()}
+function drawVfxArt(){X.save();X.imageSmoothingEnabled=true;for(const v of vfx){if(v.t<0||v.k!=='arte')continue;const q=META.chars[v.id].fx.frames[vfxFrame(v)],p=vfxPos(v);X.save();X.globalAlpha=p.a;X.translate(Math.round(p.x),Math.round(p.y));X.scale(p.sx,1);
+    X.drawImage(A[v.id+'_fx'],q.x*q.k,q.y*q.k,q.w*q.k,q.h*q.k,Math.round(-q.ax*SC),Math.round(-q.ay*SC),q.w*SC,q.h*SC);X.restore()}X.restore()}
 
 /* ---------- AI ---------- */
 // pun: chance de punir um golpe errado na recuperação; read: quanto cada repetição do mesmo golpe do adversário aumenta a defesa
@@ -1477,54 +1482,54 @@ function cover(im,ox=0){const s=Math.max(W/im.width,H/im.height);const w=im.widt
 
 function drawF(f){
   const fr=curFrame(f),sh=A[f.id],dw=fr.w*SC,dh=fr.h*SC,dy=Math.round(GROUND-f.y-fr.ay*SC);
-  X.save();X.imageSmoothingEnabled=false;
+  X.save();X.imageSmoothingEnabled=true;
   if(f.inv>0&&f.inv<100&&f.st==='idle'&&tick%4<2)X.globalAlpha=.6;
   X.translate(Math.round(f.x+(f.hs>0?(tick%2?1:-1)*Math.min(6,2+f.hs/2):0)),0);if(f.face<0)X.scale(-1,1);
-  if(FXQ>0)X.drawImage(litBuf(f.id,fr,lightSide(f)),Math.round(-fr.ax*SC),dy,dw,dh);else X.drawImage(sh,fr.x,fr.y,fr.w,fr.h,Math.round(-fr.ax*SC),dy,dw,dh);
+  if(FXQ>0)X.drawImage(litBuf(f.id,fr,lightSide(f)),Math.round(-fr.ax*SC),dy,dw,dh);else X.drawImage(sh,fr.x*fr.k,fr.y*fr.k,fr.w*fr.k,fr.h*fr.k,Math.round(-fr.ax*SC),dy,dw,dh);
   if(f.flash>3){X.globalAlpha=.55;X.drawImage(flashBuf(f.id,fr),Math.round(-fr.ax*SC),dy,dw,dh)}
-  if(f.st==='atk'&&f.mv.rush&&f.t>=f.mv.act[0]&&f.t<f.mv.act[1]){const fx=META.chars[f.id].fx;if(fx){const q=fx.frames[1+Math.floor(f.t/4)%2];X.globalAlpha=.9;X.drawImage(A[f.id+'_fx'],q.x,q.y,q.w,q.h,Math.round(40-q.ax*SC),Math.round(GROUND-f.y-(f.c.sp.fxY||170)-q.ay*SC),q.w*SC,q.h*SC)}}
+  if(f.st==='atk'&&f.mv.rush&&f.t>=f.mv.act[0]&&f.t<f.mv.act[1]){const fx=META.chars[f.id].fx;if(fx){const q=fx.frames[1+Math.floor(f.t/4)%2];X.globalAlpha=.9;X.drawImage(A[f.id+'_fx'],q.x*q.k,q.y*q.k,q.w*q.k,q.h*q.k,Math.round(40-q.ax*SC),Math.round(GROUND-f.y-(f.c.sp.fxY||170)-q.ay*SC),q.w*SC,q.h*SC)}}
   X.restore()}
 /* cópias de um quadro do sprite, feitas uma vez e guardadas (as mais antigas saem): silhueta de uma cor e versão iluminada pela arena.
-   Tudo é calculado no tamanho original do desenho, então a luz tem o mesmo tamanho de pixel do lutador. */
-const BUFS=new Map(),BUFMAX=140,FRN=new WeakMap();let frN=0;
+   Tudo é calculado na definição da folha (fr.k pixels por medida do desenho; ver "res" em sprites.json). */
+const BUFS=new Map(),BUFMAX=80,FRN=new WeakMap();let frN=0;
 function buf2(id,fr,key,make){let n=FRN.get(fr);if(!n)FRN.set(fr,n=++frN);const k=id+n+key;let c=BUFS.get(k);
   if(c){BUFS.delete(k);BUFS.set(k,c);return c}
-  c=document.createElement('canvas');c.width=fr.w;c.height=fr.h;make(c.getContext('2d'));BUFS.set(k,c);
+  c=document.createElement('canvas');c.width=fr.w*fr.k;c.height=fr.h*fr.k;make(c.getContext('2d'));BUFS.set(k,c);
   if(BUFS.size>BUFMAX){const o=BUFS.keys().next().value,q=BUFS.get(o);q.width=q.height=0;BUFS.delete(o)}
   return c}
-function silBuf(id,fr,col){return buf2(id,fr,col,g=>{g.drawImage(A[id],fr.x,fr.y,fr.w,fr.h,0,0,fr.w,fr.h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,fr.w,fr.h)})}
+function silBuf(id,fr,col){return buf2(id,fr,col,g=>{const k=fr.k,w=fr.w*k,h=fr.h*k;g.drawImage(A[id],fr.x*k,fr.y*k,w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,w,h)})}
 const flashBuf=(id,fr)=>silBuf(id,fr,'#ffffff');
 let rimC=null;
-function litBuf(id,fr,side){const L=ARENAS[arena].luz;return buf2(id,fr,'L'+arena+side,g=>{const w=fr.w,h=fr.h;
+function litBuf(id,fr,side){const L=ARENAS[arena].luz;return buf2(id,fr,'L'+arena+side,g=>{const k=fr.k,w=fr.w*k,h=fr.h*k,sx=fr.x*k,sy=fr.y*k;
   rimC=rimC||document.createElement('canvas');rimC.width=w;rimC.height=h;const r=rimC.getContext('2d');
   // contorno aceso: o desenho menos ele mesmo deslocado para longe da luz
-  r.drawImage(A[id],fr.x,fr.y,w,h,0,0,w,h);r.globalCompositeOperation='destination-out';r.drawImage(A[id],fr.x,fr.y,w,h,-2*side,2,w,h);
+  r.drawImage(A[id],sx,sy,w,h,0,0,w,h);r.globalCompositeOperation='destination-out';r.drawImage(A[id],sx,sy,w,h,-2*k*side,2*k,w,h);
   r.globalCompositeOperation='source-in';r.fillStyle=L.rim;r.fillRect(0,0,w,h);
-  g.drawImage(A[id],fr.x,fr.y,w,h,0,0,w,h);g.globalCompositeOperation='source-atop';
+  g.drawImage(A[id],sx,sy,w,h,0,0,w,h);g.globalCompositeOperation='source-atop';
   g.fillStyle=L.amb;g.fillRect(0,0,w,h);                                    // cor do ambiente
   const q=g.createLinearGradient(0,h*.45,0,h);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(1,L.pe);g.fillStyle=q;g.fillRect(0,0,w,h); // pés mais escuros
   g.globalAlpha=L.rimA;g.drawImage(rimC,0,0)})}
 const lightX=f=>Math.max(-1,Math.min(1,(ARENAS[arena].luz.x-f.x)/140));
 const lightSide=f=>(ARENAS[arena].luz.x>=f.x?1:-1)*f.face;
 
-/* nível dos efeitos: 2 completo, 1 sem ambiente/reflexo/rastro, 0 também sem luz nos lutadores. GXQ é o motor de luz (graficos.js): 2 completo, 1 com menos amostras, 0 desligado. Baixa sozinho, primeiro o GXQ, se a luta passar uns 3 s abaixo de ~40 quadros por segundo. */
+/* nível dos efeitos: 2 completo, 1 sem ambiente/reflexo/rastro, 0 também sem luz nos lutadores. GXQ é o motor de luz (graficos.js): 2 completo, 1 com menos amostras, 0 desligado. Baixa sozinho, primeiro a definição da tela (RS), depois o GXQ, se a luta passar uns 3 s abaixo de ~40 quadros por segundo. */
 let FXQ=2,GXQ=2,LUZ=null,gxTried=false;const slowM={n:0,s:0,bad:0};
 function watchSpeed(dt){if(scene!=='fight'||paused||dt>100)return;slowM.n++;slowM.s+=dt;
-  if(slowM.n>=90){slowM.bad=slowM.s/slowM.n>24?slowM.bad+1:0;if(slowM.bad>1&&(FXQ>0||LUZ&&GXQ>0)){if(LUZ&&GXQ>0)GXQ--;else FXQ--;slowM.bad=0}slowM.n=slowM.s=0}}
+  if(slowM.n>=90){slowM.bad=slowM.s/slowM.n>24?slowM.bad+1:0;if(slowM.bad>1&&(RS>1||FXQ>0||LUZ&&GXQ>0)){if(RS>1){rsMax=1;fitRS()}else if(LUZ&&GXQ>0)GXQ--;else FXQ--;slowM.bad=0}slowM.n=slowM.s=0}}
 
 /* sombra: a própria silhueta deitada no chão, para o lado contrário da luz, mais o contato escuro sob os pés */
 function shadowAt(f){const L=ARENAS[arena].luz,air=Math.min(1,f.y/320),low=f.st==='down'||f.st==='ko';
   X.save();X.globalAlpha=.42*(1-air*.55);X.fillStyle='#14061a';X.beginPath();X.ellipse(f.x,GROUND+3,(low?130:62)*(1-air*.4),(low?10:8)*(1-air*.3),0,0,7);X.fill();
-  if(FXQ>0){const fr=curFrame(f),k=1-air*.35;X.globalAlpha=.6*(1-air*.6);X.imageSmoothingEnabled=false;
+  if(FXQ>0){const fr=curFrame(f),k=1-air*.35;X.globalAlpha=.6*(1-air*.6);X.imageSmoothingEnabled=true;
     X.transform(f.face*k,0,lightX(f)*L.incl,.2*k,f.x,GROUND+2);X.drawImage(silBuf(f.id,fr,'#14061a'),-fr.ax*SC,-fr.ay*SC,fr.w*SC,fr.h*SC)}
   X.restore()}
 /* piso molhado: o lutador espelhado, cortado em faixas que tremem um pouco */
-function reflectAt(f){const fr=curFrame(f),im=litBuf(f.id,fr,lightSide(f)),ky=.7;X.save();X.imageSmoothingEnabled=false;
+function reflectAt(f){const fr=curFrame(f),im=litBuf(f.id,fr,lightSide(f)),ky=.7;X.save();X.imageSmoothingEnabled=true;
   for(let y=GROUND+4;y<H;y+=4){const src=fr.ay-((y-GROUND-f.y*ky)/ky)/SC;if(src<=0||src>fr.h)continue; // linha do desenho refletida nesta altura
     const sh=Math.min(src,4/ky/SC),dx=Math.round(Math.sin(y*.5+tick*.07)*1.4)*2;X.globalAlpha=.55*(1-(y-GROUND)/(H-GROUND)*.75);
-    X.save();X.translate(Math.round(f.x+dx),y);if(f.face<0)X.scale(-1,1);X.translate(0,4);X.scale(1,-1);X.drawImage(im,0,src-sh,fr.w,sh,Math.round(-fr.ax*SC),0,fr.w*SC,4);X.restore()}
+    X.save();X.translate(Math.round(f.x+dx),y);if(f.face<0)X.scale(-1,1);X.translate(0,4);X.scale(1,-1);X.drawImage(im,0,(src-sh)*fr.k,fr.w*fr.k,sh*fr.k,Math.round(-fr.ax*SC),0,fr.w*SC,4);X.restore()}
   X.restore()}
-function drawTrails(){X.save();X.imageSmoothingEnabled=false;for(const q of trails){const fr=q.fr;X.save();X.globalAlpha=.42*(1-q.t/TRAIL);X.translate(Math.round(q.x),0);if(q.face<0)X.scale(-1,1);
+function drawTrails(){X.save();X.imageSmoothingEnabled=true;for(const q of trails){const fr=q.fr;X.save();X.globalAlpha=.42*(1-q.t/TRAIL);X.translate(Math.round(q.x),0);if(q.face<0)X.scale(-1,1);
   X.drawImage(silBuf(q.f.id,fr,q.f.c.col),Math.round(-fr.ax*SC),Math.round(GROUND-q.y-fr.ay*SC),fr.w*SC,fr.h*SC);X.restore()}X.restore()}
 /* clarão em degraus de pixel, somado à cena */
 const GLOW={};
@@ -1561,9 +1566,9 @@ function airArena(X=ctx2){X.save();
 
 function drawProj(p){const id=p.o.id,fx=META.chars[id].fx;if(!fx)return;const dir=Math.sign(p.vx);
   const rt=Math.max(3,Math.round(60/fx.fps));let i=p.dying?3:Math.min(2,Math.floor(p.t/rt));const q=fx.frames[Math.min(i,fx.frames.length-1)];
-  X.save();X.imageSmoothingEnabled=false;X.translate(Math.round(p.x),Math.round(p.y));X.scale(dir*(p.big||1),p.big||1);
+  X.save();X.imageSmoothingEnabled=true;X.translate(Math.round(p.x),Math.round(p.y));X.scale(dir*(p.big||1),p.big||1);
   if(p.dying)X.globalAlpha=Math.max(0,1-p.dt/16);
-  const al=X.globalAlpha;for(const [ox,oy,a] of projCopies(p)){X.globalAlpha=al*a;X.drawImage(A[id+'_fx'],q.x,q.y,q.w,q.h,Math.round(ox-q.ax*SC),Math.round(oy-q.ay*SC),q.w*SC,q.h*SC)}X.restore()}
+  const al=X.globalAlpha;for(const [ox,oy,a] of projCopies(p)){X.globalAlpha=al*a;X.drawImage(A[id+'_fx'],q.x*q.k,q.y*q.k,q.w*q.k,q.h*q.k,Math.round(ox-q.ax*SC),Math.round(oy-q.ay*SC),q.w*SC,q.h*SC)}X.restore()}
 // projétil do supergolpe e do turbinado: o mesmo desenho repetido atrás, sem ampliar (a de trás primeiro)
 const projCopies=p=>p.pow===2?[[-74,-34,.6],[-74,34,.6],[-34,0,.8],[0,0,1]]:p.pow===1?[[-52,-26,.45],[-52,26,.45],[0,0,1]]:[[0,0,1]];
 function drawSpark(s,X=ctx2){ // pixel-art star burst at the point of impact
@@ -1592,7 +1597,7 @@ function hud(){
     const px=r?W-114:14;
     // portrait
     X.fillStyle='#120a1c';oct(px-4,10,104,104,12);X.fill();X.strokeStyle=col;X.lineWidth=4;oct(px,14,96,96,10);X.stroke();
-    X.save();oct(px+3,17,90,90,9);X.clip();X.imageSmoothingEnabled=false;const pp=portrait(f.c.cell);X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],px+3,17,90,90);X.restore();
+    X.save();oct(px+3,17,90,90,9);X.clip();X.imageSmoothingEnabled=true;const pp=portrait(f.c.cell);X.drawImage(pp[0],pp[1],pp[2],pp[3],pp[4],px+3,17,90,90);X.restore();
     // name tab + bar
     const bw=400,bx=r?W-122-bw:122,by=58;
     X.fillStyle='#120a1c';X.beginPath();
@@ -1651,13 +1656,13 @@ function drawFightGX(){if(!gxOn())return false;
       if(v.k==='arte')spr.push({img:A[v.id+'_fx'],fr:fx.frames[vfxFrame(v)],x:Math.round(p.x),y:Math.round(p.y),sx:p.sx,sy:1,vx:(v.v||0)*v.dir,a:p.a});
       else{L.push({x:p.x,y:GROUND-(v.k==='pilar'||v.k==='onda'?v.h*.5:v.k==='raio'?160:v.y||0),r:v.k==='anel'?300:440,c,a:.5*Math.min(1,2*(1-v.t/v.dur)),v:.2});if(++nv>1)break}}
     for(const s of sparks)if(s.t<9)L.push({x:s.x,y:s.y,r:(s.k==='k'?420:s.k==='h'?300:190)*(1+s.t*.05),c:s.pal?s.pal[2]:s.k==='b'?'#7cc8ff':'#ffb45a',a:(s.k==='s'||s.k==='b'?1.2:s.pal?1.1:2)*(1-s.t/9)});
-    const c=LUZ.render({tick,ground:GROUND,scale:SC,arena:{key:ar.img,img:A[ar.img],i:arena,g:ar.gx},dim:dimK,ko:slow>0?Math.min(1,slow/30):0,
+    const c=LUZ.render({tick,rs:RS,ground:GROUND,scale:SC,arena:{key:ar.img,img:A[ar.img],i:arena,g:ar.gx},dim:dimK,ko:slow>0?Math.min(1,slow/30):0,
       cam:{x:cam.x,y:cam.y,z:cam.z,sx:shake?Math.round(Math.sin(tick*2.7)*shake):0,sy:shake?Math.round(Math.cos(tick*3.9)*shake*.55):0},
       F:[gxFighter(P1),gxFighter(P2)],order:P1.st==='atk'||P1.st==='grab'?[1,0]:[0,1],
       trails:trails.map(q=>({img:A[q.f.id],fr:q.fr,x:Math.round(q.x),y:GROUND-q.y,face:q.face,c:q.f.c.col,a:.42*(1-q.t/TRAIL)})),sprites:spr,lights:L,
       paint(b,back){if(back){if(ar.img==='arena'){b.gain=1.5;waterGlints(b);b.globalAlpha=1;b.gain=1}}
         else{b.gain=1.25;airArena(b);b.gain=.82;drawVfx(b);b.gain=1.5;drawParts(b);b.gain=1.9;for(const s of sparks)drawSpark(s,b);b.gain=1}}},GXQ);
-    if(!c)return false;X.drawImage(c,0,0);return true}
+    if(!c)return false;X.drawImage(c,0,0,W,H);return true}
   catch(e){console.warn(e);LUZ=null;return false}}
 function drawFight(){gxInit();
   X.save();const gx=drawFightGX();if(shake)X.translate(Math.round(Math.sin(tick*2.7)*shake),Math.round(Math.cos(tick*3.9)*shake*.55));
@@ -1750,7 +1755,7 @@ function drawKeys(){X.fillStyle='rgba(12,6,20,.86)';X.fillRect(0,0,W,H);
 /* ---------- tela de seleção (design do Eduardo: cais ao anoitecer, retrato grande à esquerda, grade 3 x 3 à direita) ----------
    Tudo sai do mesmo id do lutador em destaque: retrato grande, ficha, moldura 1P e a escolha confirmada. */
 // rostos.webp: tira com o rosto de cada lutador (240 px, ordem de IDS), recortado do retrato grande dele
-const FACE=240,FACEC={iris:[355,165],breu:[310,140],dalia:[330,140],faisca:[320,135],brasa:[322,160],garanca:[320,178],lastro:[320,152],pulso:[322,160],elastica:[320,175],matinta:[320,160],umbra:[310,205]};
+const BIG=627,FACE=240,FACEC={iris:[355,165],breu:[310,140],dalia:[330,140],faisca:[320,135],brasa:[322,160],garanca:[320,178],lastro:[320,152],pulso:[322,160],elastica:[320,175],matinta:[320,160],umbra:[310,205]};
 function portrait(i){return[A.rostos,i*FACE,0,FACE,FACE]}
 const GRID=[[0,1,2,3],[4,5,6,7],[8,9,10]],CS=100,CG=30,GX=784,GY=134,ROWH=CS+44;
 const CELLS=IDS.map((_,i)=>{const r=GRID.findIndex(g=>g.includes(i)),c=GRID[r].indexOf(i),n=GRID[r].length,x=GX-(n*CS+(n-1)*CG)/2+c*(CS+CG),y=GY+r*ROWH;return[x,y,x+CS,y+CS]});
@@ -1783,10 +1788,10 @@ function keycap(x,y,label,w=30){X.fillStyle='#1a1c3a';X.fillRect(x,y-14,w,28);X.
 // fundo do cais ao anoitecer com véu azul-escuro; stops = [[posição, opacidade], ...] da esquerda para a direita
 function nightBg(stops){if(A.selecao_fundo)X.drawImage(A.selecao_fundo,0,0,W,H);else{X.fillStyle=SEL_NAVY;X.fillRect(0,0,W,H)}
   const g=X.createLinearGradient(0,0,W,0);for(const [p,a] of stops)g.addColorStop(p,'rgba(10,12,34,'+a+')');X.fillStyle=g;X.fillRect(0,0,W,H)}
-// retrato grande em tamanho nativo (pixel a pixel); flip espelha no lado direito, olhando para o centro; k 0..1 desliza e acende
-function drawBig(id,flip,k=1){const art=bigArt(id);X.save();X.globalAlpha*=.55+.45*k;X.imageSmoothingEnabled=false;
+// retrato grande (BIG medidas de lado, imagem no dobro); flip espelha no lado direito, olhando para o centro; k 0..1 desliza e acende
+function drawBig(id,flip,k=1){const art=bigArt(id);X.save();X.globalAlpha*=.55+.45*k;X.imageSmoothingEnabled=true;
   if(flip){X.translate(W,0);X.scale(-1,1)}const x=Math.round(-64-18*(1-k));
-  if(art)X.drawImage(art,x,21);
+  if(art)X.drawImage(art,x,21,BIG,BIG);
   else if(A.rostos){const f=FACEC[id];X.drawImage(...portrait(IDS.indexOf(id)),x+f[0]-FACE/2,21+f[1]-FACE/2,FACE,FACE)}
   X.restore();return art?id:''}
 // letreiro no estilo do logo: contorno azul-marinho, filete laranja e letras creme
@@ -1817,7 +1822,7 @@ function drawSelect(){
   // retrato grande (muda junto com o cursor; entra deslizando 6 quadros)
   if(selArt.id!==id)selArt={id,t:tick};const k=Math.min(1,(tick-selArt.t)/6),art=bigArt(id);
   X.save();X.globalAlpha=.55+.45*k;
-  if(art)X.drawImage(art,-64-18*(1-k),21);
+  if(art)X.drawImage(art,-64-18*(1-k),21,BIG,BIG);
   else if(A.rostos){const f=FACEC[id];X.drawImage(...portrait(IDS.indexOf(id)),-64+f[0]-FACE/2,21+f[1]-FACE/2,FACE,FACE)}
   X.restore();
   // logo
@@ -1865,7 +1870,7 @@ function drawSelect(){
 function drawIdle(id,x,y,scale,flip,t){const fr=anim(id,'idle'),i=Math.floor(t/rate(id,'idle'))%fr.length,q=fr[i],s=SC*scale;
   // enquanto a folha inteira não chegou, usa a folha pequena do parado (mesmos quadros, mesma escala)
   const small=!A[id]&&META.chars[id].idleSheet,im=small?A[id+'_parado']:A[id],o=small?small.frames[i]:q;if(!im)return;
-  X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(im,o.x,o.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
+  X.save();X.imageSmoothingEnabled=true;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(im,o.x*q.k,o.y*q.k,q.w*q.k,q.h*q.k,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
 function drawVS(){const k=Math.min(1,pt/12),kv=Math.min(1,pt/20),two=MODE==='2p';
   nightBg([[0,.3],[.5,.62],[1,.3]]);
   // retratos grandes frente a frente: 1P à esquerda, adversário espelhado à direita
@@ -1947,7 +1952,7 @@ function drawLadder(y){if(!ARC)return;const n=ARC.order.length,sz=64,gap=14,x0=W
   tagPlate(W/2-80,y+sz+18,l,fin?'#ff8a2a':SEL_GOLD,160,26)}
 function drawPose(id,name,x,y,scale,flip,t){const fr=anim(id,name);if(!A[id])return drawIdle(id,x,y,scale,flip,t);
   const i=Math.min(fr.length-1,Math.floor(t/rate(id,name))),q=fr[i],s=SC*scale;
-  X.save();X.imageSmoothingEnabled=false;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(A[id],q.x,q.y,q.w,q.h,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
+  X.save();X.imageSmoothingEnabled=true;X.translate(x,0);if(flip)X.scale(-1,1);X.drawImage(A[id],q.x*q.k,q.y*q.k,q.w*q.k,q.h*q.k,Math.round(-q.ax*s),Math.round(y-q.ay*s),q.w*s,q.h*s);X.restore()}
 /* tela final do arcade: cais ao anoitecer, retrato grande do campeão, epílogo e placar */
 function drawEnding(){const k=Math.min(1,pt/30),kt=Math.min(1,pt/45),c=CH[P1ID],cx=W-300;
   nightBg([[0,.3],[.42,.5],[1,.78]]);const art=drawBig(P1ID,false,k);
@@ -2060,7 +2065,7 @@ function update(){
 }
 
 function draw(){
-  X.imageSmoothingEnabled=true;X.clearRect(0,0,W,H);
+  if(tick%60===0)fitRS();X.setTransform(cv.width/W,0,0,cv.height/H,0,0);X.imageSmoothingEnabled=true;X.clearRect(0,0,W,H);
   if(scene==='load'){X.fillStyle='#140c1e';X.fillRect(0,0,W,H);txt('CARREGANDO...',W/2,H/2,16,'#f6e7c6','center','#120a1c','Press Start 2P',4);return}
   if(scene==='title'||scene==='options'||scene==='keys'||scene==='mode')drawTitle();
   else if(scene==='select')drawSelect();
@@ -2076,7 +2081,7 @@ let last=0,acc=0,manual=false;
 function loop(ts){if(!last)last=ts;watchSpeed(ts-last);acc+=Math.min(100,ts-last);last=ts;
   while(acc>=1000/60){if(!manual)update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
-if(/teste/.test(location.search)){window.PB={EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
+if(/teste/.test(location.search)){window.PB={get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,STORY,ABERTURA,CHAL,CAMPF,STORY_N,startStory,storyCamp,storyPre,loadStory,storyDone,get TALK(){return TALK},set modeSel(v){modeSel=v},get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},
@@ -2104,7 +2109,8 @@ cv.addEventListener('pointerdown',e=>{au();goFull();cv.focus();const r=cv.getBou
   // nos testes (?teste, menos ?teste=carga) tudo carrega antes, para PB.match poder começar qualquer luta na hora
   const boot=/teste/.test(location.search)&&!/carga/.test(location.search)?[...files,...IDS.map(i=>i+'.webp'),...IDS.map(i=>i+'_fx.png'),...ARENAS.map(a=>a.img+'.jpg')]:files;
   const [meta,...ims]=await Promise.all([fetch('assets/sprites.json').then(r=>r.json()),...boot.map(img)]);
-  META=meta;SC=META.scale||1.45;boot.forEach((f,i)=>A[f.split('.')[0]]=ims[i]);prep();scene='title';cv.focus();preloadBig();
+  META=meta;SC=META.scale||1.45;for(const c of Object.values(META.chars)){const k=c.res||1;for(const q of [...Object.values(c.anims),c.fx||{frames:[]}])for(const f of q.frames)f.k=k}
+  boot.forEach((f,i)=>A[f.split('.')[0]]=ims[i]);prep();scene='title';cv.focus();preloadBig();
   if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)prefetchAll()})();
 /* jogar offline e instalar como app (não roda nos testes nem em páginas sem service worker) */
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!/teste/.test(location.search))

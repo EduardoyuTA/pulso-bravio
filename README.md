@@ -39,6 +39,13 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Especial 2 | `↓` + `C` ou `↓ ↙ ←` + chute |
 | Agarrão (colado no adversário) | `→` ou `←` + soco forte (`A`); para escapar, `A` logo que for agarrado |
 | Supergolpe (barra SUPER cheia) | `D` |
+| Sequências (4 por lutador) | botões em ordem, por exemplo `Z` `Z` `A`; algumas começam com `→` ou `←` junto do 1º golpe (lista completa na pausa, `←` `→` troca a página) |
+| Gancho (lança o adversário no ar) | `↓` + `A` |
+| Pulo curto | `↑` junto com um golpe |
+| Contra-golpe | `↑` + `A` depois de uma defesa perfeita ou ao levantar (1 bloco de defesa) |
+| Rolar no chão / levantar depois | `→` `→` ou `←` `←` / segurar `↓` |
+| Escape (apanhando no ar) | `↓` + `F` (2 blocos de defesa) |
+| Golpe fatal (vida em 30% ou menos) | `D`, uma vez por luta, sem gastar a barra |
 | Defender | segurar `F` (botão de defesa; com `↓`, defesa agachada) ou segurar para trás |
 | Confirmar / pausar | `Enter` |
 
@@ -164,6 +171,19 @@ A tela é desenhada na definição do monitor (até 2x a medida de 1152x648, at�
 - **Emenda:** golpe normal que encosta no adversário (acertado ou defendido) pode ser interrompido por especial ou supergolpe até `CANCEL` quadros depois do impacto. Golpe que derruba não emenda.
 - **Contra-ataque:** acertar quem está no preparo ou no impacto de um golpe dá 20% a mais de dano e prende por mais 6 quadros (`CTR`). Acertar na recuperação mostra PUNIÇÃO, sem bônus.
 - Quem acerta o primeiro golpe do round ganha 8 pontos de barra SUPER.
+
+## Combate cadenciado (sequências, corpo no ar e defesa)
+
+O ritmo segue a lógica dos jogos de luta de sequência fixa, com o Mortal Kombat 11 como referência do Eduardo. Lutadores, nomes e combinações são do Pulso Bravio.
+
+- **Ritmo:** `RITMO` deixa a preparação e a recuperação dos golpes normais mais longas (soco fraco da Íris: 3+3+5 quadros virou 5+3+10), o passo mais lento e o pulo e a arrancada mais longos. A vantagem de quem acerta não muda.
+- **Sequências:** a tabela `SEQ` tem 4 por lutador, escritas como `'p k K:L'` (botões, `=animação` e as marcas `l` baixo, `o` alto, `D` derruba, `L` lança). Os botões entram numa fila, então dá para digitar tudo de uma vez.
+- **Corpo no ar:** golpe que lança (`JUG`) deixa o adversário solto no ar. Cada golpe levanta menos e a gravidade pesa mais, com limite de golpes; ao tocar o chão ninguém mais o acerta.
+- **Golpe esmagador:** gancho ou fim de sequência que pega um contra-ataque ou uma punição tira 30% a mais, com câmera lenta. Uma vez por luta para cada um dos dois (`ESM`).
+- **Barra de defesa:** 2 blocos que enchem sozinhos (`DEF`). Pagam o contra-golpe, o rolamento e o escape.
+- **Defesa perfeita:** apertar a defesa até 5 quadros antes do golpe. Não desgasta e abre o contra-golpe; errar o tempo trava a defesa perfeita por 1 segundo.
+- **Golpe fatal:** com 30% de vida ou menos, o supergolpe sai de graça uma vez por luta (`FATAL`).
+- Lutador novo precisa entrar em `SEQ` e `GANCHO`.
 
 ## Testes
 

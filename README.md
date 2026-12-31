@@ -2,9 +2,13 @@
 
 Jogo de luta 2D no estilo fliperama dos anos 90, com lutadores em alta definição e duas arenas em pixel art: **Porto de Manaus ao pôr do sol** e **Pátio das Oficinas após a chuva**. Roda direto no navegador (HTML5 Canvas, sem instalar nada).
 
-**Jogar online:** https://claude.ai/artifact/SdnkLtebzzVbpubuidMAgL
+**Jogar online:** https://eduardoyuta.github.io/pulso-bravio/
 
 ![Tela de luta](telas/03-luta.png)
+
+| Início | Seleção | Lista de golpes na pausa |
+|---|---|---|
+| ![Início](telas/01-inicio.png) | ![Seleção](telas/02-selecao.png) | ![Sequências](telas/04-sequencias.png) |
 
 ## Como jogar
 
@@ -98,6 +102,24 @@ Na primeira visita o jogo guarda os menus no aparelho e baixa só os dois lutado
 Todos têm agarrão (3 quadros: aproximação, agarrão e lançamento). As artes do agarrão e do especial 2 entram com
 `codigo/importar_golpes.py` (ver o cabeçalho do script).
 
+### Sequências
+
+Teclas do modo 1 jogador: `Z` soco, `A` soco forte, `X` chute, `S` chute forte. A sequência 2 de todos os lutadores lança o adversário no ar. A lista da pausa diz o efeito de cada sequência.
+
+| Lutador | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| **Íris** | Correnteza: `Z` `Z` `A` | Rebojo: `A` `Z` `S` | Remanso: `→` + `X` `Z` `A` | Pé na Água: `←` + `S` `X` |
+| **Breu** | Bate-estaca: `Z` `A` | Guindaste: `A` `S` | Carga Pesada: `→` + `X` `A` | Porão: `←` + `S` `X` |
+| **Dália** | Ginga: `Z` `X` `S` | Armada: `X` `X` `S` | Martelo de Roda: `→` + `X` `S` | Rasteira Dupla: `←` + `S` `X` `S` |
+| **Brasa** | Fagulha: `Z` `Z` `A` | Fogo Alto: `A` `Z` `S` | Cinza Quente: `→` + `X` `A` | Braseiro: `←` + `S` `Z` `X` |
+| **Faísca** | Choque: `X` `X` `S` | Alta Tensão: `Z` `Z` `S` | Fase Dupla: `→` + `S` `X` `Z` | Fio Terra: `←` + `X` `X` |
+| **Garança** | Maresia: `X` `X` | Onda Alta: `Z` `X` `S` | Ressaca: `→` + `S` `Z` `S` | Contracorrente: `←` + `X` `S` |
+| **Lastro** | Proa: `Z` `A` | Cabrestante: `A` `X` `S` | Quebra-mar: `→` + `X` `A` | Casco: `←` + `S` `X` |
+| **Pulso** | Batimento: `Z` `Z` `X` | Sístole: `X` `Z` `S` | Diástole: `→` + `X` `X` `A` | Arritmia: `←` + `S` `X` `S` |
+| **Elástica** | Estica e Puxa: `Z` `Z` `A` | Ricochete: `A` `X` `S` | Mola: `→` + `S` `A` | Laçada: `←` + `X` `Z` `X` |
+| **Matinta** | Asa Curta: `Z` `X` `A` | Revoada: `X` `Z` `S` | Rasante: `→` + `S` `X` | Agouro: `←` + `X` `A` |
+| **Umbra** | Penumbra: `Z` `Z` `A` | Ascensão: `A` `X` `S` | Véu: `→` + `X` `S` | Fenda: `←` + `S` `Z` `X` |
+
 ## Estrutura
 
 ```
@@ -105,7 +127,7 @@ jogo/            O jogo em si (index.html + assets/)
   assets/        Cenário, telas de título/seleção, sprites (.webp), efeitos e sprites.json
 codigo/          Scripts Python (Pillow) de importação de artes, caixas de combate e geração de telas
 testes/          Testes automáticos de combate (Node + Playwright)
-telas/           Capturas das telas de início, seleção e luta
+telas/           Capturas das telas de início, seleção, luta e lista de golpes
 artes/           Artes originais
   Pulso-Bravio-Artes/<Lutador>/
     animacoes.json   Lista de animações (célula 384x320, origem nos pés em 192,290)

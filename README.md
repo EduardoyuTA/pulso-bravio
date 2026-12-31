@@ -126,7 +126,28 @@ artes/           Artes originais
 - Os números da física ficam em `PHYS` e o peso de cada lutador em `MASS`, no `index.html`. O passo acelera e freia em poucos quadros, o golpe dado andando leva o embalo, o pulo tem 3 quadros de preparo no chão (dá para escolher a direção neles), o pouso tem 2 quadros sem golpear (4 depois de golpe aéreo, mas dá para defender) e quem é derrubado quica uma vez e desliza.
 - Lutador pesado (Breu, Lastro) recua menos e cede menos no empurra-empurra.
 - Cada arena tem a sua luz (`luz` em `ARENAS`): posição da fonte, cor do ambiente, contorno aceso e inclinação da sombra. Com `molhado: true` o piso reflete os lutadores. A sombra é a silhueta do próprio quadro.
-- Em aparelho lento os efeitos baixam sozinhos (`FXQ`), sem mudar a jogabilidade.
+- Em aparelho lento os efeitos baixam sozinhos (primeiro `GXQ`, depois `FXQ`), sem mudar a jogabilidade.
+
+### Motor de luz (`jogo/graficos.js`)
+
+A luta é desenhada em WebGL2, sem bibliotecas e sem arte nova: os mapas são calculados na placa de vídeo a partir dos sprites e cenários que já existem. Sem placa de vídeo, ou se algo falhar, o jogo usa o desenho 2D anterior.
+
+| Efeito | O que faz na luta |
+| --- | --- |
+| Ruído procedural | Névoa, poças, variação do piso, nuvens e brilho da água |
+| Mapa de normais | Relevo dos lutadores e do cenário, que reage à posição da luz |
+| Mapa de rugosidade | Latão e cabelo brilham, tecido fica fosco, poça espelha |
+| Oclusão ambiental | Escurece dobras, encontros do corpo e o contato dos pés com o chão |
+| Céu HDRI | Panorama em alta faixa feito do céu da própria arena; ilumina e reflete nos lutadores |
+| Sombras suaves | A penumbra abre com a distância do pé e a altura do pulo; um lutador faz sombra no outro |
+| Reflexo plano | O piso espelha o cenário; no pátio molhado, também os lutadores |
+| Dispersão interna | A pele fina deixa passar luz avermelhada |
+| Partículas | Brasas e fumaça nos golpes, rastro nos projéteis, gotas no piso molhado |
+| Luz volumétrica | Raios do sol no porto e cones das lâmpadas no pátio, tapados pelos lutadores |
+| Desfoque de movimento | Rastro em arrancadas, pulos, golpes e projéteis; o desenho principal continua nítido |
+| Correção de cor | Tom próprio de cada arena, com queda de saturação no nocaute |
+
+Os valores de cada arena ficam em `gx`, dentro de `ARENAS`. Arena nova precisa dessa entrada. Para ver o motor num navegador sem placa de vídeo: `index.html?teste&gx=1`.
 
 ## Arrancada, emenda e contra-ataque
 

@@ -203,7 +203,7 @@ python codigo/importar_artes.py artes/Pulso-Bravio-Artes jogo/assets
 
 O script junta as folhas de cada lutador em um `.webp`, escala 1,45x, atualiza `jogo/assets/sprites.json` e recalcula as áreas atingíveis de cada quadro (`codigo/caixas_combate.py`).
 
-Em seguida, redesenhe os quadros em alta definição (traço liso, tinta interna mais leve, pele mais natural). As artes originais em `artes/` não mudam, e as medidas, caixas e alcances do jogo também não: o campo `res` de `sprites.json` diz quantos pixels da folha há por medida.
+Em seguida, redesenhe os quadros em alta definição (traço liso, tinta interna mais leve, pele mais natural) e com acabamento realista (degradê, volume e textura de pele e tecido, em `codigo/realismo.py`; a força fica em `REALISMO`, no `realcar_sprites.py`). As artes originais em `artes/` não mudam, e as medidas, caixas e alcances do jogo também não: o campo `res` de `sprites.json` diz quantos pixels da folha há por medida.
 
 ```bash
 pip install openvino onnx scipy numpy

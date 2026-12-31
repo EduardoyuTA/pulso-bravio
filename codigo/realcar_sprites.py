@@ -1,5 +1,5 @@
-"""Redesenha os sprites em alta definição: traço liso no lugar do serrilhado, tinta interna mais leve
-e pele com cor mais natural. O desenho, as poses e as medidas do jogo não mudam.
+"""Redesenha os sprites em alta definição: traço liso no lugar do serrilhado, sombra em degradê,
+volume, textura (realismo.py) e pele com cor mais natural. O desenho, as poses e as medidas do jogo não mudam.
 
 Uso (na raiz do repositório, depois de importar_artes.py e antes de otimizar_sprites.py):
     pip install openvino onnx scipy numpy pillow
@@ -20,9 +20,11 @@ import hashlib, json, os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+from realismo import realismo
 
 RES = 2
 CORRIGE, TINTA, PELE, BORDA = .45, .35, .3, 8   # volta das cores originais, alívio das linhas pretas, pele, margem
+REALISMO, REALISMO_RETRATO = 1., .7   # força do acabamento de realismo.py nos quadros de luta e nos retratos
 COM_FRANJA = {'brasa'}   # folhas com resto do fundo branco no contorno
 NETS = {}
 CACHE = os.path.join(tempfile.gettempdir(), 'pulso-realce')
@@ -105,7 +107,8 @@ def retratos(models):
     def liso(im, lado):   # a arte tem pixel de 2x2: entra pela metade e sai no dobro
         a = np.array(im.convert('RGB')).astype(np.float32) / 255; h = (im.width + 1) // 2
         o = pele(x4(net(models, 'realesrgan-x4plus'), rs(a, (h, h), Image.BOX)))
-        return Image.fromarray((np.clip(o, 0, 1) * 255 + .5).astype(np.uint8)).resize((lado, lado), Image.LANCZOS)
+        o = Image.fromarray((np.clip(o, 0, 1) * 255 + .5).astype(np.uint8)).convert('RGBA')
+        return realismo(o, 0, 0, REALISMO_RETRATO).convert('RGB').resize((lado, lado), Image.LANCZOS)
     def grava(im, nome):
         p = os.path.join(CACHE, 'r.png'); im.save(p)
         subprocess.run(['cwebp', '-quiet', '-q', '90', '-m', '6', '-sharp_yuv', p, '-o', os.path.join(rt.OUT, nome)], check=True)
@@ -157,7 +160,9 @@ def main(models, assets, ids):
                 key = hashlib.sha1(q.tobytes() + repr((w, h, corpo, CORRIGE, TINTA, PELE)).encode()).hexdigest()
                 jobs[x, y] = (q, models, corpo, os.path.join(CACHE, key + '.png'))
             new = Image.new('RGBA', (im.width * RES, im.height * RES))
-            for (x, y), p in zip(jobs, map(job, jobs.values())): new.paste(Image.open(p), (x * RES, y * RES))
+            pes = {(f['x'], f['y']): (f['ax'] * RES, f['ay'] * RES) for f in frames}
+            for (x, y), p in zip(jobs, map(job, jobs.values())):
+                q = Image.open(p); new.paste(realismo(q, *pes[x, y], REALISMO) if corpo else q, (x * RES, y * RES))
             if corpo: new.save(sheet, lossless=True, method=4)
             else: new.save(sheet, optimize=True)
         c['res'] = RES; c.pop('opt', None)

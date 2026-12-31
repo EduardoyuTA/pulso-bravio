@@ -101,7 +101,7 @@ void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
     float sh=d*mix(.7,1.,ao);
     vec3 amb=mix(vec3(1),env(eN,5.),.3);
     float feet=1.-.2*smoothstep(.5,1.,uv.y);
-    col=b*(amb*mix(.42,.82,ao)*feet+uKey*sh*.52);
+    col=b*(amb*mix(.46,.88,ao)*feet+uKey*sh*.52);
     // brilho: reflexo da luz e do céu, conforme a rugosidade
     vec3 hv=normalize(L+V);float gl=(1.-rough)*(1.-rough);
     col+=uKey*pow(max(dot(n,hv),0.),mix(70.,8.,rough))*gl*.9*(1.-os);
@@ -112,7 +112,7 @@ void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
     float thin=1.-textureLod(uT0,uv,4.+log2(uK)).a;
     col+=sk*uKey*vec3(1.,.3,.16)*(thin*thin*(.45+.55*max(0.,-L.z)+.4*max(dot(n.xy,L.xy),0.))*.85+smoothstep(.0,.25,d)*smoothstep(.6,.25,d)*.1);
     // contorno aceso do lado da luz, com 2 medidas do desenho e esmaecendo para dentro
-    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-(at(t+vec2(sd,-1.)*uK).a+at(t+vec2(2.2*sd,-2.2)*uK).a)*.5)*(1.-.6*os)*.42;
+    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-(at(t+vec2(sd,-1.)*uK).a+at(t+vec2(2.2*sd,-2.2)*uK).a)*.5)*(1.-.6*os)*.28;
     for(int k=0;k<uNL;k++){vec3 q=vec3(uLP[k].xy-wp,70.);float a=max(0.,1.-length(q.xy)/uLP[k].z);a*=a;vec3 l=normalize(q);
       col+=uLC[k]*a*(mix(b,vec3(lum(b)),.25)*(.2+1.7*max(dot(n,l),0.))+pow(max(dot(n,normalize(l+V)),0.),24.)*gl*.8);}
     col=mix(col,vec3(1.),uFlash)*mix(1.,.8,uDim);col*=c.a;}

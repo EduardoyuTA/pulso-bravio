@@ -17,6 +17,7 @@ Lutador em alta definição (campo "res", ver realcar_sprites.py) é gravado com
 Precisa do cwebp (pacote "webp" no Linux, "brew install webp" no Mac).
 """
 import json, os, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 NEAR = 20  # 0 = mais compressão, 100 = sem perda; 20 erra no máximo ~8 de 255 por canal
@@ -27,14 +28,15 @@ def cwebp(png, out):
 
 
 def cwebp_hd(png, out):
-    subprocess.run(['cwebp', '-quiet', '-q', '90', '-alpha_q', '100', '-m', '6', '-sharp_yuv', png, '-o', out], check=True)
+    subprocess.run(['cwebp', '-quiet', '-q', '90', '-alpha_q', '100', '-m', '4', '-sharp_yuv', '-mt', png, '-o', out], check=True)
 
 
 def main(assets):
     path = os.path.join(assets, 'sprites.json')
     meta = json.load(open(path, encoding='utf-8'))
     tmp = tempfile.mkdtemp()
-    for cid, c in meta['chars'].items():
+    def um(par):
+        cid, c = par
         sheet = os.path.join(assets, c['sheet'])
         k = c.get('res', 1); enc = cwebp_hd if k > 1 else cwebp
         im = Image.open(sheet).convert('RGBA')
@@ -54,6 +56,7 @@ def main(assets):
             enc(p, sheet); c['opt'] = NEAR
         print(f'{cid:8s} {before // 1024:5d} KB -> {os.path.getsize(sheet) // 1024:5d} KB'
               f'  (parado {os.path.getsize(os.path.join(assets, cid + "_parado.webp")) // 1024} KB)')
+    with ThreadPoolExecutor(os.cpu_count()) as ex: list(ex.map(um, meta['chars'].items()))
     json.dump(meta, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
 
 

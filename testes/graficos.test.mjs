@@ -26,7 +26,7 @@ await test(pg,'O motor liga e desenha as duas arenas sem erro de WebGL, nos dois
   for(const q of [2,1])for(const a of [0,1]){PB.GXQ=q;H.go('dalia','lastro',a);H.st(3);PB.draw();r.push(!!PB.GX&&!PB.GX.error()&&H.px(500,300,60,60).some(v=>v>30))}PB.GXQ=2;return r.every(Boolean)||r});
 
 await test(pg,'Mapas de todo o elenco: normais apontam para fora dos dois lados, rugosidade e oclusão variam',()=>{const bad=[];
-  for(const id of Object.keys(PB.CH)){const fr=PB.frames(id,'idle')[0],d=PB.GX.readMap(PB.sheet(id),fr),w=fr.w,h=fr.h,al=PB.silBuf(id,fr,'#000000').getContext('2d').getImageData(0,0,w,h).data;
+  for(const id of Object.keys(PB.CH)){const fr=PB.frames(id,'idle')[0],d=PB.GX.readMap(PB.sheet(id),fr),w=fr.w*fr.k,h=fr.h*fr.k,al=PB.silBuf(id,fr,'#000000').getContext('2d').getImageData(0,0,w,h).data;
     let L=0,R=0,nl=0,nr=0,r0=255,r1=0,a0=255,a1=0;for(let y=0;y<h;y++){let x0=-1,x1=-1;for(let x=0;x<w;x++)if(al[(y*w+x)*4+3]>127){if(x0<0)x0=x;x1=x;const i=(y*w+x)*4;r0=Math.min(r0,d[i+2]);r1=Math.max(r1,d[i+2]);a0=Math.min(a0,d[i+3]);a1=Math.max(a1,d[i+3])}
       if(x1-x0>20){L+=d[(y*w+x0+2)*4]-127.5;nl++;R+=d[(y*w+x1-2)*4]-127.5;nr++}}
     if(!(L/nl<-20&&R/nr>20&&r1-r0>50&&a1-a0>30))bad.push([id,L/nl,R/nr,r1-r0,a1-a0])}return !bad.length||bad});
@@ -46,6 +46,14 @@ await test(pg,'O motor não muda a luta: mesma sorte, mesmo resultado com ele li
 
 await test(pg,'A memória dos mapas tem limite',()=>{let n=0;H.go('iris','breu',0);for(const id of ['iris','breu','dalia'])for(const a of ['idle','walk','jab','strong','kick','hkick','jump','hit','ko','win'])for(const fr of PB.frames(id,a)){PB.GX.readMap(PB.sheet(id),fr);n++}
   return n>0&&PB.GX.cacheCount<=PB.GX.CMAX&&!PB.GX.error()||{n,c:PB.GX.cacheCount}});
+
+await test(pg,'Folhas em alta definição: todo quadro cabe na folha e cai no mesmo lugar em qualquer definição de tela',()=>{const bad=[];
+  for(const id of Object.keys(PB.CH)){const c=PB.META.chars[id],im=PB.sheet(id);if(c.res!==2)bad.push(id+' sem res');
+    for(const n in c.anims)for(const f of c.anims[n].frames)if((f.x+f.w)*f.k>im.width||(f.y+f.h)*f.k>im.height)bad.push(id+' '+n)}
+  const cv=document.getElementById('c'),r=[];for(const s of [1,2]){PB.RS=s;H.go('breu','iris',0);H.st(2);PB.draw();r.push([cv.width,PB.GX.canvas.width],H.px(...[380,430,60,60].map(v=>v*s)))}PB.RS=1;
+  if(r[0].join()!=='1152,1152'||r[2].join()!=='2304,2304'||r[1].some((v,i)=>Math.abs(v-r[3][i])>6))bad.push(r);return !bad.length||bad});
+
+await test(pg,'Em aparelho lento a definição da tela cai antes do motor de luz',()=>{H.go('iris','breu',0);PB.GXQ=2;PB.FXQ=2;PB.RS=2;for(let i=0;i<200;i++)PB.watchSpeed(40);const r=[PB.RS,PB.GXQ,PB.FXQ].join();PB.RS=1;return r==='1,2,2'||r});
 
 await test(pg,'Em aparelho lento baixa primeiro o motor de luz e só depois os efeitos 2D',()=>{H.go('iris','breu',0);PB.GXQ=2;PB.FXQ=2;const run=n=>{for(let i=0;i<n;i++)PB.watchSpeed(40);return PB.GXQ+''+PB.FXQ},r=[run(200),run(200),run(200)];PB.GXQ=2;PB.FXQ=2;return r[0]==='12'&&r[1]==='02'&&r[2]==='01'||r});
 

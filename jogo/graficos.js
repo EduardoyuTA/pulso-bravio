@@ -16,7 +16,9 @@
     11 desfoque de movimento FS_FIGHTER e FS_SPRITE: rastro atrás do desenho, que continua nítido
     12 correção de cor      FS_FINAL: exposição, curva, tom de sombras e luzes por arena
 
-   A luz é calculada por pixel do desenho (texelFetch) e em degraus com pontilhado, para seguir sendo pixel art. */
+   Os lutadores vêm em alta definição: fr.k diz quantos pixels da folha há por medida do desenho (uK nos programas), e a luz
+   neles é contínua. O cenário, que é pixel art, segue com a luz em degraus pontilhados.
+   s.rs é a definição da tela: as camadas crescem com ela, mas os programas continuam contando em 1152x648. */
 (function(){
 'use strict';
 const W=1152,H=648,NL=6;
@@ -41,25 +43,25 @@ const LIGHTS=`uniform int uNL;uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];
 `;
 
 /* relevo de um quadro do lutador: volume arredondado a partir do contorno, mais o detalhe do desenho */
-const FS_HEIGHT=HEAD+LIB+`in vec2 p;uniform sampler2D uT0;uniform vec2 uSize;out vec4 o;
-float cov(float l,float r){float s=0.;for(int i=0;i<8;i++){float a=float(i)*.7853982;vec2 q=(p+vec2(cos(a),sin(a))*r)/uSize;
-  s+=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?0.:textureLod(uT0,q,l).a;}return s/8.;}
-void main(){vec4 c=textureLod(uT0,p/uSize,0.),d=textureLod(uT0,p/uSize,1.);
+const FS_HEIGHT=HEAD+LIB+`in vec2 p;uniform sampler2D uT0;uniform vec2 uSize;uniform float uK;out vec4 o;
+float cov(float l,float r){float s=0.;for(int i=0;i<8;i++){float a=float(i)*.7853982;vec2 q=(p+vec2(cos(a),sin(a))*r*uK)/uSize;
+  s+=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?0.:textureLod(uT0,q,l+log2(uK)).a;}return s/8.;}
+void main(){vec4 c=textureLod(uT0,p/uSize,0.),d=textureLod(uT0,p/uSize,1.+log2(uK));
   float a=cov(1.,3.)*.22+cov(2.,6.)*.33+cov(3.,13.)*.45;
   float h=clamp(a*a*.8+lum(d.rgb/max(d.a,.01))*.13+lum(c.rgb/max(c.a,.01))*.05,0.,1.)*c.a;
   float v=h*255.;o=vec4(floor(v)/255.,fract(v),0,1);}`;
-const FS_MAPS=HEAD+LIB+`in vec2 p;uniform sampler2D uT0,uT1,uNoise;uniform vec2 uSize;out vec4 o;
+const FS_MAPS=HEAD+LIB+`in vec2 p;uniform sampler2D uT0,uT1,uNoise;uniform vec2 uSize;uniform float uK;out vec4 o;
 float ht(ivec2 i){i=clamp(i,ivec2(0),ivec2(uSize)-1);vec2 v=texelFetch(uT1,i,0).rg;return v.x+v.y/255.;}
 void main(){ivec2 i=ivec2(p);vec4 c=texelFetch(uT0,i,0);vec3 b=c.rgb/max(c.a,.01);float h=ht(i);
-  float dx=0.,dy=0.;for(int k=-1;k<=1;k++){dx+=ht(i+ivec2(2,k*2))-ht(i+ivec2(-2,k*2));dy+=ht(i+ivec2(k*2,2))-ht(i+ivec2(k*2,-2));}
+  int e=int(2.*uK);float dx=0.,dy=0.;for(int k=-1;k<=1;k++){dx+=ht(i+ivec2(e,k*e))-ht(i+ivec2(-e,k*e));dy+=ht(i+ivec2(k*e,e))-ht(i+ivec2(k*e,-e));}
   vec3 n=normalize(vec3(-dx*3.1,-dy*3.1,1.));
   // cavidades: quanto a vizinhança é mais alta que este ponto
-  float oc=0.;for(int k=0;k<12;k++){float a=float(k)*2.399,r=2.+float(k)*.9;oc+=max(0.,ht(i+ivec2(vec2(cos(a),sin(a))*r))-h);}
+  float oc=0.;for(int k=0;k<12;k++){float a=float(k)*2.399,r=2.+float(k)*.9;oc+=max(0.,ht(i+ivec2(vec2(cos(a),sin(a))*r*uK))-h);}
   float ao=clamp(1.-oc*.62,.35,1.);
   float mx=max(b.r,max(b.g,b.b)),mn=min(b.r,min(b.g,b.b)),sat=(mx-mn)/max(mx,.01),l=lum(b);
   float metal=smoothstep(.45,.75,sat)*smoothstep(.5,.75,b.r)*smoothstep(.35,.6,b.g)*smoothstep(.5,.25,b.b);
   float hair=smoothstep(.22,.08,l),r=.74;r=mix(r,.42,hair);r=mix(r,.22,metal);
-  r+=(texture(uNoise,p/64.).g-.5)*.22;
+  r+=(texture(uNoise,p/64./uK).g-.5)*.22;
   o=vec4(n.xy*.5+.5,clamp(r,.05,1.),ao);}`;
 /* os mesmos mapas para a arte do cenário, com o piso tratado à parte */
 const FS_ARENA=HEAD+LIB+`in vec2 p;uniform sampler2D uT0,uNoise;uniform vec2 uSize;uniform vec4 uFloor;out vec4 o;
@@ -75,8 +77,8 @@ void main(){float fl=step(uFloor.x,p.y)*step(p.y,uFloor.y);
 
 /* lutador iluminado; uSil.a>0 desenha só a silhueta (rastros) */
 const FS_FIGHTER=HEAD+LIB+ENV+LIGHTS+`in vec2 w;uniform sampler2D uT0,uT1,uOther;uniform vec2 uSize;
-uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform vec2 uVel,uOSize;uniform float uAlpha,uFlash,uSwing,uDim;uniform int uTaps;out vec4 o;
-vec4 at(vec2 t){ivec2 i=ivec2(floor(t));if(i.x<0||i.y<0||i.x>=int(uSize.x)||i.y>=int(uSize.y))return vec4(0);return texelFetch(uT0,i,0);}
+uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform vec2 uVel,uOSize;uniform float uAlpha,uFlash,uSwing,uDim;uniform float uK;uniform int uTaps;out vec4 o;
+vec4 at(vec2 t){if(t.x<0.||t.y<0.||t.x>uSize.x||t.y>uSize.y)return vec4(0);return textureLod(uT0,t/uSize,0.);}
 void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
   if(uSil.a>0.){o=vec4(uSil.rgb,1.)*c.a*uSil.a;return;}
   // desfoque de movimento: o corpo pela velocidade, o braço ou a perna pelo arco do golpe
@@ -87,19 +89,19 @@ void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
     sm*=2./float(uTaps);sm/=max(1.,sm.a);}
   if(c.a<.01&&sm.a<.01)discard;
   vec3 col=vec3(0);
-  if(c.a>.01){ivec2 i=ivec2(floor(t));vec2 tc=vec2(i)+.5,uv=tc/uSize;vec4 m=texelFetch(uT1,i,0);
+  if(c.a>.01){vec2 tc=t,uv=t/uSize;vec4 m=textureLod(uT1,uv,0.);
     vec2 wp=uPos.xy+(tc-uAnc.xy)*uPos.w*vec2(uPos.z,1.);
     vec3 n=vec3(m.xy*2.-1.,0.);n.z=sqrt(max(.02,1.-dot(n.xy,n.xy)));n.x*=uPos.z;float rough=m.z,ao=m.w;
-    vec3 b=c.rgb/c.a;float dz=(bayer(tc)-.5)*.7;
+    vec3 b=c.rgb/c.a;
     vec3 L=normalize(vec3(clamp((uSun.xy-wp)/420.,vec2(-1.2),vec2(1.2)),uSun.z)),V=vec3(0,0,1),eN=vec3(n.x,-n.y,n.z);
     // sombra suave do outro lutador quando ele está entre este e a luz
     vec2 ot=(wp+L.xy*46.-uOPos.xy)*vec2(uOPos.z,1.)/uOPos.w+uOAnc.xy;ot/=uOSize;
-    float os=(ot.x>0.&&ot.y>0.&&ot.x<1.&&ot.y<1.)?textureLod(uOther,ot,4.).a:0.;
+    float os=(ot.x>0.&&ot.y>0.&&ot.x<1.&&ot.y<1.)?textureLod(uOther,ot,4.+log2(uK)).a:0.;
     float d=clamp((dot(n,L)+.38)/1.38,0.,1.)*(1.-.7*os);
-    float sh=d*mix(.7,1.,ao);sh=floor(sh*10.+dz+.5)/10.;ao=floor(ao*8.+dz+.5)/8.;
+    float sh=d*mix(.7,1.,ao);
     vec3 amb=mix(vec3(1),env(eN,5.),.3);
     float feet=1.-.2*smoothstep(.5,1.,uv.y);
-    col=b*(amb*mix(.5,.92,ao)*feet+uKey*sh*.38);
+    col=b*(amb*mix(.46,.88,ao)*feet+uKey*sh*.52);
     // brilho: reflexo da luz e do céu, conforme a rugosidade
     vec3 hv=normalize(L+V);float gl=(1.-rough)*(1.-rough);
     col+=uKey*pow(max(dot(n,hv),0.),mix(70.,8.,rough))*gl*.9*(1.-os);
@@ -107,22 +109,22 @@ void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
     col+=env(reflect(-V,n)*vec3(1,-1,1),rough*6.)*fr*mix(1.,.15,rough)*.55*ao;
     // dispersão interna: pele fina deixa passar luz vermelha, e a borda da sombra fica quente
     float sk=smoothstep(.3,.5,b.r)*smoothstep(.02,.1,b.r-b.g)*smoothstep(.0,.06,b.g-b.b)*smoothstep(.62,.45,(b.r-b.b)/max(b.r,.01));
-    float thin=1.-textureLod(uT0,uv,4.).a;
+    float thin=1.-textureLod(uT0,uv,4.+log2(uK)).a;
     col+=sk*uKey*vec3(1.,.3,.16)*(thin*thin*(.45+.55*max(0.,-L.z)+.4*max(dot(n.xy,L.xy),0.))*.85+smoothstep(.0,.25,d)*smoothstep(.6,.25,d)*.1);
-    // contorno aceso do lado da luz, com 2 pixels do desenho
-    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-at(t+vec2(2.*sd,-2.)).a)*(1.-.6*os)*.62;
-    for(int k=0;k<uNL;k++){vec3 q=vec3(uLP[k].xy-wp,70.);float a=max(0.,1.-length(q.xy)/uLP[k].z);a=floor(a*a*9.+dz+.5)/9.;vec3 l=normalize(q);
+    // contorno aceso do lado da luz, com 2 medidas do desenho e esmaecendo para dentro
+    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-(at(t+vec2(sd,-1.)*uK).a+at(t+vec2(2.2*sd,-2.2)*uK).a)*.5)*(1.-.6*os)*.28;
+    for(int k=0;k<uNL;k++){vec3 q=vec3(uLP[k].xy-wp,70.);float a=max(0.,1.-length(q.xy)/uLP[k].z);a*=a;vec3 l=normalize(q);
       col+=uLC[k]*a*(mix(b,vec3(lum(b)),.25)*(.2+1.7*max(dot(n,l),0.))+pow(max(dot(n,normalize(l+V)),0.),24.)*gl*.8);}
     col=mix(col,vec3(1.),uFlash)*mix(1.,.8,uDim);col*=c.a;}
   vec4 f=vec4(col,c.a);f+=sm*(1.-c.a)*vec4(vec3(.95),1.)*.8;o=f*uAlpha;}`;
 
-const FS_SCENE=HEAD+LIB+LIGHTS+`in vec2 p;uniform sampler2D uT0,uT1,uLayer,uNoise,uA0,uA1;uniform vec3 uCam,uKey;uniform vec4 uFloor,uSun,uF0,uF1,uN0,uN1;uniform vec2 uS0,uS1;
+const FS_SCENE=HEAD+LIB+LIGHTS+`in vec2 p;uniform sampler2D uT0,uT1,uLayer,uNoise,uA0,uA1;uniform vec3 uCam,uKey;uniform vec4 uFloor,uSun,uF0,uF1,uN0,uN1;uniform vec2 uS0,uS1,uKs;
 uniform float uTick,uDim,uHor,uIncl,uWet;uniform int uArena,uTaps;out vec4 o;
 const vec2 R=vec2(${W}.,${H}.);const float G=592.;
 // uFn = x, altura do pé, lado, deitado ; uNn = âncora, escala
-float shadowOf(sampler2D s,vec4 f,vec4 a,vec2 sz,vec2 w){float air=min(1.,f.y/320.),k=1.-air*.35,c=clamp((uSun.x-f.x)/140.,-1.,1.)*uIncl;
+float shadowOf(sampler2D s,vec4 f,vec4 a,vec2 sz,float K,vec2 w){float air=min(1.,f.y/320.),k=1.-air*.35,c=clamp((uSun.x-f.x)/140.,-1.,1.)*uIncl;
   float v=(w.y-G-2.)/(.2*k);if(v>0.)return 0.;vec2 t=vec2(f.z*(w.x-f.x-c*v)/k,v)/a.z+a.xy;
-  float r=1.+abs(v)*.026+air*9.,s0=0.; // penumbra: cresce com a distância até o pé e com a altura do pulo
+  float r=(1.+abs(v)*.026+air*9.)*K,s0=0.; // penumbra: cresce com a distância até o pé e com a altura do pulo
   for(int i=0;i<uTaps;i++){float an=float(i)*2.399+bayer(floor(w/2.))*6.28,q=sqrt((float(i)+.5)/float(uTaps));vec2 u=(t+vec2(cos(an),sin(an))*r*q)/sz;
     if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)s0+=textureLod(s,u,log2(r)*.7).a;}
   return s0/float(uTaps)*(1.-air*.6)*mix(1.,.55,clamp(-v/400.,0.,1.));}
@@ -147,7 +149,7 @@ void main(){vec2 w=clamp((p-uCam.yz)/uCam.x,vec2(.5),R-.5),q=w;float inW=0.;
     vec3 rf=vec3(0);for(int i=0;i<4;i++)rf+=textureLod(uT0,vec2(mq.x,mq.y+(float(i)-1.5)*m.z*16.)/R,1.+m.z*4.).rgb*.25;
     c=mix(c,rf*1.1,F);
     if(uArena==0)c+=uKey*exp(-pow((w.x-uSun.x+110.+n.x*90.)/150.,2.))*(1.-m.z)*b.r*.34*(.8+.2*sin(w2.y*.3+uTick*.03));}
-  float s=max(shadowOf(uA0,uF0,uN0,uS0,w),shadowOf(uA1,uF1,uN1,uS1,w))*step(uFloor.x,w.y);s=floor(s*9.+dz+.5)/9.;
+  float s=max(shadowOf(uA0,uF0,uN0,uS0,uKs.x,w),shadowOf(uA1,uF1,uN1,uS1,uKs.y,w))*step(uFloor.x,w.y);s=floor(s*9.+dz+.5)/9.;
   c*=mix(vec3(1),vec3(.2,.13,.3),s);
   float oc=max(contact(uF0,w),contact(uF1,w));oc=floor(oc*7.+dz+.5)/7.;c*=mix(vec3(1),vec3(.22,.15,.28),oc);
   // reflexo plano dos lutadores no piso molhado
@@ -163,7 +165,7 @@ void main(){vec2 w=clamp((p-uCam.yz)/uCam.x,vec2(.5),R-.5),q=w;float inW=0.;
 const FS_LAYER=HEAD+`in vec2 p;uniform sampler2D uT0;uniform vec2 uSize;out vec4 o;void main(){o=texture(uT0,p/uSize);}`;
 /* quadro de efeito (projétil, golpe de investida) com brilho acima de 1 e rastro na direção do movimento */
 const FS_SPRITE=HEAD+`in vec2 w;uniform sampler2D uT0;uniform vec4 uPos,uFr;uniform vec2 uSc,uSize,uVel;uniform float uAlpha,uGain;out vec4 o;
-vec4 at(vec2 t){t=floor(t);if(t.x<0.||t.y<0.||t.x>=uFr.z||t.y>=uFr.w)return vec4(0);return texelFetch(uT0,ivec2(uFr.xy+t),0);}
+vec4 at(vec2 t){if(t.x<0.||t.y<0.||t.x>uFr.z||t.y>uFr.w)return vec4(0);return textureLod(uT0,(uFr.xy+t)/vec2(textureSize(uT0,0)),0.);}
 void main(){vec2 t=(w-uPos.xy)/uSc+uPos.zw;vec4 c=at(t),s=vec4(0);for(int k=1;k<=6;k++)s+=at(t+uVel/uSc*float(k)*.55)*(1.-float(k)*.12);s*=.13;
   vec4 f=c+s*(1.-c.a);float l=max(f.r,max(f.g,f.b));f.rgb*=1.+uGain*l*l;o=f*uAlpha;}`;
 const FS_RECTS=HEAD+`in vec4 c;out vec4 o;void main(){o=c;}`;
@@ -229,14 +231,18 @@ function create(opt){opt=opt||{};
   function tex(min,mag,wrap){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,min);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,mag);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap||gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap||gl.CLAMP_TO_EDGE);return t}
-  function upload(src,mips){const t=tex(mips?gl.LINEAR_MIPMAP_LINEAR:gl.NEAREST,mips?gl.LINEAR:gl.NEAREST);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  function upload(src,mips){const t=tex(mips?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR,gl.LINEAR);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(mips)gl.generateMipmap(gl.TEXTURE_2D);return t}
   function target(w,h,hdr,lin){const t=tex(lin?gl.LINEAR:gl.NEAREST,lin?gl.LINEAR:gl.NEAREST);
     if(hdr&&HDR)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,w,h}}
-  const bind=t=>{gl.bindFramebuffer(gl.FRAMEBUFFER,t?t.f:null);gl.viewport(0,0,t?t.w:W,t?t.h:H)};
+  const bind=t=>{gl.bindFramebuffer(gl.FRAMEBUFFER,t?t.f:null);gl.viewport(0,0,t?t.w:cv.width,t?t.h:cv.height)};
   const vao=gl.createVertexArray(),full=()=>{gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLES,0,3)},quad=()=>{gl.bindVertexArray(vao);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
-  const LAY=target(W,H,true,true),SC1=target(W,H,true,true),VOL=target(W/4,H/4,true,true),B1=target(W/4,H/4,true,true),B2=target(W/4,H/4,true,true);
+  let LAY,SC1,rs=0;
+  function size(k){if(k===rs)return;rs=k;for(const t of [LAY,SC1])if(t){gl.deleteFramebuffer(t.f);gl.deleteTexture(t.t)}
+    cv.width=Math.round(W*k);cv.height=Math.round(H*k);LAY=target(cv.width,cv.height,true,true);SC1=target(cv.width,cv.height,true,true)}
+  size(1);
+  const VOL=target(W/4,H/4,true,true),B1=target(W/4,H/4,true,true),B2=target(W/4,H/4,true,true);
 
   /* 1. ruído procedural: soma de oitavas de ruído de valor, repetível nas bordas */
   function makeNoise(){const n=256,d=new Uint8Array(n*n*4);let seed=9137;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -267,12 +273,13 @@ function create(opt){opt=opt||{};
     use(PR.arena,{uSize:[W,H],uFlip:1,uT0:bg,uNoise:NOISE,uFloor:[g.piso[0],g.piso[1],0,g.molhado?1:0]});full();return ARE[key]={bg,maps:m.t,env:makeEnv(img,g.ceu,g.piso)}}
 
   /* mapas de cada quadro do lutador: feitos uma vez na placa e guardados (os mais antigos saem) */
-  const CACHE=new Map(),CMAX=90,crop=document.createElement('canvas'),cg=crop.getContext('2d');
+  const CACHE=new Map(),CMAX=56,crop=document.createElement('canvas'),cg=crop.getContext('2d');
   function frameOf(img,fr){let c=CACHE.get(fr);if(c){CACHE.delete(fr);CACHE.set(fr,c);return c}
-    crop.width=fr.w;crop.height=fr.h;cg.drawImage(img,fr.x,fr.y,fr.w,fr.h,0,0,fr.w,fr.h);const a=upload(crop,true),h=target(fr.w,fr.h),m=target(fr.w,fr.h);gl.disable(gl.BLEND);
-    bind(h);use(PR.height,{uSize:[fr.w,fr.h],uFlip:1,uT0:a});full();
-    bind(m);use(PR.maps,{uSize:[fr.w,fr.h],uFlip:1,uT0:a,uT1:h.t,uNoise:NOISE});full();
-    gl.deleteFramebuffer(h.f);gl.deleteTexture(h.t);gl.deleteFramebuffer(m.f);c={a,m:m.t,s:[fr.w,fr.h]};CACHE.set(fr,c);
+    const k=fr.k||1,w=fr.w*k,h0=fr.h*k;
+    crop.width=w;crop.height=h0;cg.drawImage(img,fr.x*k,fr.y*k,w,h0,0,0,w,h0);const a=upload(crop,true),h=target(w,h0),m=target(w,h0,false,true);gl.disable(gl.BLEND);
+    bind(h);use(PR.height,{uSize:[w,h0],uFlip:1,uK:k,uT0:a});full();
+    bind(m);use(PR.maps,{uSize:[w,h0],uFlip:1,uK:k,uT0:a,uT1:h.t,uNoise:NOISE});full();
+    gl.deleteFramebuffer(h.f);gl.deleteTexture(h.t);gl.deleteFramebuffer(m.f);c={a,m:m.t,s:[w,h0],k};CACHE.set(fr,c);
     if(CACHE.size>CMAX){const k=CACHE.keys().next().value,o=CACHE.get(k);gl.deleteTexture(o.a);gl.deleteTexture(o.m);CACHE.delete(k)}return c}
   const SHEETS=new Map();const sheetOf=img=>{let t=SHEETS.get(img);if(!t){t=upload(img,false);SHEETS.set(img,t)}return t};
 
@@ -308,7 +315,7 @@ function create(opt){opt=opt||{};
   /* ---------- um quadro ----------
      s: {tick, arena:{key,img,i,g}, cam:{x,y,z,sx,sy}, dim, ko, scale, F:[2 lutadores], order, trails, sprites, lights, paint(pincel,antes)} */
   let lastTick=-1;
-  function render(s,q){if(lost)return null;const lite=q<2,g=s.arena.g,A=arenaOf(s.arena.key,s.arena.img,g),z=s.cam.z,cam=[z,W/2-s.cam.x*z+s.cam.sx,H/2-s.cam.y*z+s.cam.sy];
+  function render(s,q){if(lost)return null;size(s.rs||1);const lite=q<2,g=s.arena.g,A=arenaOf(s.arena.key,s.arena.img,g),z=s.cam.z,cam=[z,W/2-s.cam.x*z+s.cam.sx,H/2-s.cam.y*z+s.cam.sy];
     const dt=lastTick<0||s.tick<lastTick?1:Math.min(4,s.tick-lastTick);lastTick=s.tick;for(let i=0;i<dt;i++)stepFx();
     const Fr=s.F.map(f=>frameOf(f.img,f.fr)),nl=Math.min(NL,s.lights.length),lp=new Float32Array(NL*4),lc=new Float32Array(NL*3);
     for(let i=0;i<nl;i++){const l=s.lights[i],c=rgb(l.c);lp.set([l.x,l.y,l.r,l.v==null?1:l.v],i*4);lc.set(c.map(v=>v*l.a),i*3)}
@@ -316,18 +323,18 @@ function create(opt){opt=opt||{};
     // camada dos lutadores
     bind(LAY);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     const rect=(f,m)=>{const S=s.scale,x0=-f.fr.ax*S-m,x1=(f.fr.w-f.fr.ax)*S+m;return [f.x+(f.face>0?x0:-x1),f.y-f.fr.ay*S-m,f.x+(f.face>0?x1:-x0),f.y+(f.fr.h-f.fr.ay)*S+m]};
-    for(const t of s.trails){const c=frameOf(t.img,t.fr);use(PR.fighter,{uRect:rect(t,0),uCam:cam,uT0:c.a,uT1:c.m,uOther:c.a,uEnv:A.env,uSize:c.s,uPos:[t.x,t.y,t.face,s.scale],uAnc:[t.fr.ax,t.fr.ay,0,0],uSil:[...rgb(t.c),t.a]});quad()}
+    for(const t of s.trails){const c=frameOf(t.img,t.fr);use(PR.fighter,{uRect:rect(t,0),uCam:cam,uT0:c.a,uT1:c.m,uOther:c.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[t.x,t.y,t.face,s.scale/c.k],uAnc:[t.fr.ax*c.k,t.fr.ay*c.k,0,0],uSil:[...rgb(t.c),t.a]});quad()}
     for(const i of s.order){const f=s.F[i],o=s.F[1-i],c=Fr[i],oc=Fr[1-i];
-      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))),uCam:cam,uT0:c.a,uT1:c.m,uOther:oc.a,uEnv:A.env,uSize:c.s,uPos:[f.x,f.y,f.face,s.scale],uAnc:[f.fr.ax,f.fr.ay,0,0],uSil:[0,0,0,0],
-        uOPos:[o.x,o.y,o.face,s.scale],uOAnc:[o.fr.ax,o.fr.ay,0,0],uOSize:oc.s,uSun:sun,uKey:g.chave,uRim:g.contorno,uVel:[f.vx,f.vy],uSwing:f.swing,uAlpha:f.alpha,uFlash:f.flash,uDim:s.dim,uTaps:lite?5:10,...Lu});quad()}
+      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))),uCam:cam,uT0:c.a,uT1:c.m,uOther:oc.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[f.x,f.y,f.face,s.scale/c.k],uAnc:[f.fr.ax*c.k,f.fr.ay*c.k,0,0],uSil:[0,0,0,0],
+        uOPos:[o.x,o.y,o.face,s.scale/oc.k],uOAnc:[o.fr.ax*oc.k,o.fr.ay*oc.k,0,0],uOSize:oc.s,uSun:sun,uKey:g.chave,uRim:g.contorno,uVel:[f.vx,f.vy],uSwing:f.swing,uAlpha:f.alpha,uFlash:f.flash,uDim:s.dim,uTaps:lite?5:10,...Lu});quad()}
     // cena
-    gl.disable(gl.BLEND);bind(SC1);const f0=s.F[0],f1=s.F[1],S=s.scale,fu=f=>[f.x,s.ground-f.y,f.face,f.low?1:0],an=f=>[f.fr.ax,f.fr.ay,S,0];
-    use(PR.scene,{uSize:[W,H],uFlip:1,uT0:A.bg,uT1:A.maps,uLayer:LAY.t,uNoise:NOISE,uA0:Fr[0].a,uA1:Fr[1].a,uCam:cam,uKey:g.chave,uFloor:[g.piso[0],g.piso[1],0,0],uSun:sun,uF0:fu(f0),uF1:fu(f1),uN0:an(f0),uN1:an(f1),uS0:Fr[0].s,uS1:Fr[1].s,
+    gl.disable(gl.BLEND);bind(SC1);const f0=s.F[0],f1=s.F[1],S=s.scale,fu=f=>[f.x,s.ground-f.y,f.face,f.low?1:0],an=(f,c)=>[f.fr.ax*c.k,f.fr.ay*c.k,S/c.k,0];
+    use(PR.scene,{uSize:[W,H],uFlip:1,uT0:A.bg,uT1:A.maps,uLayer:LAY.t,uNoise:NOISE,uA0:Fr[0].a,uA1:Fr[1].a,uCam:cam,uKey:g.chave,uFloor:[g.piso[0],g.piso[1],0,0],uSun:sun,uF0:fu(f0),uF1:fu(f1),uN0:an(f0,Fr[0]),uN1:an(f1,Fr[1]),uKs:[Fr[0].k,Fr[1].k],uS0:Fr[0].s,uS1:Fr[1].s,
       uTick:s.tick,uDim:s.dim,uHor:g.horizonte,uIncl:g.incl,uWet:g.molhado?1:0,uArena:s.arena.i,uTaps:lite?4:8,...Lu});full();
     gl.enable(gl.BLEND);s.paint(brush,true);drawFx(true);flushRects(cam);
     use(PR.layer,{uSize:[W,H],uFlip:1,uT0:LAY.t});full();
-    for(const p of s.sprites){const r=p.fr,m=Math.min(80,Math.abs(p.vx)*4),sx=S*p.sx,sy=S*p.sy,x0=p.x-r.ax*sx,x1=x0+r.w*sx,y0=p.y-r.ay*sy;
-      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax,r.ay],uFr:[r.x,r.y,r.w,r.h],uSc:[sx,sy],uVel:[p.vx,0],uAlpha:p.a,uGain:.3});quad()}
+    for(const p of s.sprites){const r=p.fr,k=r.k||1,m=Math.min(80,Math.abs(p.vx)*4),sx=S*p.sx,sy=S*p.sy,x0=p.x-r.ax*sx,x1=x0+r.w*sx,y0=p.y-r.ay*sy;
+      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax*k,r.ay*k],uFr:[r.x*k,r.y*k,r.w*k,r.h*k],uSc:[sx/k,sy/k],uVel:[p.vx,0],uAlpha:p.a,uGain:.3});quad()}
     drawFx(false);s.paint(brush,false);flushRects(cam);gl.disable(gl.BLEND);
     // luz volumétrica e brilho, em um quarto do tamanho
     bind(VOL);use(PR.volume,{uSize:[W/4,H/4],uFlip:1,uT0:SC1.t,uLayer:LAY.t,uNoise:NOISE,uCam:cam,uKey:g.chave,uSun:sun,uTick:s.tick,uArena:s.arena.i,uTaps:lite?4:8,...Lu});full();
@@ -337,6 +344,6 @@ function create(opt){opt=opt||{};
     return cv}
   return {canvas:cv,render,burst,ground,trailOf,HDR,get lost(){return lost},reset(){fx=[];lastTick=-1},get fxCount(){return fx.length},get cacheCount(){return CACHE.size},CMAX,NOISE,error:()=>gl.getError(),
     // para os testes: lê um dos mapas de um quadro ou da arena
-    readMap(img,fr){const c=frameOf(img,fr),f=gl.createFramebuffer(),d=new Uint8Array(fr.w*fr.h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.m,0);gl.readPixels(0,0,fr.w,fr.h,gl.RGBA,gl.UNSIGNED_BYTE,d);gl.deleteFramebuffer(f);return d}}}
+    readMap(img,fr){const c=frameOf(img,fr),f=gl.createFramebuffer(),d=new Uint8Array(c.s[0]*c.s[1]*4);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.m,0);gl.readPixels(0,0,c.s[0],c.s[1],gl.RGBA,gl.UNSIGNED_BYTE,d);gl.deleteFramebuffer(f);return d}}}
 window.PBGX={create};
 })();

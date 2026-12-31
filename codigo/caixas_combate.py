@@ -45,6 +45,8 @@ def run(assets):
     sc = meta.get('scale', 1.45)
     for cid, ch in meta['chars'].items():
         atlas = np.array(Image.open(os.path.join(assets, ch['sheet'])).convert('RGBA'))[..., 3] > 0
+        k = ch.get('res', 1)   # folha em alta definição: volta para a medida do desenho
+        atlas = atlas[k // 2::k, k // 2::k]
         for an in ch['anims'].values():
             for f in an['frames']:
                 m = atlas[f['y']:f['y'] + f['h'], f['x']:f['x'] + f['w']]

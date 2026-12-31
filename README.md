@@ -118,7 +118,8 @@ artes/           Artes originais
 - A área atingível de cada quadro vem do próprio desenho (`hurt` no `sprites.json`, gerado por `codigo/caixas_combate.py`): pontas de cabelo, fitas e roupa solta não contam, e a mão ou o pé que está golpeando não pode ser atingido durante o impacto.
 - Contatos são resolvidos em duas etapas: primeiro o jogo lista todos os contatos válidos dos dois lutadores naquele quadro, depois aplica todos. Dois golpes no mesmo quadro se trocam; duplo nocaute é empate de round.
 - Canto: quando o adversário está encostado na borda e não pode recuar, o empurrão do golpe (acertado ou defendido) afasta quem bateu. Sem isso, golpes rápidos viravam sequência infinita.
-- Supergolpe: invulnerável até o impacto do último golpe. A recuperação desse último golpe fica aberta, e quem defende sai do atordoamento logo (`SUPER_BLK`), então um supergolpe defendido pode ser punido.
+- Supergolpe: o lutador corre até o adversário (`SRUSH`) e começa a sequência. Se o primeiro golpe não encostar, nem na defesa, ela acaba ali e quem errou fica aberto. Se encostar, é invulnerável até o impacto do último golpe; a recuperação desse último golpe fica aberta, e quem defende sai do atordoamento logo (`SUPER_BLK`), então um supergolpe defendido pode ser punido. Todos os golpes da sequência podem ser defendidos em pé ou agachado.
+- Especial turbinado (`EX`): com meia barra, o botão de super solta o especial mais forte (↓ + super: o especial 2). Gasta 50 da barra, é invulnerável até o impacto, tira 35% a mais, sempre derruba, e o projétil turbinado apaga o comum. Com a barra cheia o botão solta o supergolpe; `↓ ↘ →` ou `↓ ↙ ←` + super ainda escolhe o turbinado.
 - Meia-lua: `↓` ainda pressionado até 18 quadros antes do `→`, e o soco até 6 quadros depois do `→` (ajustável em `CMD`). A frente é para onde o lutador está virado, e o histórico é apagado ao virar de lado, ao soltar o especial e a cada round.
 
 ## Física dos corpos e efeitos visuais
@@ -127,6 +128,12 @@ artes/           Artes originais
 - Lutador pesado (Breu, Lastro) recua menos e cede menos no empurra-empurra.
 - Cada arena tem a sua luz (`luz` em `ARENAS`): posição da fonte, cor do ambiente, contorno aceso e inclinação da sombra. Com `molhado: true` o piso reflete os lutadores. A sombra é a silhueta do próprio quadro.
 - Em aparelho lento os efeitos baixam sozinhos (primeiro `GXQ`, depois `FXQ`), sem mudar a jogabilidade.
+
+### Poder de cada lutador
+
+- `ELEM` dá a cada lutador as cores, o jeito das partículas e o som do poder (água, latão, pétalas, fogo, raio...). Vale para especiais e supergolpes; os golpes normais seguem com a faísca laranja.
+- `FINAL` é a cena do último golpe do supergolpe: cópias do efeito desenhado pelo Eduardo, sempre no tamanho original, mais formas em quadradinhos (`pilar`, `onda`, `raio`, `anel`, `implosao`, `ecg`). É só visual: não muda dano nem alcance.
+- Lutador novo precisa entrar em `SUPER`, `ELEM` e `FINAL`.
 
 ### Motor de luz (`jogo/graficos.js`)
 

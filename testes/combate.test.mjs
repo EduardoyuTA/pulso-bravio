@@ -346,7 +346,7 @@ await test('Investida especial atravessa projétil: Giro Violeta passa pela Mar�
 
 await test('CPU no NORMAL resiste a quem só segura trás e solta especial: vence ao menos 20% (antes, 2%)',()=>{
   // sorteios fixos, para o resultado não variar de uma execução para outra
-  const rnd=Math.random;let seed=20261209;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  const rnd=Math.random;let seed=20261209;PB.tick=0;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   let cpu=0,n=0;
   for(let rep=0;rep<2;rep++)for(const a of ['iris','breu','brasa','faisca','lastro'])for(const b of ['dalia','lastro','faisca','breu']){if(a===b)continue;
     PB.match(a,b,'1p');let t=0,g=0;
@@ -558,11 +558,12 @@ await test('Projétil turbinado apaga o projétil comum e segue; dois comuns se 
 await test('Nocaute com supergolpe mostra SUPER K.O.!',()=>{
   const [A,D]=H.fight('breu','iris');H.place(400,560);D.hp=30;A.meter=100;H.tap('x');let g=0;while(g++<500&&PB.phase==='fight')H.step();const m=PB.msg;
   const [B,E]=H.fight('breu','iris');H.place(400,540);E.hp=3;PB.startMove(B,'jab');g=0;while(g++<60&&PB.phase==='fight')H.step();return m==='SUPER K.O.!'&&PB.msg==='K.O.!'||[m,PB.msg]});
+// a CPU decide pelo contador de quadros (tick), que depende do tempo de carga da página: zerado aqui, a semente dá sempre as mesmas lutas
 await test('CPU usa arrancada, recuo rápido e emenda',()=>{
-  const rnd=Math.random;let seed=99;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={dash:0,bdash:0,emenda:0};
-  for(const [a,b] of [['iris','breu'],['dalia','faisca'],['umbra','pulso'],['garanca','lastro']]){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;const pr=[{},{}];
+  const rnd=Math.random;let seed=99;PB.tick=0;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={dash:0,bdash:0,emenda:0};
+  for(const [a,b] of [['iris','breu'],['dalia','faisca'],['umbra','pulso'],['garanca','lastro'],['brasa','elastica'],['matinta','iris'],['breu','dalia'],['faisca','umbra']]){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;const pr=[{},{}];
     while(PB.scene==='fight'&&g++<7200){PB.update();[PB.P1,PB.P2].forEach((f,i)=>{const q=pr[i];if(f.st!==q.st&&u[f.st]!=null)u[f.st]++;if(f.atkId!==q.id&&q.st==='atk'&&q.hit&&f.st==='atk'&&/^spec/.test(f.mvn)&&!f.supQ)u.emenda++;pr[i]={st:f.st,id:f.atkId,hit:f.hitDone}})}}
-  Math.random=rnd;return u.dash>3&&u.bdash>3&&u.emenda>1||u});
+  Math.random=rnd;return u.dash>=8&&u.bdash>=8&&u.emenda>=4||u});
 
 /* ---------- gráficos ---------- */
 await test('Luz da arena: o quadro iluminado muda de cor, mantém a silhueta e o cache tem limite',()=>{
@@ -585,7 +586,7 @@ await test('As duas arenas desenham em todos os níveis de efeito sem erro',()=>
   for(const q of [0,1,2])for(const a of [0,1]){PB.FXQ=q;H.fight('umbra','matinta');PB.arena=a;for(let i=0;i<12;i++){H.step(5);PB.draw()}}PB.FXQ=2;return true});
 
 await test('CPU usa o agarrão e o segundo especial',()=>{
-  const rnd=Math.random;let seed=777;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  const rnd=Math.random;let seed=777;PB.tick=0;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
   const used={grab:0,spec2:0};
   for(const [a,b] of [['iris','breu'],['lastro','dalia'],['faisca','pulso'],['elastica','garanca'],['brasa','breu']]){
     PB.match(a,b,'1p');PB.P1.cpu=true;let g=0,seen={};
@@ -652,7 +653,7 @@ await test('Golpe fatal: com pouca vida o supergolpe sai de graça, uma vez por 
   let [A,D]=H.fight('iris','breu');H.place(400,560);A.hp=50;H.tap('x');H.step(2);const cedo=PB.cutinOn;A.hp=25;H.step(9);H.tap('x');H.step(2);const sai=PB.cutinOn;wait();const d1=100-D.hp;H.tap('x');H.step(2);const dn=PB.cutinOn;
   [A,D]=H.fight('iris','breu');H.place(100,1080);A.hp=25;H.tap('x');for(let i=0;i<140;i++)H.step();const errou=D.hp===100&&!A.fatalUsed&&!PB.canFatal(A);wait();return !cedo&&sai&&d1>=20&&!dn&&errou&&PB.canFatal(A)||{cedo,sai,d1,dn,errou,fim:PB.canFatal(A)}});
 await test('CPU usa sequências, gancho, golpes no ar, contra-golpe, rolamento e escape',()=>{
-  const rnd=Math.random;let seed=4242;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={seq:0,upper:0,ar:0,rev:0,roll:0,esc:0};
+  const rnd=Math.random;let seed=4242;PB.tick=0;Math.random=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;const u={seq:0,upper:0,ar:0,rev:0,roll:0,esc:0};
   for(const [a,b] of [['iris','breu'],['dalia','faisca'],['umbra','pulso'],['garanca','lastro'],['brasa','matinta'],['elastica','iris']]){PB.match(a,b,'1p');PB.P1.cpu=true;let g=0;const pr=[{},{}];
     while(PB.scene==='fight'&&g++<9000){PB.update();[PB.P1,PB.P2].forEach((f,i)=>{const q=pr[i];if(f.atkId!==q.id){if(f.sq&&f.sq.keys.length>1)u.seq++;if(f.mvn==='upper')u.upper++;if(f.mvn==='rev')u.rev++}if(f.st==='roll'&&q.st!=='roll')u.roll++;if((f.jug||0)>1&&f.jug!==q.jug)u.ar++;pr[i]={id:f.atkId,st:f.st,jug:f.jug}});u.esc+=PB.calls.filter(c=>c.k==='esc'&&c.t===1).length}}
   Math.random=rnd;return u.seq>20&&u.upper>2&&u.ar>3&&u.rev>0&&u.roll>0&&u.esc>0||u});

@@ -28,6 +28,9 @@ python -m http.server 8000
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano e a vantagem do último golpe em quadros (positiva: você age primeiro; negativa: o adversário pode punir). `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
+- **Aprender:** 20 lições curtas que só passam quando você faz o golpe de verdade. As 15 primeiras ensinam o básico (arrancada, defesa, agarrão, especiais, emenda, supergolpe, defesa perfeita, contra-golpe) e as 5 últimas são as sequências e um combo no ar do lutador escolhido. `T` pula para a próxima, `V` volta; no celular, toque na metade direita ou esquerda do painel. O que você já fez fica salvo, e quem completa tudo com um lutador ganha uma estrela na seleção.
+
+A luta pausa sozinha quando você sai da janela. Na pausa dá para recomeçar ou trocar de lutador (menos no arcade e na história). Os menus aceitam mouse e toque.
 
 Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, locutor e arena (alternar a cada luta, ou fixar o Porto de Manaus ou o Pátio das Oficinas).
 

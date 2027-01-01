@@ -20,7 +20,7 @@ const test=async(n,fn)=>{let r;try{r=await page.evaluate(fn)}catch(e){r=e.messag
 // um aluno que só usa os botões, como o jogador: joga cada lição até passar
 await page.evaluate(()=>{PB.manual(true);const H=window.H={};const K=['left','right','up','down','p','P','k','K','s','x','g'];
   H.free=()=>{for(const k of K)PB.up(k)};H.step=(n=1)=>{for(let i=0;i<n;i++)PB.update()};H.tap=k=>{PB.down(k);PB.up(k)};
-  H.start=(id,key)=>{PB.learn=true;PB.match(id,id==='breu'?'lastro':'breu','treino');PB.learn=false;H.free();const L=PB.LIC;L.i=L.list.findIndex(q=>q.id===key);L.cd=80;L.n=0;L.ok=0;L.parts={}};
+  H.start=(id,key)=>{PB.learn=true;PB.match(id,PB.licFoe(id),'treino');PB.learn=false;H.free();const L=PB.LIC;L.i=L.list.findIndex(q=>q.id===key);L.cd=80;L.n=0;L.ok=0;L.parts={}};
   H.place=g=>{PB.P1.x=400;PB.P2.x=400+g;PB.P1.face=1;PB.P2.face=-1};
   H.rest=()=>{H.free();let g=0;while(g++<200&&(PB.hitstop>0||!['idle','walk'].includes(PB.P1.st)||PB.P2.st!=='idle'))H.step()};
   // aperta os botões da sequência, cada um quando o golpe anterior encosta
@@ -37,14 +37,19 @@ await page.evaluate(()=>{PB.manual(true);const H=window.H={};const K=['left','ri
     turbo:()=>{H.place(200);H.tap('x');H.step(3);H.rest()},super:()=>{H.place(160);H.tap('x');H.step(400);H.rest()},
     gancho:()=>{H.place(130);PB.down('down');H.step(3);H.tap('P');H.step(2);H.rest()},
     perfeita:()=>{H.free();H.parry()},contra:()=>{H.free();if(H.parry()){PB.down('up');H.tap('P');H.step(40)}H.rest()}};
+  Object.assign(H.go,{mk_rasteira:()=>{H.place(135);PB.down('down');H.step(3);H.tap('K');H.step(3);H.rest()},
+    mk_agarrao:()=>{H.place(PB.P1.c.w+PB.P2.c.w+10);H.step(2);H.tap('p');H.step(1);H.tap('k');H.step(3);H.rest()},
+    mk_turbo:()=>{H.place(200);H.tap('s');H.step(4);H.tap('x');H.step(3);H.rest()},
+    mk_abaixe:()=>{H.free();H.place(130);PB.down('down');let g=0;while(g++<300&&PB.P2.mvn!=='jab'||PB.P2.st!=='atk'&&g<300)H.step();H.step(3);H.tap('P');H.step(3);H.rest()},
+    mk_solta:()=>{H.free();H.place(130);let g=0;while(PB.P1.st!=='held'&&g++<300)H.step();H.step(3);H.tap('P');H.step(3);H.rest()}});
   H.parry=()=>{H.place(140);let g=0;while(g++<300){const B=PB.P2;if(B.st==='atk'&&B.mv&&B.mv.act[0]-B.t===2&&!PB.hitstop){PB.down('g');H.step(4);PB.up('g');return PB.P1.fb}H.step()}return false};
   // bate de novo enquanto o boneco está no ar
   H.ar=(n=0)=>{let g=0;while(g++<90&&!PB.LIC.ok){const A=PB.P1,B=PB.P2;if(B.st==='fall'&&B.jug&&['idle','walk'].includes(A.st)&&!PB.hitstop){const d=B.x-A.x;if(d>[150,165][n%2])PB.down('right');else{PB.up('right');if(B.y<[185,140,100,60][n%4])H.tap('pkKP'[n>>2])}}H.step()}H.free();H.rest()}});
 
-await test('Lições: um aluno só com os botões passa nas 20, com cada um dos 11 lutadores',()=>{localStorage.removeItem('pb_licoes');const bad=[];
-  for(const id of Object.keys(PB.CH)){const list=PB.licList(id);if(list.length!==20)bad.push(id+' tem '+list.length);
+await test('Lições: um aluno só com os botões passa em todas, com cada um dos 11 lutadores',()=>{localStorage.removeItem('pb_licoes');const bad=[];
+  for(const id of Object.keys(PB.CH)){const list=PB.licList(id);if(list.length!==(PB.MK[id]?24:20))bad.push(id+' tem '+list.length);
     for(const l of list){H.start(id,l.id);let n=0;
-      while(!PB.LIC.ok&&n++<16){if(!l.q)H.go[l.id](n);else{H.place(130);H.dial(l.q.pre,l.q.keys,!l.mais&&n>3?2:0);if(l.mais)H.ar(n);else{H.step(25);H.rest()}}if(PB.LIC.list[PB.LIC.i].id!==l.id)break}
+      while(!PB.LIC.ok&&n++<16){if(!l.q)(H.go[l.id]||H.go[l.id.slice(3)])(n);else{H.place(130);H.dial(l.q.pre,l.q.keys,!l.mais&&n>3?2:0);if(l.mais)H.ar(n);else{H.step(25);H.rest()}}if(PB.LIC.list[PB.LIC.i].id!==l.id)break}
       if(!PB.licDone()[l.id]||!l.q&&PB.LIC.list[PB.LIC.i].id===l.id&&!PB.LIC.ok)bad.push(id+':'+l.id)}}
   return !bad.length||bad});
 await test('Lições: o que foi feito fica guardado, e quem terminou tudo ganha a marca de completo',()=>{const f=Object.keys(PB.CH).flatMap(id=>PB.licList(id).filter(q=>!PB.licDone()[q.id]).map(q=>q.id));return !f.length||f});

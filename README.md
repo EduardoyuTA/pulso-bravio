@@ -28,7 +28,7 @@ python -m http.server 8000
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano e a vantagem do último golpe em quadros (positiva: você age primeiro; negativa: o adversário pode punir). `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
-- **Aprender:** 20 lições curtas que só passam quando você faz o golpe de verdade. As 15 primeiras ensinam o básico (arrancada, defesa, agarrão, especiais, emenda, supergolpe, defesa perfeita, contra-golpe) e as 5 últimas são as sequências e um combo no ar do lutador escolhido. `T` pula para a próxima, `V` volta; no celular, toque na metade direita ou esquerda do painel. O que você já fez fica salvo, e quem completa tudo com um lutador ganha uma estrela na seleção.
+- **Aprender:** 20 lições curtas (24 para Umbra e Elástica) que só passam quando você faz o golpe de verdade. As 15 primeiras ensinam o básico (arrancada, defesa, agarrão, especiais, emenda, supergolpe, defesa perfeita, contra-golpe) e as 5 últimas são as sequências e um combo no ar do lutador escolhido. `T` pula para a próxima, `V` volta; no celular, toque na metade direita ou esquerda do painel. O que você já fez fica salvo, e quem completa tudo com um lutador ganha uma estrela na seleção.
 
 A luta pausa sozinha quando você sai da janela. Na pausa dá para recomeçar ou trocar de lutador (menos no arcade e na história). Os menus aceitam mouse e toque.
 
@@ -122,6 +122,31 @@ Teclas do modo 1 jogador: `Z` soco, `A` soco forte, `X` chute, `S` chute forte. 
 | **Elástica** | Estica e Puxa: `Z` `Z` `A` | Ricochete: `A` `X` `S` | Mola: `→` + `S` `A` | Laçada: `←` + `X` `Z` `X` |
 | **Matinta** | Asa Curta: `Z` `X` `A` | Revoada: `X` `Z` `S` | Rasante: `→` + `S` `X` | Agouro: `←` + `X` `A` |
 | **Umbra** | Penumbra: `Z` `Z` `A` | Ascensão: `A` `X` `S` | Véu: `→` + `X` `S` | Fenda: `←` + `S` `Z` `X` |
+
+### Regras no estilo do Mortal Kombat 11 (em teste com Umbra e Elástica)
+
+A tabela `MK` no `index.html` diz quem usa estas regras. Os outros 9 lutadores continuam com as regras de sempre; numa luta contra Umbra ou Elástica, só a barra de ataque, o golpe fatal e o FINALIZE! passam a valer para os dois lados.
+
+| Regra | Como funciona |
+|---|---|
+| Barra de ataque | 2 blocos que enchem sozinhos. Não há supergolpe com barra cheia |
+| Turbinar | `D` durante o especial (`C`), gasta 1 bloco |
+| Golpe fatal | `D` com a vida em 30% ou menos, uma vez por luta |
+| Defesa | só no botão (`F`); andar para trás não defende |
+| Golpes altos | `Z` e `S` em pé passam por cima de quem se abaixa |
+| Golpes baixos | `↓` + `X` cutuca, `↓` + `S` derruba; defenda com `↓` + `F` |
+| Agarrão | `Z` + `X` juntos (com `→` arremessa para a frente, sem direção para trás); quem se abaixa sem defender escapa |
+| Soltar do agarrão | arremesso para a frente: `A` ou `S`; para trás: `Z` ou `X`. Só vale o primeiro botão |
+| Contra-golpe | gasta 1 bloco de ataque e 1 de defesa |
+| Golpe esmagador | uma vez por luta cada: gancho, fim de sequência (contra-ataque ou punição), turbinado (punição), rasteira em quem defende em pé e o terceiro agarrão |
+| FINALIZE! | no round que decide a luta, `↓` `↓` + `D` |
+
+Sequências extras:
+
+| Lutadora | 5 | 6 |
+|---|---|---|
+| **Elástica** | Chicote: `Z` `Z` `X` | Estilingue: `→` + `A` `X` `A` |
+| **Umbra** | Meia-noite: `Z` `Z` `X` | Crepúsculo: `→` + `A` `Z` `S` |
 
 ## Estrutura
 

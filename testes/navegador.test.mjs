@@ -145,16 +145,16 @@ check('Sem erros no console',pageErrors.length===0||pageErrors);
     return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(PB.PAUSEVIEW))))},mode);
   const p1=await pause('1p');const sp=r=>r&&r[0];
   check('Pausa mostra os golpes dos dois lutadores, com o especial e o super de cada um',
-    p1&&p1.p1==='lastro'&&p1.p2==='elastica'&&sp(p1.rows[0])[1]==='ÂNCORA'&&p1.rows[0][3][1]==='ÂNCORA DO CAIS'&&p1.rows[0][1][1]==='ESTACAS DO CAIS'&&p1.rows[0][2][0]==='AGARRÃO'&&sp(p1.rows[1])[1]==='ESTALO ELÁSTICO'&&sp(p1.rows[0])[2].endsWith('C')||p1);
+    p1&&p1.p1==='lastro'&&p1.p2==='elastica'&&sp(p1.rows[0])[1]==='ÂNCORA'&&p1.rows[0][3][1]==='ÂNCORA DO CAIS'&&p1.rows[0][1][1]==='ESTACAS DO CAIS'&&p1.rows[0][4][0]==='AGARRÃO'&&sp(p1.rows[1])[1]==='ESTALO ELÁSTICO'&&sp(p1.rows[0])[2].endsWith('C')||p1);
   const p2=await pause('2p');
   check('No modo 2 jogadores cada lista mostra as teclas do próprio lado (H e L para o especial)',sp(p2.rows[0])[2].endsWith('H')&&sp(p2.rows[1])[2].endsWith('L')||p2);
   const all=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.moveRows(id,0);return r[0][1]===PB.CH[id].sp.name&&r[1][1]===PB.SP2[id].name&&r.length===7}));
   check('Todos os lutadores têm lista de golpes',all===true);
-  const pg2=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.seqRows(id,0),q=PB.CH[id].seq;return r.length===q.length+1&&q.every((s,i)=>r[i][1]===s.name&&r[i][2].split(', ').length===s.keys.length)&&PB.defRows(id,0).length===(PB.MK[id]?7:6)}));
+  const pg2=await pg.evaluate(()=>Object.keys(PB.CH).every(id=>{const r=PB.seqRows(id,0),q=PB.CH[id].seq;return r.length===q.length+1&&q.every((s,i)=>r[i][1]===s.name&&r[i][2].split(', ').length===s.keys.length)&&PB.defRows(id,0).length===7}));
   check('Pausa: a segunda página traz as sequências e o gancho de cada lutador, a terceira a defesa',pg2===true);
   const nav=await pg.evaluate(()=>{PB.match('iris','breu','1p');PB.paused=true;PB.listPg=0;const see=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(PB.PAUSEVIEW.rows[0][0][0]))));const go=k=>{PB.down(k);PB.update();PB.up(k);return see()};
     return (async()=>[await go('right'),await go('right'),await go('right'),await go('left')])()});
-  check('Pausa: ← → trocam a página da lista',nav.join()==='SEQ. 1,PERFEITA,ESPECIAL,PERFEITA'||nav);
+  check('Pausa: ← → trocam a página da lista',nav.join()==='SEQ. 1,DEFESA,ESPECIAL,DEFESA'||nav);
   check('Lista de golpes sem erros no console',errs.length===0||errs);
   await pg.close()}
 /* ---------- trocar teclas (Opções → CONTROLES) ---------- */

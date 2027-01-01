@@ -28,7 +28,7 @@ python -m http.server 8000
 - **1P x CPU:** escolha seu lutador; a CPU sorteia o adversário.
 - **2 jogadores:** dois jogadores no mesmo teclado.
 - **Treino:** boneco que não cai, com contador de combo e dano e a vantagem do último golpe em quadros (positiva: você age primeiro; negativa: o adversário pode punir). `T` muda o comportamento do boneco (parado, defende, luta). `V` mostra as caixas de golpe (azul: onde o lutador pode ser atingido; vermelho: golpe no impacto; tracejado: golpe ainda em preparação). No celular, toque na metade esquerda ou direita do painel de treino.
-- **Aprender:** 20 lições curtas (24 para Umbra e Elástica) que só passam quando você faz o golpe de verdade. As 15 primeiras ensinam o básico (arrancada, defesa, agarrão, especiais, emenda, supergolpe, defesa perfeita, contra-golpe) e as 5 últimas são as sequências e um combo no ar do lutador escolhido. `T` pula para a próxima, `V` volta; no celular, toque na metade direita ou esquerda do painel. O que você já fez fica salvo, e quem completa tudo com um lutador ganha uma estrela na seleção.
+- **Aprender:** 24 lições curtas que só passam quando você faz o golpe de verdade. As 17 primeiras ensinam o básico (arrancada, defesa, agarrão, especiais, emenda, golpe fatal, defesa perfeita, contra-golpe) e as 7 últimas são as sequências e um combo no ar do lutador escolhido. `T` pula para a próxima, `V` volta; no celular, toque na metade direita ou esquerda do painel. O que você já fez fica salvo, e quem completa tudo com um lutador ganha uma estrela na seleção.
 
 A luta pausa sozinha quando você sai da janela. Na pausa dá para recomeçar ou trocar de lutador (menos no arcade e na história). Os menus aceitam mouse e toque.
 
@@ -44,16 +44,16 @@ Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, 
 | Chute / chute forte | `X` / `S` |
 | Especial | `C` ou `↓ ↘ →` + soco (a meia-lua precisa ser rápida e o soco logo em seguida) |
 | Especial 2 | `↓` + `C` ou `↓ ↙ ←` + chute |
-| Agarrão (colado no adversário) | `→` ou `←` + soco forte (`A`); para escapar, `A` logo que for agarrado |
-| Supergolpe (barra SUPER cheia) | `D` |
-| Sequências (4 por lutador) | botões em ordem, por exemplo `Z` `Z` `A`; algumas começam com `→` ou `←` junto do 1º golpe (lista completa na pausa, `←` `→` troca a página) |
+| Agarrão (colado no adversário) | `Z` + `X` juntos; com `→` arremessa para a frente |
+| Turbinar o especial (1 bloco da barra de ataque) | `D` durante o especial |
+| Sequências (6 por lutador) | botões em ordem, por exemplo `Z` `Z` `A`; algumas começam com `→` ou `←` junto do 1º golpe (lista completa na pausa, `←` `→` troca a página) |
 | Gancho (lança o adversário no ar) | `↓` + `A` |
 | Pulo curto | `↑` junto com um golpe |
-| Contra-golpe | `↑` + `A` depois de uma defesa perfeita ou ao levantar (1 bloco de defesa) |
+| Contra-golpe | `↑` + `A` ou `↑` + `S` depois de uma defesa perfeita ou ao levantar (1 bloco de cada barra) |
 | Rolar no chão / levantar depois | `→` `→` ou `←` `←` / segurar `↓` |
 | Escape (apanhando no ar) | `↓` + `F` (2 blocos de defesa) |
 | Golpe fatal (vida em 30% ou menos) | `D`, uma vez por luta, sem gastar a barra |
-| Defender | segurar `F` (botão de defesa; com `↓`, defesa agachada) ou segurar para trás |
+| Defender | segurar `F` (com `↓`, defesa agachada) |
 | Confirmar / pausar | `Enter` |
 
 As teclas podem ser trocadas em **Opções → CONTROLES** (ficam salvas no navegador).
@@ -76,7 +76,7 @@ Qualquer controle que o navegador reconheça (Xbox, PlayStation, Switch Pro, 8Bi
 | Mover | direcional ou alavanca esquerda |
 | Soco / soco forte | `□`/`X` e `△`/`Y` |
 | Chute / chute forte | `✕`/`A` e `○`/`B` |
-| Especial / supergolpe | `R1` / `L1` (ou `L2`) |
+| Especial / turbinar e golpe fatal | `R1` / `L1` (ou `L2`) |
 | Defesa | `R2` |
 | Pausar / voltar | `Start` / `Select` |
 | Nos menus | `✕`/`A` confirma, `○`/`B` volta |
@@ -109,23 +109,23 @@ Todos têm agarrão (3 quadros: aproximação, agarrão e lançamento). As artes
 
 Teclas do modo 1 jogador: `Z` soco, `A` soco forte, `X` chute, `S` chute forte. A sequência 2 de todos os lutadores lança o adversário no ar. A lista da pausa diz o efeito de cada sequência.
 
-| Lutador | 1 | 2 | 3 | 4 |
-|---|---|---|---|---|
-| **Íris** | Correnteza: `Z` `Z` `A` | Rebojo: `A` `Z` `S` | Remanso: `→` + `X` `Z` `A` | Pé na Água: `←` + `S` `X` |
-| **Breu** | Bate-estaca: `Z` `A` | Guindaste: `A` `S` | Carga Pesada: `→` + `X` `A` | Porão: `←` + `S` `X` |
-| **Dália** | Ginga: `Z` `X` `S` | Armada: `X` `X` `S` | Martelo de Roda: `→` + `X` `S` | Rasteira Dupla: `←` + `S` `X` `S` |
-| **Brasa** | Fagulha: `Z` `Z` `A` | Fogo Alto: `A` `Z` `S` | Cinza Quente: `→` + `X` `A` | Braseiro: `←` + `S` `Z` `X` |
-| **Faísca** | Choque: `X` `X` `S` | Alta Tensão: `Z` `Z` `S` | Fase Dupla: `→` + `S` `X` `Z` | Fio Terra: `←` + `X` `X` |
-| **Garança** | Maresia: `X` `X` | Onda Alta: `Z` `X` `S` | Ressaca: `→` + `S` `Z` `S` | Contracorrente: `←` + `X` `S` |
-| **Lastro** | Proa: `Z` `A` | Cabrestante: `A` `X` `S` | Quebra-mar: `→` + `X` `A` | Casco: `←` + `S` `X` |
-| **Pulso** | Batimento: `Z` `Z` `X` | Sístole: `X` `Z` `S` | Diástole: `→` + `X` `X` `A` | Arritmia: `←` + `S` `X` `S` |
-| **Elástica** | Estica e Puxa: `Z` `Z` `A` | Ricochete: `A` `X` `S` | Mola: `→` + `S` `A` | Laçada: `←` + `X` `Z` `X` |
-| **Matinta** | Asa Curta: `Z` `X` `A` | Revoada: `X` `Z` `S` | Rasante: `→` + `S` `X` | Agouro: `←` + `X` `A` |
-| **Umbra** | Penumbra: `Z` `Z` `A` | Ascensão: `A` `X` `S` | Véu: `→` + `X` `S` | Fenda: `←` + `S` `Z` `X` |
+| Lutador | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| **Íris** | Correnteza: `Z` `Z` `A` | Rebojo: `A` `Z` `S` | Remanso: `→` + `X` `Z` `A` | Pé na Água: `←` + `S` `X` | Contramaré: `Z` `Z` `X` | Cachoeira: `→` + `A` `Z` `A` |
+| **Breu** | Bate-estaca: `Z` `A` | Guindaste: `A` `S` | Carga Pesada: `→` + `X` `A` | Porão: `←` + `S` `X` | Marreta: `X` `A` | Alavanca: `→` + `A` `A` |
+| **Dália** | Ginga: `Z` `X` `S` | Armada: `X` `X` `S` | Martelo de Roda: `→` + `X` `S` | Rasteira Dupla: `←` + `S` `X` `S` | Negativa: `Z` `Z` `X` | Meia-Lua: `→` + `A` `X` `S` |
+| **Brasa** | Fagulha: `Z` `Z` `A` | Fogo Alto: `A` `Z` `S` | Cinza Quente: `→` + `X` `A` | Braseiro: `←` + `S` `Z` `X` | Tição: `X` `Z` `X` | Labareda Alta: `→` + `A` `Z` `A` |
+| **Faísca** | Choque: `X` `X` `S` | Alta Tensão: `Z` `Z` `S` | Fase Dupla: `→` + `S` `X` `Z` | Fio Terra: `←` + `X` `X` | Fusível: `Z` `X` `X` | Sobrecarga: `→` + `X` `X` `S` |
+| **Garança** | Maresia: `X` `X` | Onda Alta: `Z` `X` `S` | Ressaca: `→` + `S` `Z` `S` | Contracorrente: `←` + `X` `S` | Arrebentação: `Z` `Z` `A` | Preamar: `→` + `X` `Z` `A` |
+| **Lastro** | Proa: `Z` `A` | Cabrestante: `A` `X` `S` | Quebra-mar: `→` + `X` `A` | Casco: `←` + `S` `X` | Quilha: `X` `X` | Mastro: `→` + `A` `A` |
+| **Pulso** | Batimento: `Z` `Z` `X` | Sístole: `X` `Z` `S` | Diástole: `→` + `X` `X` `A` | Arritmia: `←` + `S` `X` `S` | Compasso: `Z` `X` `X` | Pico: `→` + `A` `X` `A` |
+| **Elástica** | Estica e Puxa: `Z` `Z` `A` | Ricochete: `A` `X` `S` | Mola: `→` + `S` `A` | Laçada: `←` + `X` `Z` `X` | Chicote: `Z` `Z` `X` | Estilingue: `→` + `A` `X` `A` |
+| **Matinta** | Asa Curta: `Z` `X` `A` | Revoada: `X` `Z` `S` | Rasante: `→` + `S` `X` | Agouro: `←` + `X` `A` | Rastro: `Z` `Z` `X` | Assombro: `→` + `X` `Z` `S` |
+| **Umbra** | Penumbra: `Z` `Z` `A` | Ascensão: `A` `X` `S` | Véu: `→` + `X` `S` | Fenda: `←` + `S` `Z` `X` | Meia-noite: `Z` `Z` `X` | Crepúsculo: `→` + `A` `Z` `S` |
 
-### Regras no estilo do Mortal Kombat 11 (em teste com Umbra e Elástica)
+### Regras no estilo do Mortal Kombat 11
 
-A tabela `MK` no `index.html` diz quem usa estas regras. Os outros 9 lutadores continuam com as regras de sempre; numa luta contra Umbra ou Elástica, só a barra de ataque, o golpe fatal e o FINALIZE! passam a valer para os dois lados.
+Valem para os 11 lutadores.
 
 | Regra | Como funciona |
 |---|---|
@@ -137,16 +137,11 @@ A tabela `MK` no `index.html` diz quem usa estas regras. Os outros 9 lutadores c
 | Golpes baixos | `↓` + `X` cutuca, `↓` + `S` derruba; defenda com `↓` + `F` |
 | Agarrão | `Z` + `X` juntos (com `→` arremessa para a frente, sem direção para trás); quem se abaixa sem defender escapa |
 | Soltar do agarrão | arremesso para a frente: `A` ou `S`; para trás: `Z` ou `X`. Só vale o primeiro botão |
-| Contra-golpe | gasta 1 bloco de ataque e 1 de defesa |
+| Contra-golpe | depois da defesa perfeita ou ao levantar: `↑` + `A` é o rápido, de perto; `↑` + `S` avança e pega de mais longe. Gasta 1 bloco de ataque e 1 de defesa |
 | Golpe esmagador | uma vez por luta cada: gancho, fim de sequência (contra-ataque ou punição), turbinado (punição), rasteira em quem defende em pé e o terceiro agarrão |
 | FINALIZE! | no round que decide a luta, `↓` `↓` + `D` |
-
-Sequências extras:
-
-| Lutadora | 5 | 6 |
-|---|---|---|
-| **Elástica** | Chicote: `Z` `Z` `X` | Estilingue: `→` + `A` `X` `A` |
-| **Umbra** | Meia-noite: `Z` `Z` `X` | Crepúsculo: `→` + `A` `Z` `S` |
+| Misericórdia | no terceiro round, uma vez por luta: no FINALIZE!, `↓` `↓` + `F` devolve 10% de vida ao adversário e a luta continua |
+| Câmera | chega mais quando os dois estão perto e mostra a arena toda quando se afastam |
 
 ## Estrutura
 

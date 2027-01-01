@@ -77,9 +77,9 @@ void main(){float fl=step(uFloor.x,p.y)*step(p.y,uFloor.y);
 
 /* lutador iluminado; uSil.a>0 desenha só a silhueta (rastros) */
 const FS_FIGHTER=HEAD+LIB+ENV+LIGHTS+`in vec2 w;uniform sampler2D uT0,uT1,uOther;uniform vec2 uSize;
-uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform vec2 uVel,uOSize;uniform float uAlpha,uFlash,uSwing,uDim;uniform float uK;uniform int uTaps;out vec4 o;
+uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform vec2 uVel,uOSize;uniform float uAlpha,uFlash,uSwing,uDim;uniform float uK,uLean;uniform int uTaps;out vec4 o;
 vec4 at(vec2 t){if(t.x<0.||t.y<0.||t.x>uSize.x||t.y>uSize.y)return vec4(0);return textureLod(uT0,t/uSize,0.);}
-void main(){vec2 t=(w-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t);
+void main(){vec2 t=(vec2(w.x-uLean*max(0.,uPos.y-w.y)*min(1.2,max(0.,uPos.y-w.y)/250.),w.y)-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t); // uLean: peso do corpo
   if(uSil.a>0.){o=vec4(uSil.rgb,1.)*c.a*uSil.a;return;}
   // desfoque de movimento: o corpo pela velocidade, o braço ou a perna pelo arco do golpe
   vec4 sm=vec4(0);float vl=length(uVel);
@@ -323,9 +323,9 @@ function create(opt){opt=opt||{};
     // camada dos lutadores
     bind(LAY);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     const rect=(f,m)=>{const S=s.scale,x0=-f.fr.ax*S-m,x1=(f.fr.w-f.fr.ax)*S+m;return [f.x+(f.face>0?x0:-x1),f.y-f.fr.ay*S-m,f.x+(f.face>0?x1:-x0),f.y+(f.fr.h-f.fr.ay)*S+m]};
-    for(const t of s.trails){const c=frameOf(t.img,t.fr);use(PR.fighter,{uRect:rect(t,0),uCam:cam,uT0:c.a,uT1:c.m,uOther:c.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[t.x,t.y,t.face,s.scale/c.k],uAnc:[t.fr.ax*c.k,t.fr.ay*c.k,0,0],uSil:[...rgb(t.c),t.a]});quad()}
+    for(const t of s.trails){const c=frameOf(t.img,t.fr);use(PR.fighter,{uRect:rect(t,0),uCam:cam,uT0:c.a,uT1:c.m,uOther:c.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[t.x,t.y,t.face,s.scale/c.k],uAnc:[t.fr.ax*c.k,t.fr.ay*c.k,0,0],uSil:[...rgb(t.c),t.a],uLean:0});quad()}
     for(const i of s.order){const f=s.F[i],o=s.F[1-i],c=Fr[i],oc=Fr[1-i];
-      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))),uCam:cam,uT0:c.a,uT1:c.m,uOther:oc.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[f.x,f.y,f.face,s.scale/c.k],uAnc:[f.fr.ax*c.k,f.fr.ay*c.k,0,0],uSil:[0,0,0,0],
+      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))+Math.abs(f.lean||0)*f.fr.h*s.scale*1.2),uLean:f.lean||0,uCam:cam,uT0:c.a,uT1:c.m,uOther:oc.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[f.x,f.y,f.face,s.scale/c.k],uAnc:[f.fr.ax*c.k,f.fr.ay*c.k,0,0],uSil:[0,0,0,0],
         uOPos:[o.x,o.y,o.face,s.scale/oc.k],uOAnc:[o.fr.ax*oc.k,o.fr.ay*oc.k,0,0],uOSize:oc.s,uSun:sun,uKey:g.chave,uRim:g.contorno,uVel:[f.vx,f.vy],uSwing:f.swing,uAlpha:f.alpha,uFlash:f.flash,uDim:s.dim,uTaps:lite?5:10,...Lu});quad()}
     // cena
     gl.disable(gl.BLEND);bind(SC1);const f0=s.F[0],f1=s.F[1],S=s.scale,fu=f=>[f.x,s.ground-f.y,f.face,f.low?1:0],an=(f,c)=>[f.fr.ax*c.k,f.fr.ay*c.k,S/c.k,0];

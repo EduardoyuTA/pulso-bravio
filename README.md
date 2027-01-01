@@ -32,7 +32,7 @@ python -m http.server 8000
 
 A luta pausa sozinha quando você sai da janela. Na pausa dá para recomeçar ou trocar de lutador (menos no arcade e na história). Os menus aceitam mouse e toque.
 
-Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, locutor e arena (alternar a cada luta, ou fixar o Porto de Manaus ou o Pátio das Oficinas).
+Em **Opções** dá para ajustar dificuldade, tempo do round, efeitos, música, locutor, arena (alternar a cada luta, ou fixar o Porto de Manaus ou o Pátio das Oficinas) e lutadores 3D (ligados ou desligados).
 
 ### Controles (1 jogador)
 
@@ -187,6 +187,12 @@ artes/           Artes originais
 - `FINAL` é a cena do último golpe do supergolpe: cópias do efeito desenhado pelo Eduardo, sempre no tamanho original, mais formas em quadradinhos (`pilar`, `onda`, `raio`, `anel`, `implosao`, `ecg`). É só visual: não muda dano nem alcance.
 - Lutador novo precisa entrar em `SUPER`, `ELEM` e `FINAL`.
 
+### Lutadores em 3D (`jogo/modelos3d.js`), em teste
+
+Umbra e Elástica lutam com modelos 3D, e a luta continua vista de lado. Só o corpo muda: caixas de golpe, tempos e alcance continuam vindo da folha desenhada, e cada quadro dela tem a sua pose em 3D. Capa e faixa são simuladas, e a magia pintada nos quadros é desenhada junto.
+
+A luta usa os desenhos quando o modelo ainda não chegou, quando não há placa de vídeo, quando o aparelho é lento ou quando a opção está desligada. Menus e retratos também usam os desenhos. Para refazer os modelos: `codigo/modelos3d/README.md`.
+
 ### Motor de luz (`jogo/graficos.js`)
 
 A luta é desenhada em WebGL2, sem bibliotecas e sem arte nova: os mapas são calculados na placa de vídeo a partir dos sprites e cenários que já existem. Sem placa de vídeo, ou se algo falhar, o jogo usa o desenho 2D anterior.
@@ -237,6 +243,8 @@ npm install          # instala o Playwright
 npx playwright install chromium
 npm test
 ```
+
+`testes/modelos3d.test.mjs` confere os lutadores em 3D: todas as poses, o lugar do corpo na tela, a capa, a opção de desligar e que a luta não muda de resultado.
 
 `testes/navegador.test.mjs` confere a carga em duas etapas, o controle de videogame (1 e 2 jogadores) e os arquivos do app (manifesto, service worker, fontes locais).
 

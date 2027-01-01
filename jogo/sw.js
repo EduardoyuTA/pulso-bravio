@@ -10,7 +10,7 @@ const VERSAO = 'pulso-bravio-v1';
 const IDS = ['iris', 'breu', 'dalia', 'faisca', 'brasa', 'garanca', 'lastro', 'pulso', 'elastica', 'matinta', 'umbra'];
 const FIXOS = ['index.html', 'manifest.webmanifest',
   'assets/fontes/bungee.woff2', 'assets/fontes/press-start-2p.woff2', 'assets/icones/icone-192.png'];
-const BASE = ['graficos.js', 'assets/sprites.json',
+const BASE = ['graficos.js', 'modelos3d.js', 'assets/sprites.json',
   'assets/title_a.jpg', 'assets/title_b.jpg', 'assets/selecao_fundo.jpg', 'assets/rostos.webp',
   ...IDS.map(i => `assets/${i}_parado.webp`),
   ...IDS.map(i => `assets/${i}_grande.webp`)];

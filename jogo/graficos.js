@@ -77,7 +77,7 @@ void main(){float fl=step(uFloor.x,p.y)*step(p.y,uFloor.y);
 
 /* lutador iluminado; uSil.a>0 desenha só a silhueta (rastros) */
 const FS_FIGHTER=HEAD+LIB+ENV+LIGHTS+`in vec2 w;uniform sampler2D uT0,uT1,uOther;uniform vec2 uSize;
-uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform vec2 uVel,uOSize;uniform float uAlpha,uFlash,uSwing,uDim;uniform float uK,uLean;uniform int uTaps;out vec4 o;
+uniform vec4 uPos,uAnc,uSil,uSun,uOPos,uOAnc;uniform vec3 uKey,uRim;uniform sampler2D uT2;uniform vec2 uVel,uOSize;uniform float u3d;uniform float uAlpha,uFlash,uSwing,uDim;uniform float uK,uLean;uniform int uTaps;out vec4 o;
 vec4 at(vec2 t){if(t.x<0.||t.y<0.||t.x>uSize.x||t.y>uSize.y)return vec4(0);return textureLod(uT0,t/uSize,0.);}
 void main(){vec2 t=(vec2(w.x-uLean*max(0.,uPos.y-w.y)*min(1.2,max(0.,uPos.y-w.y)/250.),w.y)-uPos.xy)*vec2(uPos.z,1.)/uPos.w+uAnc.xy;vec4 c=at(t); // uLean: peso do corpo
   if(uSil.a>0.){o=vec4(uSil.rgb,1.)*c.a*uSil.a;return;}
@@ -99,11 +99,26 @@ void main(){vec2 t=(vec2(w.x-uLean*max(0.,uPos.y-w.y)*min(1.2,max(0.,uPos.y-w.y)
     float os=(ot.x>0.&&ot.y>0.&&ot.x<1.&&ot.y<1.)?textureLod(uOther,ot,4.+log2(uK)).a:0.;
     float d=clamp((dot(n,L)+.38)/1.38,0.,1.)*(1.-.7*os);
     float sh=d*mix(.7,1.,ao);
+    float gl=(1.-rough)*(1.-rough);
+    if(u3d>.5){ // modelo 3D: material de verdade (couro, pele, metal), com a sombra do próprio corpo
+      vec4 x=textureLod(uT2,uv,0.);float metal=x.r,skin=x.g,som=x.b*(1.-.7*os),pe=1.-.25*smoothstep(.62,.9,uv.y);vec3 alb=b*b;rough=max(rough,.12);
+      float nl=dot(n,L);vec3 dif=vec3(smoothstep(-.02,1.,nl)*som);
+      // pele: a luz entra e sai avermelhada na passagem para a sombra
+      dif=mix(dif,vec3(smoothstep(-.38,1.,nl),smoothstep(-.16,1.,nl),smoothstep(-.08,1.,nl))*mix(vec3(.30,.10,.06),vec3(1),som),skin);
+      vec3 ceu=mix(vec3(1),env(eN,5.)*1.15,.26)*(.62+.38*eN.y)*mix(.35,1.,ao)*pe;
+      vec3 f0=mix(vec3(mix(.045,.032,skin)),alb*1.25,metal),hv=normalize(L+V);float a2=rough*rough;a2*=a2;float nh=max(dot(n,hv),0.),dn=nh*nh*(a2-1.)+1.,ggx=min(a2/(3.1416*dn*dn),22.);
+      float nv=max(n.z,.05),vis=.25/mix(nv*max(nl,0.),1.,rough*.6+.1);vec3 fk=f0+(1.-f0)*pow(1.-max(dot(hv,V),0.),5.),fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,4.);
+      vec3 lin=alb*(1.-metal)*(ceu*.37+uKey*dif*1.3)+uKey*min(ggx*vis,.9)*fk*max(nl,0.)*som*1.4;
+      vec3 rf=env(reflect(-V,n)*vec3(1,-1,1),rough*6.);lin+=rf*rf*fe*mix(.3,1.,ao)*mix(.6,.08,rough)*mix(.7,1.5,metal);
+      float borda=pow(1.-nv,3.)*smoothstep(-.3,.7,n.x*sign(uSun.x-uPos.x)-n.y*.35);lin+=uRim*borda*.28*mix(.5,1.,ao)*(1.-.6*os);
+      lin*=1.12/(1.+.42*max(lin.r,max(lin.g,lin.b))); // claros não estouram
+      col=sqrt(max(lin,vec3(0)));
+    }else{
     vec3 amb=mix(vec3(1),env(eN,5.),.3);
     float feet=1.-.2*smoothstep(.5,1.,uv.y);
     col=b*(amb*mix(.46,.88,ao)*feet+uKey*sh*.52);
     // brilho: reflexo da luz e do céu, conforme a rugosidade
-    vec3 hv=normalize(L+V);float gl=(1.-rough)*(1.-rough);
+    vec3 hv=normalize(L+V);
     col+=uKey*pow(max(dot(n,hv),0.),mix(70.,8.,rough))*gl*.9*(1.-os);
     float fr=.03+.5*pow(1.-n.z,4.);
     col+=env(reflect(-V,n)*vec3(1,-1,1),rough*6.)*fr*mix(1.,.15,rough)*.55*ao;
@@ -112,7 +127,7 @@ void main(){vec2 t=(vec2(w.x-uLean*max(0.,uPos.y-w.y)*min(1.2,max(0.,uPos.y-w.y)
     float thin=1.-textureLod(uT0,uv,4.+log2(uK)).a;
     col+=sk*uKey*vec3(1.,.3,.16)*(thin*thin*(.45+.55*max(0.,-L.z)+.4*max(dot(n.xy,L.xy),0.))*.85+smoothstep(.0,.25,d)*smoothstep(.6,.25,d)*.1);
     // contorno aceso do lado da luz, com 2 medidas do desenho e esmaecendo para dentro
-    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-(at(t+vec2(sd,-1.)*uK).a+at(t+vec2(2.2*sd,-2.2)*uK).a)*.5)*(1.-.6*os)*.28;
+    float sd=sign(uSun.x-uPos.x)*uPos.z;col+=uRim*(1.-(at(t+vec2(sd,-1.)*uK).a+at(t+vec2(2.2*sd,-2.2)*uK).a)*.5)*(1.-.6*os)*.28;}
     for(int k=0;k<uNL;k++){vec3 q=vec3(uLP[k].xy-wp,70.);float a=max(0.,1.-length(q.xy)/uLP[k].z);a*=a;vec3 l=normalize(q);
       col+=uLC[k]*a*(mix(b,vec3(lum(b)),.25)*(.2+1.7*max(dot(n,l),0.))+pow(max(dot(n,normalize(l+V)),0.),24.)*gl*.8);}
     col=mix(col,vec3(1.),uFlash)*mix(1.,.8,uDim);col*=c.a;}
@@ -220,6 +235,7 @@ function create(opt){opt=opt||{};
   const PR={height:prog(VS_FULL,FS_HEIGHT),maps:prog(VS_FULL,FS_MAPS),arena:prog(VS_FULL,FS_ARENA),fighter:prog(VS_QUAD,FS_FIGHTER),scene:prog(VS_FULL,FS_SCENE),layer:prog(VS_FULL,FS_LAYER),
     sprite:prog(VS_QUAD,FS_SPRITE),rects:prog(VS_RECTS,FS_RECTS),volume:prog(VS_FULL,FS_VOLUME),blur:prog(VS_FULL,FS_BLUR),final:prog(VS_FULL,FS_FINAL)};
   for(const k in PR)ready(PR[k]);
+  let M3=null,m3Falha=false; // lutadores em 3D (modelos3d.js)
   let cur=null,unit=0;
   function use(q,vals){cur=q;unit=0;gl.useProgram(q.p);set(vals)}
   function set(v){for(const k in v){const u=cur.u[k];if(!u)continue;const x=v[k];switch(u.t){
@@ -317,7 +333,7 @@ function create(opt){opt=opt||{};
   let lastTick=-1;
   function render(s,q){if(lost)return null;size(s.rs||1);const lite=q<2,g=s.arena.g,A=arenaOf(s.arena.key,s.arena.img,g),z=s.cam.z,cam=[z,W/2-s.cam.x*z+s.cam.sx,H/2-s.cam.y*z+s.cam.sy];
     const dt=lastTick<0||s.tick<lastTick?1:Math.min(4,s.tick-lastTick);lastTick=s.tick;for(let i=0;i<dt;i++)stepFx();
-    const Fr=s.F.map(f=>frameOf(f.img,f.fr)),nl=Math.min(NL,s.lights.length),lp=new Float32Array(NL*4),lc=new Float32Array(NL*3);
+    const em3=f=>!!(f.pose&&M3&&M3.has(f.id3)),Fr=s.F.map((f,i)=>{if(!em3(f))return frameOf(f.img,f.fr);const c=M3.draw({...f,slot:i,tick:s.tick,escala:s.scale},g.sol,lite?1.5:Math.min(2.9,s.scale*(s.rs||1)*1.05),lite);f.fr=M3.Q;f.lean=0;return c}),nl=Math.min(NL,s.lights.length),lp=new Float32Array(NL*4),lc=new Float32Array(NL*3);
     for(let i=0;i<nl;i++){const l=s.lights[i],c=rgb(l.c);lp.set([l.x,l.y,l.r,l.v==null?1:l.v],i*4);lc.set(c.map(v=>v*l.a),i*3)}
     const Lu={uNL:nl,uLP:lp,uLC:lc},sun=[g.sol[0],g.sol[1],g.sol[2],0];
     // camada dos lutadores
@@ -325,16 +341,18 @@ function create(opt){opt=opt||{};
     const rect=(f,m)=>{const S=s.scale,x0=-f.fr.ax*S-m,x1=(f.fr.w-f.fr.ax)*S+m;return [f.x+(f.face>0?x0:-x1),f.y-f.fr.ay*S-m,f.x+(f.face>0?x1:-x0),f.y+(f.fr.h-f.fr.ay)*S+m]};
     for(const t of s.trails){const c=frameOf(t.img,t.fr);use(PR.fighter,{uRect:rect(t,0),uCam:cam,uT0:c.a,uT1:c.m,uOther:c.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[t.x,t.y,t.face,s.scale/c.k],uAnc:[t.fr.ax*c.k,t.fr.ay*c.k,0,0],uSil:[...rgb(t.c),t.a],uLean:0});quad()}
     for(const i of s.order){const f=s.F[i],o=s.F[1-i],c=Fr[i],oc=Fr[1-i];
-      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))+Math.abs(f.lean||0)*f.fr.h*s.scale*1.2),uLean:f.lean||0,uCam:cam,uT0:c.a,uT1:c.m,uOther:oc.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[f.x,f.y,f.face,s.scale/c.k],uAnc:[f.fr.ax*c.k,f.fr.ay*c.k,0,0],uSil:[0,0,0,0],
+      use(PR.fighter,{uRect:rect(f,Math.min(70,Math.hypot(f.vx,f.vy)*1.6+(f.swing?40:0))+Math.abs(f.lean||0)*f.fr.h*s.scale*1.2),uLean:f.lean||0,uCam:cam,uT0:c.a,uT1:c.m,uT2:c.x||c.m,u3d:c.x?1:0,uOther:oc.a,uEnv:A.env,uSize:c.s,uK:c.k,uPos:[f.x,f.y,f.face,s.scale/c.k],uAnc:[f.fr.ax*c.k,f.fr.ay*c.k,0,0],uSil:[0,0,0,0],
         uOPos:[o.x,o.y,o.face,s.scale/oc.k],uOAnc:[o.fr.ax*oc.k,o.fr.ay*oc.k,0,0],uOSize:oc.s,uSun:sun,uKey:g.chave,uRim:g.contorno,uVel:[f.vx,f.vy],uSwing:f.swing,uAlpha:f.alpha,uFlash:f.flash,uDim:s.dim,uTaps:lite?5:10,...Lu});quad()}
     // cena
     gl.disable(gl.BLEND);bind(SC1);const f0=s.F[0],f1=s.F[1],S=s.scale,fu=f=>[f.x,s.ground-f.y,f.face,f.low?1:0],an=(f,c)=>[f.fr.ax*c.k,f.fr.ay*c.k,S/c.k,0];
     use(PR.scene,{uSize:[W,H],uFlip:1,uT0:A.bg,uT1:A.maps,uLayer:LAY.t,uNoise:NOISE,uA0:Fr[0].a,uA1:Fr[1].a,uCam:cam,uKey:g.chave,uFloor:[g.piso[0],g.piso[1],0,0],uSun:sun,uF0:fu(f0),uF1:fu(f1),uN0:an(f0,Fr[0]),uN1:an(f1,Fr[1]),uKs:[Fr[0].k,Fr[1].k],uS0:Fr[0].s,uS1:Fr[1].s,
       uTick:s.tick,uDim:s.dim,uHor:g.horizonte,uIncl:g.incl,uWet:g.molhado?1:0,uArena:s.arena.i,uTaps:lite?4:8,...Lu});full();
     gl.enable(gl.BLEND);s.paint(brush,true);drawFx(true);flushRects(cam);
+    const quadros=tras=>{for(const p of s.sprites){if(!!p.tras!==tras)continue;const r=p.fr,k=r.k||1,m=Math.min(80,Math.abs(p.vx)*4),sx=S*p.sx,sy=S*p.sy,x0=p.x-r.ax*sx,x1=x0+r.w*sx,y0=p.y-r.ay*sy;
+      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax*k,r.ay*k],uFr:[r.x*k,r.y*k,r.w*k,r.h*k],uSc:[sx/k,sy/k],uVel:[p.vx,0],uAlpha:p.a,uGain:.3});quad()}};
+    quadros(true); // portal atrás do corpo
     use(PR.layer,{uSize:[W,H],uFlip:1,uT0:LAY.t});full();
-    for(const p of s.sprites){const r=p.fr,k=r.k||1,m=Math.min(80,Math.abs(p.vx)*4),sx=S*p.sx,sy=S*p.sy,x0=p.x-r.ax*sx,x1=x0+r.w*sx,y0=p.y-r.ay*sy;
-      use(PR.sprite,{uRect:[Math.min(x0,x1)-m,y0,Math.max(x0,x1)+m,y0+r.h*sy],uCam:cam,uT0:sheetOf(p.img),uPos:[p.x,p.y,r.ax*k,r.ay*k],uFr:[r.x*k,r.y*k,r.w*k,r.h*k],uSc:[sx/k,sy/k],uVel:[p.vx,0],uAlpha:p.a,uGain:.3});quad()}
+    quadros(false);
     drawFx(false);s.paint(brush,false);flushRects(cam);gl.disable(gl.BLEND);
     // luz volumétrica e brilho, em um quarto do tamanho
     bind(VOL);use(PR.volume,{uSize:[W/4,H/4],uFlip:1,uT0:SC1.t,uLayer:LAY.t,uNoise:NOISE,uCam:cam,uKey:g.chave,uSun:sun,uTick:s.tick,uArena:s.arena.i,uTaps:lite?4:8,...Lu});full();
@@ -342,7 +360,9 @@ function create(opt){opt=opt||{};
     bl(SC1.t,B1,[1,0],HDR?1.02:.93);bl(B1.t,B2,[0,1],0);if(!lite){bl(B2.t,B1,[2.4,0],0);bl(B1.t,B2,[0,2.4],0)}
     const c=g.cor;bind(null);use(PR.final,{uSize:[W,H],uFlip:-1,uT0:SC1.t,uT1:VOL.t,uT2:B2.t,uLift:c.sombras,uGain:c.luzes,uMix:[c.sat*(1-.45*s.ko),c.contraste+.25*s.ko,c.vinheta+.15*s.ko,c.exp]});full();
     return cv}
-  return {canvas:cv,render,burst,ground,trailOf,HDR,get lost(){return lost},reset(){fx=[];lastTick=-1},get fxCount(){return fx.length},get cacheCount(){return CACHE.size},CMAX,NOISE,error:()=>gl.getError(),
+  // recebe um modelo pronto: bin (ArrayBuffer) e as 3 imagens (cor, relevo, material)
+  function add3d(id,bin,imgs){if(m3Falha||!window.PB3D)return false;try{M3=M3||window.PB3D.create(gl,{tex});M3.add(id,bin,imgs);return true}catch(e){m3Falha=true;M3=null;console.warn(e);return false}}
+  return {canvas:cv,render,add3d,has3d:id=>!!M3&&M3.has(id),get m3(){return M3},burst,ground,trailOf,HDR,get lost(){return lost},reset(){fx=[];lastTick=-1},get fxCount(){return fx.length},get cacheCount(){return CACHE.size},CMAX,NOISE,error:()=>gl.getError(),
     // para os testes: lê um dos mapas de um quadro ou da arena
     readMap(img,fr){const c=frameOf(img,fr),f=gl.createFramebuffer(),d=new Uint8Array(c.s[0]*c.s[1]*4);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c.m,0);gl.readPixels(0,0,c.s[0],c.s[1],gl.RGBA,gl.UNSIGNED_BYTE,d);gl.deleteFramebuffer(f);return d}}}
 window.PBGX={create};

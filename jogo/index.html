@@ -95,6 +95,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
   <span>Treino: <kbd>T</kbd> muda o boneco &nbsp; <kbd>V</kbd> mostra as caixas de golpe</span>
   <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>R2</b> defesa &nbsp; <b>Start</b> pausa</span>
 </div>
+<script src="modelos3d.js?v=pulso-bravio-v1"></script>
 <script src="graficos.js?v=pulso-bravio-v1"></script>
 <script>
 {
@@ -122,7 +123,15 @@ const LOADS={},FAILS={};
 function need(f){const key=f.split('.')[0];if(A[key])return Promise.resolve(A[key]);
   if(!LOADS[f]&&!(FAILS[f]>performance.now()))LOADS[f]=img(f).then(i=>A[key]=i,e=>{delete LOADS[f];FAILS[f]=performance.now()+3000;throw e});
   return LOADS[f]||Promise.reject()}
-function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{});needSuperArt(id)}
+function needFighter(id){if(!id)return;need(id+'.webp').catch(()=>{});need(id+'_fx.png').catch(()=>{});needSuperArt(id);need3d(id)}
+/* lutadores em 3D (modelos3d.js), em teste com duas lutadoras. Os arquivos baixam junto com a folha; enquanto não chegam, e em quem
+   não tem placa de vídeo ou desligou em Opções, a luta usa os desenhos. Caixas, tempos e quadros continuam sendo os da folha. */
+const TEM3D=['umbra','elastica'],G3={},SP3=new WeakMap(); // SP3: quadro da folha -> nome da pose
+function need3d(id){if(!TEM3D.includes(id)||!S.l3d||!window.PB3D)return Promise.resolve(null);
+  if(!G3[id])G3[id]=Promise.all([fetch(arq('3d/'+id+'.bin')).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}),...['cor','rel','mat','efeitos'].map(k=>img('3d/'+id+'_'+k+'.webp'))]).then(a=>G3[id].ok=a,()=>{setTimeout(()=>delete G3[id],3000);return null});
+  return G3[id]}
+function use3d(id){if(!S.l3d||!TEM3D.includes(id)||!LUZ)return false;if(LUZ.has3d(id))return true;const g=G3[id];if(!g)need3d(id);else if(g.ok&&!g.nao){const [b,...i]=g.ok;g.nao=!LUZ.add3d(id,b,i.slice(0,3));return !g.nao}return false}
+const poseName=(id,fr)=>{if(!SP3.has(fr))for(const [n,a] of Object.entries(META.chars[id].anims))a.frames.forEach((q,i)=>SP3.set(q,n+i));return SP3.get(fr)};
 const fighterReady=id=>!!(A[id]&&A[id+'_fx']);
 const matchReady=()=>fighterReady(P1ID)&&fighterReady(P2ID)&&!!A[ARENAS[arena].img];
 /* depois que a primeira luta começa (ou já de cara, quando instalado como app), baixa o resto do elenco
@@ -133,7 +142,7 @@ function prefetchAll(){if(allQueued)return;allQueued=true;let i=0;
     need(f).catch(()=>{}).finally(()=>setTimeout(next,200))};next()}
 
 /* ---------- settings ---------- */
-const S={dif:1,time:99,snd:true,mus:true,voz:true,arena:0};
+const S={dif:1,time:99,snd:true,mus:true,voz:true,arena:0,l3d:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('pb_cfg')||'{}'))}catch(e){}
 function saveCfg(){try{localStorage.setItem('pb_cfg',JSON.stringify(S))}catch(e){}}
 const DIFN=['FÁCIL','NORMAL','DIFÍCIL'],TIMES=[60,99,0];
@@ -1900,7 +1909,7 @@ const gxPrev=new Map();let gxTick=-1;
 function gxVel(f){let q=gxPrev.get(f);if(!q||tick<q.k||tick-q.k>6){q={x:f.x,y:f.y,k:tick,vx:0,vy:0};gxPrev.set(f,q)}
   else if(tick>q.k){const n=tick-q.k;q.vx=(f.x-q.x)/n;q.vy=-(f.y-q.y)/n;q.x=f.x;q.y=f.y;q.k=tick;if(Math.abs(q.vx)>60)q.vx=0}return q}
 function gxFighter(f){const v=gxVel(f),m=f.mv,on=(f.st==='atk'||f.st==='airatk')&&m&&m.act&&f.t>=m.act[0]&&f.t<m.act[0]+5;
-  return {img:A[f.id],fr:curFrame(f),x:Math.round(f.x+(f.hs>0?(tick%2?1:-1)*Math.min(6,2+f.hs/2):0)),y:GROUND-f.y,lean:leanNow(f),face:f.face,low:f.st==='down'||f.st==='ko',
+  const fr=curFrame(f);return {img:A[f.id],fr,id3:f.id,pose:use3d(f.id)?poseName(f.id,fr):null,x:Math.round(f.x+(f.hs>0?(tick%2?1:-1)*Math.min(6,2+f.hs/2):0)),y:GROUND-f.y,lean:leanNow(f),face:f.face,low:f.st==='down'||f.st==='ko',
     alpha:f.inv>0&&f.inv<100&&f.st==='idle'&&tick%4<2?.6:1,flash:f.flash>3?.55:0,vx:v.vx,vy:v.vy,swing:on?.55*(1-(f.t-m.act[0])/6):0}}
 function drawFightGX(){if(!gxOn())return false;
   try{const ar=ARENAS[arena],L=[],spr=[],fresh=tick!==gxTick;gxTick=tick;if(gxPrev.size>8)gxPrev.clear();
@@ -1909,6 +1918,7 @@ function drawFightGX(){if(!gxOn())return false;
       L.push({x:p.x,y:p.y,r:(250+12*Math.sin(tick*.4))*big,c:p.o.c.col,a:1.8*a});if(fresh&&!p.dying)LUZ.trailOf(p.x,p.y,p.vx,p.o.c.col,big)}
     for(const f of [P1,P2])if(f.st==='atk'&&f.mv.rush&&f.t>=f.mv.act[0]&&f.t<f.mv.act[1]){const fx=META.chars[f.id].fx;if(!fx)continue;const y=GROUND-f.y-(f.c.sp.fxY||170);
       spr.push({img:A[f.id+'_fx'],fr:fx.frames[1+Math.floor(f.t/4)%2],x:Math.round(f.x+40*f.face),y,sx:f.face,sy:1,vx:0,a:.9});L.push({x:f.x+60*f.face,y,r:260,c:f.c.col,a:1.3});if(fresh)LUZ.trailOf(f.x+50*f.face,y,f.face*6,f.c.col,1.4)}
+    const F2=[gxFighter(P1),gxFighter(P2)];for(const f of F2){const q=f.pose&&LUZ.m3.efeito(f.id3,f.pose);if(q)spr.unshift({img:G3[f.id3].ok[4],fr:q,x:f.x,y:f.y,sx:f.face,sy:1,vx:0,a:f.alpha,tras:q.tras})} // magia desenhada no quadro: o corpo é 3D, ela continua
     let nv=0;const vs=vfx.filter(v=>v.t>=0),art=vs.filter(v=>v.k==='arte'),des=vs.filter(v=>v.k!=='arte'); // no máximo 2 luzes do final, para o clarão não apagar o desenho
     for(const v of [...art,...des]){const p=vfxPos(v),fx=META.chars[v.id].fx,c=ELEM[v.id].pal[2];
       if(v.k==='arte')spr.push({img:A[v.id+'_fx'],fr:fx.frames[vfxFrame(v)],x:Math.round(p.x),y:Math.round(p.y),sx:p.sx,sy:1,vx:(v.v||0)*v.dir,a:p.a});
@@ -1916,7 +1926,7 @@ function drawFightGX(){if(!gxOn())return false;
     for(const s of sparks)if(s.t<9)L.push({x:s.x,y:s.y,r:(s.k==='k'?420:s.k==='h'?300:190)*(1+s.t*.05),c:s.pal?s.pal[2]:s.k==='b'?'#7cc8ff':'#ffb45a',a:(s.k==='s'||s.k==='b'?1.2:s.pal?1.1:2)*(1-s.t/9)});
     const c=LUZ.render({tick,rs:RS,ground:GROUND,scale:SC,arena:{key:ar.img,img:A[ar.img],i:arena,g:ar.gx},dim:dimK,ko:slow>0?Math.min(1,slow/30):0,
       cam:{x:cam.x,y:cam.y,z:cam.z,sx:shake?Math.round(Math.sin(tick*2.7)*shake):0,sy:shake?Math.round(Math.cos(tick*3.9)*shake*.55):0},
-      F:[gxFighter(P1),gxFighter(P2)],order:P1.st==='atk'||P1.st==='grab'?[1,0]:[0,1],
+      F:F2,order:P1.st==='atk'||P1.st==='grab'?[1,0]:[0,1],
       trails:trails.map(q=>({img:A[q.f.id],fr:q.fr,x:Math.round(q.x),y:GROUND-q.y,face:q.face,c:q.f.c.col,a:.42*(1-q.t/TRAIL)})),sprites:spr,lights:L,
       paint(b,back){if(back){if(ar.img==='arena'){b.gain=1.5;waterGlints(b);b.globalAlpha=1;b.gain=1}}
         else{b.gain=1.25;airArena(b);b.gain=.82;drawVfx(b);b.gain=1.5;drawParts(b);b.gain=1.9;for(const s of sparks)drawSpark(s,b);b.gain=1}}},GXQ);
@@ -2013,8 +2023,8 @@ function drawTitle(){const im=menu===0?A.title_a:A.title_b;X.drawImage(im,0,0,W,
 function drawOptions(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   X.fillStyle='#1d1030';oct(W/2-300,90,600,470,24);X.fill();X.strokeStyle='#ffd21f';X.lineWidth=4;oct(W/2-300,90,600,470,24);X.stroke();
   gradTxt('OPÇÕES',W/2,140,54,'#fff6c2','#ff9a2e');
-  const rows=[['DIFICULDADE',DIFN[S.dif]],['TEMPO',S.time===0?'SEM LIMITE':S.time+' S'],['EFEITOS',S.snd?'LIGADOS':'DESLIGADOS'],['MÚSICA',S.mus?'LIGADA':'DESLIGADA'],['LOCUTOR',S.voz?'LIGADO':'DESLIGADO'],['ARENA',ARENAOPT[S.arena]],['CONTROLES','TECLAS'],['VOLTAR','']];
-  rows.forEach(([a,b],i)=>{const y=190+i*43,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-24,540,48)}
+  const rows=[['DIFICULDADE',DIFN[S.dif]],['TEMPO',S.time===0?'SEM LIMITE':S.time+' S'],['EFEITOS',S.snd?'LIGADOS':'DESLIGADOS'],['MÚSICA',S.mus?'LIGADA':'DESLIGADA'],['LOCUTOR',S.voz?'LIGADO':'DESLIGADO'],['ARENA',ARENAOPT[S.arena]],['CONTROLES','TECLAS'],['LUTADORES 3D',S.l3d?'LIGADOS':'DESLIGADOS'],['VOLTAR','']];
+  rows.forEach(([a,b],i)=>{const y=186+i*40,on=optSel===i;if(on){X.fillStyle='#ffd21f22';X.fillRect(W/2-270,y-21,540,42)}
     txt(a,W/2-240,y,22,on?'#ffd21f':'#e9d9f0','left');if(b)txt(i===6?b+' ▶':'◀ '+b+' ▶',W/2+240,y,20,on?'#fff':'#cdb9d8','right')});
   txt('↑ ↓ ESCOLHER   ← → MUDAR',W/2,535,11,'#cdb9d8','center','#120a1c','Press Start 2P',3)}
 const KACTN={left:'ESQUERDA',right:'DIREITA',up:'PULAR',down:'AGACHAR',p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESPECIAL',x:'SUPERGOLPE',g:'DEFESA'};
@@ -2280,7 +2290,7 @@ function autoPause(){if(scene==='fight'&&!paused&&phase==='fight'){paused=true;p
 const PAUSEY=i=>inLadder()?154+i*38:120+i*25;
 let RESY=null;
 function rowAt(x,y){const near=(n,y0,h,hw,cx=W/2)=>{const i=Math.round((y-y0)/h);return i>=0&&i<n&&Math.abs(y-y0-i*h)<=h/2&&Math.abs(x-cx)<=hw?i:-1};
-  if(scene==='mode')return near(7,MROW0+4,MROWH,300);if(scene==='options')return near(8,190,43,280);if(scene==='keys')return near(KACT.length+2,164,31,300);
+  if(scene==='mode')return near(7,MROW0+4,MROWH,300);if(scene==='options')return near(9,186,40,280);if(scene==='keys')return near(KACT.length+2,164,31,300);
   if(scene==='fight'&&paused)return near(pauseOpts().length,PAUSEY(0),PAUSEY(1)-PAUSEY(0),230);
   if(scene==='result'&&RESY)return near(resultOpts().length,RESY.y,RESY.h,170,RESY.cx);return -1}
 function setRow(i){const old=scene==='mode'?modeSel:scene==='options'?optSel:scene==='keys'?keySel:pauseSel;if(old===i)return;
@@ -2299,11 +2309,12 @@ function update(){
     if((ok&&modeSel===6)||esc||take('k')){scene='title';SFX.menu()}
     else if(ok){SFX.ok();MODE=['historia','arcade','1p','2p','treino','treino'][modeSel];learn=modeSel===5;dummy=0;ARC=null;selCur=0;selCur2=1;toSelect()}
   }else if(scene==='options'){
-    if(take('up')){optSel=(optSel+7)%8;SFX.menu()}if(take('down')){optSel=(optSel+1)%8;SFX.menu()}
+    if(take('up')){optSel=(optSel+8)%9;SFX.menu()}if(take('down')){optSel=(optSel+1)%9;SFX.menu()}
     const l=take('left'),r=take('right');
-    if(l||r){const d=r?1:-1;if(optSel===0)S.dif=(S.dif+3+d)%3;if(optSel===1){const T=[60,99,0];S.time=T[(T.indexOf(S.time)+3+d)%3]}if(optSel===2)S.snd=!S.snd;if(optSel===3)S.mus=!S.mus;if(optSel===4){S.voz=!S.voz;if(S.voz)say('Lutem!')}if(optSel===5)S.arena=(S.arena+ARENAOPT.length+d)%ARENAOPT.length;saveCfg();SFX.menu()}
-    if((ok&&optSel===7)||esc||take('k')){scene='title';SFX.menu()}
+    if(l||r){const d=r?1:-1;if(optSel===0)S.dif=(S.dif+3+d)%3;if(optSel===1){const T=[60,99,0];S.time=T[(T.indexOf(S.time)+3+d)%3]}if(optSel===2)S.snd=!S.snd;if(optSel===3)S.mus=!S.mus;if(optSel===4){S.voz=!S.voz;if(S.voz)say('Lutem!')}if(optSel===5)S.arena=(S.arena+ARENAOPT.length+d)%ARENAOPT.length;if(optSel===7)S.l3d=!S.l3d;saveCfg();SFX.menu()}
+    if((ok&&optSel===8)||esc||take('k')){scene='title';SFX.menu()}
     else if((ok||r)&&optSel===6){scene='keys';keySel=0;keyWait=false;SFX.ok()}else if(ok&&optSel>=2&&optSel<=4){const k=['snd','mus','voz'][optSel-2];S[k]=!S[k];saveCfg();SFX.menu()}
+    else if(ok&&optSel===7){S.l3d=!S.l3d;saveCfg();SFX.menu()}
     else if(ok&&optSel===5){S.arena=(S.arena+1)%ARENAOPT.length;saveCfg();SFX.menu()}
   }else if(scene==='keys'){const n=KACT.length+2;
     if(take('up')){keySel=(keySel+n-1)%n;SFX.menu()}if(take('down')){keySel=(keySel+1)%n;SFX.menu()}
@@ -2378,7 +2389,7 @@ let last=0,acc=0,manual=false;
 function loop(ts){if(!last)last=ts;watchSpeed(ts-last);acc+=Math.min(100,ts-last);last=ts;
   while(acc>=1000/60){if(!manual)update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
-if(/teste/.test(location.search)){window.PB={licList,licDone,licGo,LEAN,LEANK,leanNow,pauseOpts,resultOpts,rowAt,get LIC(){return LIC},set learn(v){learn=v},set pauseSel(v){pauseSel=v},get pauseSel(){return pauseSel},get modeSel(){return modeSel},SEQ,JUG,DEF,OFF,FIN,licFoe,get finW(){return finW},MERCY,FATAL,ESM,HOP,ROLL,canFatal,seqRows,defRows,get slow(){return slow},set listPg(v){listPg=v},get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
+if(/teste/.test(location.search)){window.PB={need3d,use3d,poseName,TEM3D,licList,licDone,licGo,LEAN,LEANK,leanNow,pauseOpts,resultOpts,rowAt,get LIC(){return LIC},set learn(v){learn=v},set pauseSel(v){pauseSel=v},get pauseSel(){return pauseSel},get modeSel(){return modeSel},SEQ,JUG,DEF,OFF,FIN,licFoe,get finW(){return finW},MERCY,FATAL,ESM,HOP,ROLL,canFatal,seqRows,defRows,get slow(){return slow},set listPg(v){listPg=v},get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   set tick(v){tick=v},get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,STORY,ABERTURA,CHAL,CAMPF,STORY_N,startStory,storyCamp,storyPre,loadStory,storyDone,get TALK(){return TALK},set modeSel(v){modeSel=v},get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},

@@ -23,7 +23,7 @@ def mascara(id, nome, im):
     c = a & (H > 72) & (H < 106) & (S > 45) & ((V > 40) | bool(TRAS.match(nome) or CHEIO.match(nome))); forte = limpa(c & (S > 90) & (V > 110), 24)
     k, r = cv2.connectedComponents(c.astype(np.uint8), connectivity=8); m = np.isin(r, np.unique(r[forte & c])) & c
     if not forte.any(): return forte
-    branco = a & (S < 70) & (V > 205) & (H > 60) & (H < 115)     # miolo branco encostado no ciano
+    branco = a & (V > 185) & (((S < 130) & (H > 55) & (H < 115)) | (S < 32))     # miolo branco encostado no ciano
     for _ in range(22): m = m | (cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & branco)
     if CHEIO.match(nome):
         ct, _ = cv2.findContours(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); M = max(ct, key=cv2.contourArea); z = np.zeros(m.shape, np.uint8); cv2.drawContours(z, [M], -1, 1, -1); m = m | (z.astype(bool) & a & ~((H > 120) & (S > 40) & (V > 45)))

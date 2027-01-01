@@ -1,9 +1,11 @@
 """Passa as poses dos desenhos do Eduardo para o esqueleto 3D.
 
-Entrada: mp.json (pontos do corpo achados em cada quadro por mp_pose.py). Saída: poses_<id>.npz
+Entrada: pontos.json (pontos do corpo achados em cada quadro por pontos.py). Saída: poses_<id>.npz
 com a rotação de cada osso, a raiz e o esticão dos braços, na medida dos desenhos (âncora nos pés, y para cima).
 """
 import json, sys, numpy as np, torch
+from pathlib import Path
+DADOS = Path(__file__).resolve().parent / 'dados'
 import corpo as K
 torch.manual_seed(1)
 N = {n: i for i, n in enumerate(K.NOMES)}
@@ -124,8 +126,8 @@ def ajustar(nome, mp, passos=600):
             q = (Ro.from_matrix(G[pt_][i].numpy().astype(float)).inv() * olhar * Ro.from_matrix(M0.numpy().astype(float))).as_rotvec(); t = np.linalg.norm(q); q = q * min(1, 1.35 / max(t, 1e-6)) / 2
             R[i, pc] = R[i, cb] = torch.tensor(Ro.from_rotvec(q).as_matrix(), dtype=torch.float32)
         err = ((wt * e2.sqrt()).sum(1) / wt.sum(1)).numpy()
-    np.savez(f'/home/user/w3d/poses_{nome}.npz', fr=np.array(fr), R=R.numpy(), raiz=(par['t'] * 100 / par['esc']).detach().numpy(), esc=float(par['esc']), est=torch.stack([est['L'], est['R']], 1).numpy(), err=err)
+    np.savez(DADOS / f'poses_{nome}.npz', fr=np.array(fr), R=R.numpy(), raiz=(par['t'] * 100 / par['esc']).detach().numpy(), esc=float(par['esc']), est=torch.stack([est['L'], est['R']], 1).numpy(), err=err)
     print('piores', sorted(zip(err.round(1).tolist(), fr))[-8:])
 
 if __name__ == '__main__':
-    mp = json.load(open('/home/user/w3d/mp.json')); consertos(sys.argv[1], mp); ajustar(sys.argv[1], mp)
+    mp = json.load(open(DADOS / 'pontos.json')); consertos(sys.argv[1], mp); ajustar(sys.argv[1], mp)

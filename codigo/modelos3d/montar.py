@@ -11,7 +11,7 @@ import corpo as K, roupa as Rp
 import efeitos
 from PIL import Image
 N = {n: i for i, n in enumerate(K.NOMES)}
-RAIZ = Path(__file__).resolve().parents[2]; SAI = RAIZ / 'jogo/assets/3d'; W3D = Path('/home/user/w3d')
+RAIZ = Path(__file__).resolve().parents[2]; SAI = RAIZ / 'jogo/assets/3d'; W3D = Path(__file__).resolve().parent / 'dados'
 cor = Rp.cor
 ALT = {'umbra': 24., 'elastica': 0.}                             # inclinação do pé no salto (graus)
 TEC, CAB, PANO, METAL, COURO, MANTO = 0, 1, 2, 3, 4, 5                      # materiais por vértice
@@ -62,7 +62,7 @@ def cabelo(nome, c, M, rng):
     for i in sel:
         s, n = S[i], SN[i] / np.linalg.norm(SN[i]); fr_ = np.clip((E[1] + .05 - s[1]) / .05, 0, 1); alto = np.clip((s[2] - E[2] - .03) / .05, 0, 1)
         lado = 1. if s[0] > part else -1.
-        mecha = (s[1] < E[1] + .062) and (part - .004 < s[0] < .058 if um else -.056 < s[0] < .012) and s[2] > E[2] + .035
+        mecha = (s[1] < E[1] + .062) and (part - .004 < s[0] < .058 if um else -.050 < s[0] < -.012 and s[1] < E[1] + .040) and s[2] > E[2] + .035
         v = rng.normal(0, 1, 3)
         if um:
             L = .205 + .035 * rng.random() - .07 * np.clip((E[2] - .02 - s[2]) / .06, 0, 1); ns = 9
@@ -177,16 +177,20 @@ def principal(nome, textura=True):
         for s_ in 'LR':
             for o_, f_, k in (('braco', 'ante', .22), ('ante', 'mao', .15), ('antb', 'mao', .10), ('coxa', 'perna', .12), ('perna', 'pe', .13)):
                 a_, b_ = c['J'][N[o_ + s_]], c['J'][N[f_ + s_]]; e_ = (b_ - a_) / np.linalg.norm(b_ - a_); t_ = (V - a_) @ e_ / np.linalg.norm(b_ - a_); rd_ = V - a_ - ((V - a_) @ e_)[:, None] * e_; V = V + rd_ * (k * W[:, N[o_ + s_]] * (np.exp(-((t_ - .42) / .38) ** 2) if o_ != 'antb' else np.clip(.7 - t_, 0, 1)))[:, None]
+    for sg in (-1, 1):                                            # a roupa passa lisa pelo peito: alisa em volta do ponto mais à frente de cada lado
+        z_ = (V[:, 0] * sg > .04) & (V[:, 0] * sg < .15) & (abs(V[:, 2] - Jb[2] + .08) < .11) & (corpo_ > .5); k = np.where(z_)[0][V[z_, 1].argmin()]; w_ = np.exp(-(np.linalg.norm(V - V[k], axis=1) / .042) ** 2); V = suavizar(V, F, w_ * .95, 90); V = suavizar(V, F, np.exp(-(np.linalg.norm(V - V[k], axis=1) / .022) ** 2) * .95, 60)
     pes = sum(W[:, N[k + s]] for k in ('pe', 'dedos') for s in 'LR'); ded = sum(W[:, N['dedos' + s]] for s in 'LR'); V = suavizar(V, F, np.clip(pes, 0, 1) * .8, 10); V = suavizar(V, F, np.clip(ded * 1.3, 0, 1) * .6, 3)
+    bicoN = np.zeros_like(V); bicoM = np.zeros(len(V))              # normais do bico: as da malha dobrada entre os dedos não servem
     for s in 'LR':                                                 # bico da bota: junta os dedos numa forma só
         jy = c['J'][N['dedos' + s]][1]; w = W[:, N['dedos' + s]] + W[:, N['pe' + s]]; i = np.where((w > .5) & (V[:, 1] < jy + .045))[0]; q = V[i]; ys = np.linspace(q[:, 1].min(), q[:, 1].max(), 14)
         fx = np.array([[*np.percentile(q[abs(q[:, 1] - y) < .016][:, 0], [1, 99]), q[abs(q[:, 1] - y) < .016][:, 2].min(), q[abs(q[:, 1] - y) < .016][:, 2].max()] for y in ys]); fx = np.array([np.interp(q[:, 1], ys, np.convolve(np.pad(fx[:, k], 2, 'edge'), np.ones(5) / 5, 'valid')) for k in range(4)]).T
         cx, rx, cz, rz = (fx[:, 0] + fx[:, 1]) / 2, (fx[:, 1] - fx[:, 0]) / 2, (fx[:, 2] + fx[:, 3]) / 2, np.maximum((fx[:, 3] - fx[:, 2]) / 2, .016); t = np.clip((q[:, 1] - ys[0]) / .05, 0, 1); pt = np.sqrt(np.clip(1 - (1 - t) ** 2.4, .0, 1)) * .9 + .1
         a = np.arctan2((q[:, 2] - cz) / rz, (q[:, 0] - cx) / rx); e = .72; nx = cx + rx * pt * np.sign(np.cos(a)) * abs(np.cos(a)) ** e; nz = cz - rz * (1 - pt) * .35 + rz * pt * np.sign(np.sin(a)) * abs(np.sin(a)) ** e; m = Rp.sm(jy + .045, jy + .005, q[:, 1]); V[i, 0] += (nx - q[:, 0]) * m; V[i, 2] += (nz - q[:, 2]) * m
-    V = suavizar(V, F, np.clip(ded * 1.3, 0, 1) * .7, 12)
-    Nv = K.normais(V, F); V = V + Nv * (np.clip(pes, 0, 1) * (.006 if nome == 'umbra' else .009))[:, None]
+        g = np.c_[np.cos(a) * pt / rx, -(1 - t) ** 1.4 / .03, np.sin(a) * pt / rz]; bicoN[i] = g / np.linalg.norm(g, axis=1, keepdims=True); bicoM[i] = m
+    def lisa(n): n = n * (1 - bicoM[:, None]) + bicoN * bicoM[:, None]; return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
+    Nv = lisa(K.normais(V, F)); V = V + Nv * (np.clip(pes, 0, 1) * (.006 if nome == 'umbra' else .009))[:, None]
     hm = Rp.sm(0, .012, Rp.hairline(c, V)) * (W[:, N['cabeca']] > .5) * ~c['olho'] * (abs(V[:, 0]) < .083); V = V + Nv * (hm * .007)[:, None]
-    c['V'] = V; Nv = c['N'] = K.normais(V, F)
+    c['V'] = V; Nv = c['N'] = lisa(K.normais(V, F))
     M = Malha(); cabelo(nome, c, M, rng); solado(nome, M, c); J = c['J']; cab = W[:, N['cabeca']] > .5; panos = []
     for s, sg in (('L', 1), ('R', -1)):                            # brincos
         o = V[cab & (V[:, 0] * sg > .07) & (V[:, 2] < c['olhos'][0][2] - .012)]
@@ -226,12 +230,12 @@ def principal(nome, textura=True):
         P, Nm, Fq, _, _ = tubo(C, np.full(33, .005), np.full(33, .004), 6, np.c_[np.sin(a), -np.cos(a), a * 0]); M.soma(P, Nm, Fq, osso('pescoco', len(P)), c=cor('#e2a24a'), mat=METAL)
     # corpo: separa vértices por posição na textura
     ex = list(zip(*[a.tolist() for a in (F.ravel(), c['Fuv'].ravel())])); mapa = {}; idx = np.array([mapa.setdefault(k, len(mapa)) for k in ex]).reshape(-1, 3); pares = np.array(list(mapa))
-    extra = M.junta(); todosP = np.r_[V, extra[0]]; todosF = np.r_[F, extra[6] + len(V)]; print('ao', len(todosP)); AO = oclusao(todosP, np.r_[Nv, extra[1]], todosF); AOb = suavizar(AO[:len(V), None], F, np.full(len(V), .5), 2)[:, 0]; off = 0
+    extra = M.junta(); todosP = np.r_[V, extra[0]]; todosF = np.r_[F, extra[6] + len(V)]; print('ao', len(todosP)); AO = oclusao(todosP, np.r_[Nv, extra[1]], todosF); AOb = suavizar(AO[:len(V), None], F, np.full(len(V), .5), 2)[:, 0]; AOb = AOb * (1 - bicoM) + .85 * bicoM; off = 0
     M.soma(V[pares[:, 0]], Nv[pares[:, 0]], idx, W[pares[:, 0]], uv=c['uv'][pares[:, 1]], mat=TEC)
     P, Nm, uv, cv_, Wt, X, Fo = M.junta(); ne = len(extra[0]); X[:ne, 3] = AO[len(V):]; X[ne:, 3] = AOb[pares[:, 0]]
     print(nome, 'vértices', len(P), 'triângulos', len(Fo))
     if textura:
-        c['cav'] = np.einsum('ij,ij->i', suavizar(V, F, np.ones(len(V)), 10) - V, Nv); t = Rp.pintar(nome, c, Nv, AOb); SAI.mkdir(parents=True, exist_ok=True)
+        c['cav'] = np.einsum('ij,ij->i', suavizar(V, F, np.ones(len(V)), 10) - V, Nv) * (1 - bicoM); t = Rp.pintar(nome, c, Nv, AOb); SAI.mkdir(parents=True, exist_ok=True)
         for q, k, ql in zip(t, ('cor', 'rel', 'mat'), (88, 90, 84)): Image.fromarray((q * 255 + .5).astype(np.uint8)).save(SAI / f'{nome}_{k}.webp', quality=ql, method=5)
     # ---------- poses ----------
     d = np.load(W3D / f'poses_{nome}.npz'); R = d['R'].astype(float).copy(); raiz = d['raiz'].astype(float).copy(); est = d['est']; fr = [str(f) for f in d['fr']]; r = np.radians(ALT[nome])

@@ -74,7 +74,7 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
   <div class="touch" id="touch">
     <div class="stick" id="stick"><div class="base"><div class="knob" id="knob"></div></div></div>
     <!-- duas colunas coladas na borda direita: socos por dentro, chutes por fora, especial e super em cima -->
-    <button data-k="x" class="su c2 r3">SUPER</button>
+    <button data-k="x" class="su c2 r3">TURBO</button>
     <button data-k="s" class="sp c1 r3">ESP.</button>
     <button data-k="g" class="df c1 r4">DEFESA</button>
     <button data-k="P" class="c2 r2">SOCO<br>FORTE</button>
@@ -87,11 +87,10 @@ kbd{font:inherit;background:#2b1a38;border:1px solid #5b3d6e;border-bottom-width
 </div></div>
 <div class="help">
   <span class="kb" id="hk1"><kbd>←</kbd><kbd>→</kbd> andar &nbsp; <kbd>↑</kbd> pular &nbsp; <kbd>↓</kbd> agachar &nbsp; <kbd>→</kbd><kbd>→</kbd> arrancar &nbsp; <kbd>←</kbd><kbd>←</kbd> recuar</span>
-  <span class="kb" id="hk2"><kbd>Z</kbd> soco &nbsp; <kbd>A</kbd> soco forte &nbsp; <kbd>X</kbd> chute &nbsp; <kbd>S</kbd> chute forte &nbsp; <kbd>C</kbd> especial &nbsp; <kbd>D</kbd> supergolpe &nbsp; <kbd>F</kbd> defesa</span>
-  <span>Defenda segurando <b>para trás</b> ou com o botão de defesa</span>
-  <span id="hk3">Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + C</b> &nbsp; Agarrão: colado, <b>→ + A</b> &nbsp; Supergolpe: barra <b>SUPER</b> cheia + <kbd>D</kbd></span>
+  <span class="kb" id="hk2"><kbd>Z</kbd> soco &nbsp; <kbd>A</kbd> soco forte &nbsp; <kbd>X</kbd> chute &nbsp; <kbd>S</kbd> chute forte &nbsp; <kbd>C</kbd> especial &nbsp; <kbd>D</kbd> turbinar &nbsp; <kbd>F</kbd> defesa</span>
+  <span>A defesa é só no <b>botão de defesa</b>: andar para trás não defende. A lista de golpes está na pausa</span>
+  <span id="hk3">Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + C</b> &nbsp; Agarrão: <b>Z + X</b> &nbsp; Turbinar: <kbd>D</kbd> durante o especial &nbsp; Golpe fatal: <kbd>D</kbd> com pouca vida</span>
   <span class="kb"><kbd>Enter</kbd> confirmar / pausar</span>
-  <span><b>Umbra e Elástica</b> usam regras novas: defesa só no <b>botão</b>, agarrão com <b>soco + chute</b>. A lista está na pausa</span>
   <span id="hk4">2 jogadores: <b>J1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>F</kbd><kbd>R</kbd><kbd>G</kbd><kbd>T</kbd><kbd>H</kbd><kbd>Y</kbd> &nbsp; <b>J2</b> setas + <kbd>J</kbd><kbd>U</kbd><kbd>K</kbd><kbd>I</kbd><kbd>L</kbd><kbd>O</kbd></span>
   <span>Treino: <kbd>T</kbd> muda o boneco &nbsp; <kbd>V</kbd> mostra as caixas de golpe</span>
   <span class="kb">Controle: <b>◀▲▼▶</b> mover &nbsp; <b>□/X</b> soco &nbsp; <b>△/Y</b> soco forte &nbsp; <b>✕/A</b> chute &nbsp; <b>○/B</b> chute forte &nbsp; <b>R1</b> especial &nbsp; <b>L1</b> super &nbsp; <b>R2</b> defesa &nbsp; <b>Start</b> pausa</span>
@@ -577,34 +576,29 @@ function rate(id,n){return Math.max(3,Math.round(60/(animO(id,n).fps||8)))}
    names it with imp:<index>. box:[x0,x1,y0,y1] overrides the attack area of that drawing. */
 function split(total,n){const out=[];let left=total;for(let i=0;i<n;i++){const d=Math.round(left/(n-i));out.push(d);left-=d}return out}
 /* ---------- regras no estilo do Mortal Kombat 11 ----------
-   Em teste com Umbra e Elástica; para levar a outro lutador basta acrescentar o id aqui (e sequências extras em SEQ, se quiser).
-   Barra de ataque que enche sozinha, supergolpe só como golpe fatal, defesa só no botão, golpes altos que passam por cima de quem
-   se abaixa, agarrão com soco + chute e escape por lado, rasteira em ↓ + chute forte, turbinar durante o especial,
-   mais golpes esmagadores e FINALIZE! no round decisivo. Cada regra segue quem faz a ação, menos a barra (ver mkB).
-   Numa luta sem nenhum dos dois, nada muda. */
-const MK={umbra:1,elastica:1},mk=f=>!!MK[f.id];
-// barra de ataque, supergolpe e fim de luta valem para os dois lados quando um deles usa as regras, senão só um teria supergolpe
-const mkB=()=>!!(P1&&P2&&(mk(P1)||mk(P2)));
+   Valem para todo o elenco: barra de ataque que enche sozinha, supergolpe só como golpe fatal, defesa só no botão, golpes altos que
+   passam por cima de quem se abaixa, agarrão com soco + chute e escape por lado, rasteira em ↓ + chute forte, turbinar durante o
+   especial, golpes esmagadores, dois golpes ao levantar, FINALIZE! no round decisivo e misericórdia no terceiro round. */
 /* ---------- combate cadenciado ----------
    Ritmo, sequências, gancho, corpo no ar e defesa seguem a lógica dos jogos de luta de sequência fixa (referência do Eduardo:
    Mortal Kombat 11). Os lutadores, os nomes e as combinações são do Pulso Bravio.
    RITMO: golpe normal no chão = s*ms+ds de preparação e r*mr+dr de recuperação (soco fraco: 6 e 10 quadros). O atordoamento cresce
    junto com a recuperação, então a vantagem de quem acerta é a mesma; andar é mais lento, a arrancada e o pulo vão mais longe. */
 const RITMO={ms:1.6,ds:.4,mr:1.6,dr:2,walk:.9,jumpX:1.3};
-/* SEQ: 4 sequências por lutador (6 em quem usa as regras MK): [nome, direção do 1º golpe ('' neutro, 'f' para a frente, 'b' para trás), golpes].
+/* SEQ: 6 sequências por lutador: [nome, direção do 1º golpe ('' neutro, 'f' para a frente, 'b' para trás), golpes].
    Cada golpe é o botão (p soco, P soco forte, k chute, K chute forte), com =animação quando o desenho é outro, e depois de ':'
    l baixo (defender agachado), o alto (defender em pé), D derruba, L lança o adversário no ar para continuar batendo. */
 const SEQ={
-  iris:[['CORRENTEZA','','p p P:D'],['REBOJO','','P p K:L'],['REMANSO','f','k p P'],['PÉ NA ÁGUA','b','K k=ckick:lD']],
-  breu:[['BATE-ESTACA','','p P:D'],['GUINDASTE','','P K:L'],['CARGA PESADA','f','k P:o'],['PORÃO','b','K k=ckick:lD']],
-  dalia:[['GINGA','','p k K:D'],['ARMADA','','k k K:L'],['MARTELO DE RODA','f','k K:o'],['RASTEIRA DUPLA','b','K k=ckick:l K:D']],
-  brasa:[['FAGULHA','','p p P:D'],['FOGO ALTO','','P p K:L'],['CINZA QUENTE','f','k P:o'],['BRASEIRO','b','K p k=ckick:lD']],
-  faisca:[['CHOQUE','','k k K:D'],['ALTA TENSÃO','','p p K:L'],['FASE DUPLA','f','K k p'],['FIO TERRA','b','k k=ckick:lD']],
-  garanca:[['MARESIA','','k k=ckick:lD'],['ONDA ALTA','','p k K:L'],['RESSACA','f','K p K:D'],['CONTRACORRENTE','b','k K:o']],
-  lastro:[['PROA','','p P:D'],['CABRESTANTE','','P k K:L'],['QUEBRA-MAR','f','k P:o'],['CASCO','b','K k=ckick:lD']],
-  pulso:[['BATIMENTO','','p p k:D'],['SÍSTOLE','','k p K:L'],['DIÁSTOLE','f','k k P'],['ARRITMIA','b','K k=ckick:l K:o']],
+  iris:[['CORRENTEZA','','p p P:D'],['REBOJO','','P p K:L'],['REMANSO','f','k p P'],['PÉ NA ÁGUA','b','K k=ckick:lD'],['CONTRAMARÉ','','p p k=ckick:lD'],['CACHOEIRA','f','P p P:L']],
+  breu:[['BATE-ESTACA','','p P:D'],['GUINDASTE','','P K:L'],['CARGA PESADA','f','k P:o'],['PORÃO','b','K k=ckick:lD'],['MARRETA','','k P:o'],['ALAVANCA','f','P P:L']],
+  dalia:[['GINGA','','p k K:D'],['ARMADA','','k k K:L'],['MARTELO DE RODA','f','k K:o'],['RASTEIRA DUPLA','b','K k=ckick:l K:D'],['NEGATIVA','','p p k=ckick:lD'],['MEIA-LUA','f','P k K:L']],
+  brasa:[['FAGULHA','','p p P:D'],['FOGO ALTO','','P p K:L'],['CINZA QUENTE','f','k P:o'],['BRASEIRO','b','K p k=ckick:lD'],['TIÇÃO','','k p k=ckick:lD'],['LABAREDA ALTA','f','P p P:L']],
+  faisca:[['CHOQUE','','k k K:D'],['ALTA TENSÃO','','p p K:L'],['FASE DUPLA','f','K k p'],['FIO TERRA','b','k k=ckick:lD'],['FUSÍVEL','','p k k=ckick:lD'],['SOBRECARGA','f','k k K:o']],
+  garanca:[['MARESIA','','k k=ckick:lD'],['ONDA ALTA','','p k K:L'],['RESSACA','f','K p K:D'],['CONTRACORRENTE','b','k K:o'],['ARREBENTAÇÃO','','p p P:D'],['PREAMAR','f','k p P:L']],
+  lastro:[['PROA','','p P:D'],['CABRESTANTE','','P k K:L'],['QUEBRA-MAR','f','k P:o'],['CASCO','b','K k=ckick:lD'],['QUILHA','','k k=ckick:lD'],['MASTRO','f','P P:L']],
+  pulso:[['BATIMENTO','','p p k:D'],['SÍSTOLE','','k p K:L'],['DIÁSTOLE','f','k k P'],['ARRITMIA','b','K k=ckick:l K:o'],['COMPASSO','','p k k=ckick:lD'],['PICO','f','P k P:L']],
   elastica:[['ESTICA E PUXA','','p p P:D'],['RICOCHETE','','P k K:L'],['MOLA','f','K P:o'],['LAÇADA','b','k p k=ckick:lD'],['CHICOTE','','p p k=ckick:lD'],['ESTILINGUE','f','P k P:L']],
-  matinta:[['ASA CURTA','','p k P:D'],['REVOADA','','k p K:L'],['RASANTE','f','K k=ckick:lD'],['AGOURO','b','k P:o']],
+  matinta:[['ASA CURTA','','p k P:D'],['REVOADA','','k p K:L'],['RASANTE','f','K k=ckick:lD'],['AGOURO','b','k P:o'],['RASTRO','','p p k=ckick:lD'],['ASSOMBRO','f','k p K:L']],
   umbra:[['PENUMBRA','','p p P:D'],['ASCENSÃO','','P k K:L'],['VÉU','f','k K:o'],['FENDA','b','K p k=ckick:lD'],['MEIA-NOITE','','p p k=ckick:lD'],['CREPÚSCULO','f','P p K:o']]};
 const KBASE={p:'jab',P:'strong',k:'kick',K:'hkick'};
 // desenho do impacto do gancho (↓ + soco forte): [animação, quadro]
@@ -624,9 +618,11 @@ let tuned=false;
 function tune(){if(tuned)return;tuned=true;for(const id in CH){const c=CH[id],M=c.moves;c.walk=c.walk.map(v=>v*RITMO.walk);c.jump=[c.jump[0],c.jump[1]*RITMO.jumpX];
   for(const n of ['jab','strong','kick','hkick','cpunch','ckick']){const m=M[n],r=m.r;m.s=Math.round(m.s*RITMO.ms+RITMO.ds);m.r=Math.round(r*RITMO.mr+RITMO.dr);m.stun+=m.r-r}
   // alto: passa por cima de quem está abaixado. ↓ + chute fraco é cutucada rápida; ↓ + chute forte é a rasteira que derruba
-  if(MK[id]){M.strong.cap=M.kick.cap=165;M.jab.hi=M.hkick.hi=1;M.sweep={...M.ckick,s:M.ckick.s+4,r:M.ckick.r+7,dmg:M.ckick.dmg+3,kd:1,sweep:1};M.ckick.kd=0}
+  M.strong.cap=M.kick.cap=150;M.jab.hi=M.hkick.hi=1;M.sweep={...M.ckick,s:M.ckick.s+4,r:M.ckick.r+7,dmg:M.ckick.dmg+3,kd:1,sweep:1};M.ckick.kd=0;
   M.upper={anim:'crouch',mix:[['crouch',0],GANCHO[id],['cpunch',2]],imp:1,crouch:1,depth:999,box:[15,170,70,330],s:9,a:4,r:27,dmg:14,stun:22,push:6,launch:JUG.v+1.5,esm:1};
   M.rev={anim:'strong',depth:999,box:[0,185,70,260],s:8,a:5,r:27,inv:13,dmg:8,stun:20,push:15,kd:1};
+  // contra-golpe de longe (↑ + chute forte): avança antes do impacto, sai mais tarde e se recupera mais devagar
+  M.rev2={anim:'hkick',depth:999,box:[0,190,60,270],s:13,a:5,r:31,inv:18,dmg:8,stun:20,push:13,kd:1,dash:[3,13,15]};
   c.seq=SEQ[id].map(([name,pre,txt],qi)=>{const st=txt.split(' ').map(t=>{const m=/^(\w)(?:=(\w+))?(?::(\w+))?$/.exec(t);return{key:m[1],base:m[2]||KBASE[m[1]],fl:m[3]||''}});
     st.forEach((q,i)=>{if(!i&&!pre){q.mv=q.base;return}
       const b=M[q.base],has=x=>q.fl.includes(x),last=i===st.length-1,s=has('o')?b.s+5:i?Math.max(6,b.s-3):b.s,mv={...b,as:q.base,nor:1,crouch:0,kd:has('D')?1:0,low:has('l')?1:0,high:has('o')?1:0,hi:i?0:b.hi,launch:has('L')?JUG.v:0,
@@ -648,7 +644,7 @@ function seqFrame(m,t){let acc=0;for(const q of m.seq){acc+=q.d;if(t<acc)return 
 function activeNow(f){const m=f.mv;return !!m&&(f.st==='atk'||f.st==='airatk')&&f.t>=m.act[0]&&f.t<m.act[1]}
 
 function makeF(id,x,face,cpu){return{id,c:CH[id],x,y:0,vx:0,vy:0,face,cpu,hp:100,lag:100,st:'idle',t:0,mv:null,hitDone:false,
-  stun:0,kd:false,wins:0,inv:0,meter:0,supQ:null,flash:0,dirs:[],ai:{t:0,act:null,blk:-1},def:100,esmUsed:{},fatalUsed:false,fatalT:0,sqSeen:{},grabN:0}}
+  stun:0,kd:false,wins:0,inv:0,meter:0,supQ:null,flash:0,dirs:[],ai:{t:0,act:null,blk:-1},def:100,esmUsed:{},fatalUsed:false,fatalT:0,sqSeen:{},grabN:0,mercy:0}}
 
 /* ---------- física dos corpos ----------
    acc/brk: quanto da velocidade do passo entra e sobra por quadro; pre: quadros de preparo do pulo; land/landAtk: pouso sem e com
@@ -860,51 +856,39 @@ function storyWin(){const s=ARC.stage,st=STORY[P1ID]||{},op=ARC.order[s];
   ARC.stage++;ARC.bark=0;saveStory();talk(op===st.rival?st.pos:[],storyPre,op,ARENAS[arena].img,'DEPOIS DA LUTA')}
 let scene='load',menu=0,optSel=0,selCur=0,tick=0;
 /* ---------- modo APRENDER ----------
-   Lições curtas em cima do treino: cada uma pede uma coisa e só passa quando o jogador faz de verdade. As 15 primeiras valem para
-   todo o elenco; as 5 últimas são do lutador escolhido (as 4 sequências da tabela SEQ e um combo no ar). O que já foi feito fica
+   Lições curtas em cima do treino: cada uma pede uma coisa e só passa quando o jogador faz de verdade. As 17 primeiras valem para
+   todo o elenco; as 7 últimas são do lutador escolhido (as 6 sequências da tabela SEQ e um combo no ar). O que já foi feito fica
    guardado no navegador (pb_licoes). Campos: n vezes, parts (coisas diferentes, uma vez cada), at golpe que o boneco solta,
-   bl o boneco defende, met quanto da barra de super o jogador tem, hp a vida com que ele fica, ok(e) diz se o acontecimento e conta (ver licEv). */
+   bl o boneco defende, hp a vida com que ele fica, ok(e) diz se o acontecimento e conta (ver licEv). */
 const LICOES=[
   {id:'corre',t:'ARRANCAR E RECUAR',c:()=>'→ →   depois   ← ←',d:'Dois toques rápidos para o mesmo lado',parts:['dash','bdash'],ok:e=>e.k},
   {id:'botoes',t:'OS 4 GOLPES',c:k=>[k.p,k.P,k.k,k.K].join('  ·  '),d:'Acerte o boneco com cada um: soco, soco forte, chute e chute forte',parts:['jab','strong','kick','hkick'],ok:e=>e.k==='hit'&&e.n},
   {id:'pulo',t:'ATAQUE NO AR',c:k=>'↑ →   e   '+k.k+' no ar',d:'Pule para a frente e acerte enquanto cai',n:2,ok:e=>e.k==='hit'&&(e.n==='jk'||e.n==='jp')},
-  {id:'rasteira',t:'RASTEIRA',c:k=>'↓ + '+k.k,d:'Golpe baixo: quem defende em pé cai',n:2,ok:e=>e.k==='hit'&&e.n==='ckick'},
-  {id:'defesa',t:'DEFESA',c:k=>'Segure '+k.g+'   ou   ←',d:'O boneco vai atacar. Defenda 3 golpes',n:3,at:'strong',ok:e=>e.k==='blk'||e.k==='perf'},
-  {id:'baixa',t:'DEFESA AGACHADA',c:k=>'Segure ↓ + '+k.g+'   ou   ↓ ←',d:'Rasteira só se defende agachado. Defenda 2',n:2,at:'ckick',ok:e=>e.k==='blk'&&e.low||e.k==='perf'},
-  {id:'agarrao',t:'AGARRÃO',c:k=>'Colado: → + '+k.P,d:'O boneco só defende. Agarrão passa por qualquer defesa',bl:1,n:1,ok:e=>e.k==='throw'},
+  {id:'rasteira',t:'RASTEIRA',c:k=>'↓ + '+k.K,d:'Golpe baixo: pega quem defende em pé e derruba',n:2,ok:e=>e.k==='hit'&&e.n==='sweep'},
+  {id:'defesa',t:'DEFESA',c:k=>'Segure '+k.g,d:'Andar para trás não defende. Defenda 3 golpes',n:3,at:'strong',ok:e=>e.k==='blk'||e.k==='perf'},
+  {id:'baixa',t:'DEFESA AGACHADA',c:k=>'Segure ↓ + '+k.g,d:'Golpe baixo só se defende agachado. Defenda 2',n:2,at:'sweep',ok:e=>e.k==='blk'&&e.low||e.k==='perf'},
+  {id:'abaixe',t:'ABAIXE E PUNA',c:k=>'Segure ↓   e   '+k.P,d:'O soco fraco é alto e passa por cima. Responda com o gancho',n:1,at:'jab',ok:e=>e.k==='hit'&&e.n==='upper'&&e.pun},
+  {id:'agarrao',t:'AGARRÃO',c:k=>k.p+' + '+k.k+'   juntos',d:'De perto. Passa por qualquer defesa; só não pega quem se abaixa',bl:1,n:1,ok:e=>e.k==='throw'},
+  {id:'solta',t:'SOLTAR DO AGARRÃO',c:k=>k.P+'   quando pegarem você',d:'Arremesso para a frente: golpe forte solta. Para trás: golpe fraco',n:1,at:'grab',ok:e=>e.k==='tech'},
   {id:'esp',t:'ESPECIAL',c:k=>'↓ ↘ → + '+k.p+'   ou   '+k.s,d:'O golpe próprio do seu lutador',n:2,ok:e=>e.k==='hit'&&e.n==='spec'},
   {id:'esp2',t:'ESPECIAL 2',c:k=>'↓ ↙ ← + '+k.k+'   ou   ↓ + '+k.s,d:'Cada lutador tem a distância certa para ele: teste perto e longe',n:1,ok:e=>e.k==='hit'&&e.n==='spec2'},
   {id:'emenda',t:'EMENDA',c:k=>k.P+'   e logo   '+k.s,d:'Assim que o soco forte acertar, solte o especial',n:1,ok:e=>e.k==='hit'&&(e.n==='spec'||e.n==='spec2')&&e.combo>1},
-  {id:'turbo',t:'ESPECIAL TURBINADO',c:k=>k.x+'   com meia barra',d:'Gasta metade da barra SUPER, bate mais forte e derruba',n:1,met:50,ok:e=>e.k==='hit'&&e.ex},
-  {id:'super',t:'SUPERGOLPE',c:k=>k.x+'   com a barra cheia',d:'De perto. Se o primeiro golpe errar, o resto não sai',n:1,ok:e=>e.k==='hit'&&e.fim},
+  {id:'turbo',t:'TURBINAR O ESPECIAL',c:k=>k.s+'   e logo   '+k.x,d:'Gasta 1 bloco da barra de ataque, bate mais forte e derruba',n:1,ok:e=>e.k==='hit'&&e.ex},
+  {id:'super',t:'GOLPE FATAL',c:k=>k.x+'   com pouca vida',d:'Uma vez por luta. Se o primeiro golpe errar, o resto não sai',n:1,hp:25,ok:e=>e.k==='hit'&&e.fim},
   {id:'gancho',t:'GANCHO',c:k=>'↓ + '+k.P,d:'Lança o adversário no ar. Bom contra quem pula ou erra um golpe',n:2,ok:e=>e.k==='hit'&&e.n==='upper'},
   {id:'perfeita',t:'DEFESA PERFEITA',c:k=>'Aperte '+k.g+' quando o círculo fechar',d:'Defender bem na hora não tira vida. Não deixe o botão apertado',n:1,at:'strong',ring:1,ok:e=>e.k==='perf'},
-  {id:'contra',t:'CONTRA-GOLPE',c:k=>'Defesa perfeita   e   ↑ + '+k.P,d:'Defenda na hora e responda. Gasta 1 bloco da barra de defesa',n:1,at:'strong',ring:1,ok:e=>e.k==='hit'&&e.n==='rev'}];
-// lições que mudam para quem usa as regras MK (o mesmo id troca a lição) e as que só existem para eles
-const LICMK={
-  rasteira:{t:'RASTEIRA',c:k=>'↓ + '+k.K,d:'Golpe baixo: pega quem defende em pé e derruba',n:2,ok:e=>e.k==='hit'&&e.n==='sweep'},
-  defesa:{t:'DEFESA',c:k=>'Segure '+k.g,d:'Andar para trás não defende. Defenda 3 golpes',n:3,at:'strong',ok:e=>e.k==='blk'||e.k==='perf'},
-  baixa:{t:'DEFESA AGACHADA',c:k=>'Segure ↓ + '+k.g,d:'Golpe baixo só se defende agachado. Defenda 2',n:2,at:'sweep',ok:e=>e.k==='blk'&&e.low||e.k==='perf'},
-  abaixe:{t:'ABAIXE E PUNA',c:k=>'Segure ↓   e   '+k.P,d:'O soco fraco é alto e passa por cima. Responda com o gancho',n:1,at:'jab',ok:e=>e.k==='hit'&&e.n==='upper'&&e.pun},
-  agarrao:{t:'AGARRÃO',c:k=>k.p+' + '+k.k+'   juntos',d:'De perto. Passa por qualquer defesa; só não pega quem se abaixa',bl:1,n:1,ok:e=>e.k==='throw'},
-  solta:{t:'SOLTAR DO AGARRÃO',c:k=>k.P+'   quando ela pegar',d:'Arremesso para a frente: golpe forte solta. Para trás: golpe fraco',n:1,at:'grab',ok:e=>e.k==='tech'},
-  turbo:{t:'TURBINAR O ESPECIAL',c:k=>k.s+'   e logo   '+k.x,d:'Gasta 1 bloco da barra de ataque, bate mais forte e derruba',n:1,ok:e=>e.k==='hit'&&e.ex},
-  super:{t:'GOLPE FATAL',c:k=>k.x+'   com pouca vida',d:'Uma vez por luta. Se o primeiro golpe errar, o resto não sai',n:1,hp:25,ok:e=>e.k==='hit'&&e.fim},
-  contra:{t:'CONTRA-GOLPE',c:k=>'Defesa perfeita   e   ↑ + '+k.P,d:'Defenda na hora e responda. Gasta 1 bloco de cada barra',n:1,at:'strong',ring:1,ok:e=>e.k==='hit'&&e.n==='rev'}};
-function licBase(id){if(!MK[id])return LICOES;const out=[];for(const l of LICOES){out.push(LICMK[l.id]?{id:l.id,...LICMK[l.id]}:l);if(l.id==='baixa')out.push({id:'abaixe',...LICMK.abaixe});if(l.id==='agarrao')out.push({id:'solta',...LICMK.solta})}
-  return out.map(l=>({...l,id:'mk_'+l.id}))} // progresso separado: as regras são outras
+  {id:'contra',t:'CONTRA-GOLPE',c:k=>'Defesa perfeita   e   ↑ + '+k.P,d:'Defenda na hora e responda. Gasta 1 bloco de cada barra',n:1,at:'strong',ring:1,ok:e=>e.k==='hit'&&(e.n==='rev'||e.n==='rev2')}];
+for(const l of LICOES)l.id='mk_'+l.id; // o progresso guardado antes destas regras não vale para elas
 let learn=false,LIC=null;
 const LICBOX={y:112,w:700,h:112};
-// boneco das lições; nas regras MK é a outra lutadora que já usa essas regras, para os golpes altos e o agarrão valerem
-const licFoe=id=>MK[id]?Object.keys(MK).find(q=>q!==id)||'breu':id==='breu'?'lastro':'breu';
+const licFoe=id=>id==='breu'?'lastro':'breu'; // boneco das lições
 const licDone=()=>{try{return JSON.parse(localStorage.getItem('pb_licoes')||'{}')||{}}catch(e){return {}}};
-function licList(id){const c=CH[id];return [...licBase(id),...c.seq.map((q,i)=>({id:id+i,t:'SEQUÊNCIA: '+q.name,q,n:1,
+function licList(id){const c=CH[id];return [...LICOES,...c.seq.map((q,i)=>({id:id+i,t:'SEQUÊNCIA: '+q.name,q,n:1,
     d:q.pre?'Segure a direção só no primeiro botão. Aperte cada um logo depois do impacto':'Aperte cada botão logo depois do impacto do anterior',ok:e=>e.k==='hit'&&e.seqOk===q})),
   {id:id+'ar',t:'COMBO NO AR',q:c.seq[1],mais:1,n:1,d:'Esta sequência lança. Espere o corpo descer até a altura do golpe e acerte mais um',ok:e=>e.k==='hit'&&e.air&&LIC.lanc&&e.combo>c.seq[1].keys.length}]}
 function newLic(id){const list=licList(id),d=licDone(),i=list.findIndex(q=>!d[q.id]);return licReset({id,list,i:Math.max(0,i)})}
 const licReset=L=>Object.assign(L,{n:0,parts:{},ok:0,sq:null,sqN:0,lanc:false,cd:80});
 function licGo(d){if(!LIC)return;LIC.i=(LIC.i+d+LIC.list.length)%LIC.list.length;licReset(LIC);SFX.menu()}
-const licMeter=()=>{const m=LIC.list[LIC.i].met;return m==null?100:m};
 // um acontecimento da luta: k = hit, throw, blk, perf, dash ou bdash; n = golpe; combo, air (o boneco estava no ar) e seq vêm do acerto
 function licEv(e){const L=LIC,l=L.list[L.i];if(L.ok)return;
   if(e.k==='hit'){ // sequência: conta os golpes que acertaram na ordem; errar um no meio recomeça
@@ -918,7 +902,7 @@ function licEv(e){const L=LIC,l=L.list[L.i];if(L.ok)return;
   L.ok=1;tone(660,.1,'square',.07);tone(990,.22,'square',.07,200);
   const d=licDone();d[l.id]=1;try{localStorage.setItem('pb_licoes',JSON.stringify(d))}catch(x){}
   if(L.list.every(q=>d[q.id])&&!L.tudo){L.tudo=1;jingle(JINGLE.win,150);say('Você domina '+cap(CH[L.id].name)+'!')}}
-function stepLic(){const L=LIC;P1.def=100;if(mk(P2))P2.meter=0;if(P1.t===1&&(P1.st==='dash'||P1.st==='bdash'))licEv({k:P1.st});
+function stepLic(){const L=LIC;P1.def=100;P2.meter=0;if(P1.t===1&&(P1.st==='dash'||P1.st==='bdash'))licEv({k:P1.st});
   if(L.ok&&++L.ok>95){const d=licDone(),n=L.list.length;let k=1;while(k<n&&d[L.list[(L.i+k)%n].id])k++;L.i=(L.i+(k<n?k:1))%n;licReset(L)}}
 // o boneco das lições: parado, só defendendo, ou chegando perto e soltando sempre o mesmo golpe, com intervalo fixo
 function licAI(f,o,I,press,dist,fwd,back){const L=LIC,l=L.list[L.i];
@@ -951,7 +935,7 @@ let P1,P2,round=1,timer=99,tf=0,phase='',pt=0,projs=[],sparks=[],parts=[],shake=
 
 function startMatch(){needSuperArt(P1ID);needSuperArt(P2ID);P1=makeF(P1ID,W/2-210,1,false);P2=makeF(P2ID,W/2+210,-1,MODE!=='2p');round=1;trainStat=null;advTrack=trainAdv=null;LIC=learn&&MODE==='treino'?newLic(P1ID):null;startRound()}
 function startRound(){slow=0;if(LUZ)LUZ.reset();for(const f of [P1,P2]){Object.assign(f,{hp:100,lag:100,st:'idle',t:0,mv:null,y:0,vx:0,vy:0,stun:0,inv:0,flash:0,kd:false,supQ:null,combo:0,fin:0,finOn:0,dirs:[],dirFace:0,airUsed:false,hitDone:false,hs:0,lean:0,wv:0,slide:0,jd:0,bounced:false,landT:0,jug:0,sq:null,sqQ:[],hop:false,gT:0,fbLock:0,fb:0,def:100,fatalT:0,grabT:null,grabO:null,heldBy:null,noGrab:0})}
-  clearPressed();for(const f of [P1,P2])if(mkB())f.meter=100;finW=null;koEsm=false;
+  clearPressed();P1.meter=P2.meter=100;finW=null;koEsm=false;
   P1.x=W/2-210;P2.x=W/2+210;P1.face=1;P2.face=-1;projs=[];sparks=[];parts=[];vfx=[];koSup=false;trails=[];calls=[];firstHit=MODE==='treino';resetCam();hitstop=0;comboUI=null;cutin=null;P1.combo=P2.combo=0;timer=MODE==='treino'?0:TIMES[S.time===60?0:S.time===0?2:1]||0;tf=0;
   phase='intro';pt=0;scene='fight';winner=null}
 
@@ -974,19 +958,22 @@ const SUPER={
    Se o primeiro golpe não encostar (nem na defesa), a sequência acaba ali e quem errou fica aberto por whiff quadros. */
 const SRUSH={v:22,t:14,gap:150,whiff:24};
 let cutin=null;
-function gainMeter(f,v){if(phase==='fight'&&!mkB())f.meter=Math.min(100,(f.meter||0)+v)}
 /* fim de luta: quem ganha o round decisivo tem FIN.t quadros para finalizar (↓ ↓ + botão de turbinar) ou só derrubar o outro */
 const FIN={t:300,gap:16,late:12};
 let finW=null,koEsm=false;
 const finCmd=f=>{const d=f.dirs,L=d.map((e,i)=>e.d==='d'?i:-1).filter(i=>i>=0),n=L.length;if(n<2)return false;const b=L[n-1],a=L[n-2];
   return b-a===2&&d[a+1].d==='n'&&d[b].t-d[a+1].t<=FIN.gap&&d[a+1].t-d[a].t<=FIN.gap&&tick-d[b].t<=FIN.late+FIN.gap};
 function startFinish(w,l){phase='finish';pt=0;finW=w;l.fin=1;projs=[];l.supQ=null;slow=24;if(l.y<=40){l.y=0;l.vy=0;l.vx*=.3;l.st='dizzy';l.t=0}}
+/* misericórdia: no terceiro round, uma vez por luta, quem ganhou pode devolver um pouco de vida com ↓ ↓ + defesa, e a luta continua */
+const MERCY={hp:10};
+const canMercy=w=>phase==='finish'&&w===finW&&!w.mercy&&!w.finOn&&opp(w).wins===1&&opp(w).st==='dizzy';
+function mercy(w){const l=opp(w);w.mercy=1;w.dirs=[];l.fin=0;l.hp=l.lag=MERCY.hp;l.inv=50;setSt(l,'idle');l.meter=Math.max(l.meter,EX.cost);finW=null;phase='fight';pt=0;timer=timer&&Math.max(timer,15);call(w,'mercy');say('Misericórdia!');SFX.ok();playMusic('luta')}
 function stepFinish(){const w=finW,l=opp(w);if(pt===18)say('Finalize!');
   if(!l.fin){phase='ko';pt=0;msg=w.finOn?'FINALIZAÇÃO!':koEsm?'K.O. BRUTAL!':'K.O.!';playMusic(null);say(w.finOn?'Finalização!':koEsm?'Nocaute brutal!':'Nocaute!');return}
   if(pt>FIN.t&&l.st==='dizzy'&&canAct(w)&&!projs.length){l.fin=0;l.st='fall';l.t=0;l.y=1;l.vy=5;l.vx=-l.face*2;l.bounced=true}}
 /* golpe fatal: com pouca vida (FATAL.hp) o supergolpe sai de graça, uma vez por luta. Se errar ou for defendido, volta depois de FATAL.wait quadros. */
 const canFatal=f=>f.hp>0&&f.hp<=FATAL.hp&&!f.fatalUsed&&!(f.fatalT>0);
-function startSuper(f,fatal){const sd=SUPER[f.id],fin=fatal==='fin';f.finOn=fin?1:0;if(fin)fatal=false;else if(fatal){f.fatalT=FATAL.wait;call(f,'fatal')}else f.meter=0;f.fatalOn=!!fatal;f.supQ=sd.seq.map((n,i)=>({n,dmg:fatal?Math.max(1,Math.round(sd.dmg[i]*FATAL.dmg)):sd.dmg[i],first:!i,last:i===sd.seq.length-1}));
+function startSuper(f,fatal){const sd=SUPER[f.id],fin=fatal==='fin';f.finOn=fin?1:0;if(fin)fatal=false;else if(fatal){f.fatalT=FATAL.wait;call(f,'fatal')}f.fatalOn=!!fatal;f.supQ=sd.seq.map((n,i)=>({n,dmg:fatal?Math.max(1,Math.round(sd.dmg[i]*FATAL.dmg)):sd.dmg[i],first:!i,last:i===sd.seq.length-1}));
   f.inv=Math.max(f.inv,40);cutin={f,t:0,dur:70};f.st='idle';f.mv=null;
   if(S.snd&&AC){const t=AC.currentTime;osc(t,180,1400,.55,.25,'sawtooth');osc(t+.05,360,2200,.5,.12,'square');nz(t,.6,.3,'bandpass',800,1,null,6000)}
   elSnd(f.id,1);
@@ -997,26 +984,15 @@ function nextSuperSeg(f){const q=f.supQ.shift();if(!q)return false;const base=f.
   // invulnerável até o impacto do último golpe; a recuperação dele fica aberta para punição
   f.inv=Math.max(f.inv,q.last?base.s+(base.a||4):mvLen(base)+4);return true}
 const SUPER_BLK=6;  // atordoamento de quem defende o último golpe do supergolpe: curto, para a recuperação poder ser punida
-// barra de ataque das regras MK: 2 blocos que enchem sozinhos
-function drawMeterMK(f,side){const r=side===1,bw=300,gp=8,w=(bw-gp)/2,bx=r?W-24-bw:24,by=H-38,m=f.meter||0,fat=canFatal(f);
+// barra de ataque: 2 blocos que enchem sozinhos
+function drawMeter(f,side){const r=side===1,bw=300,gp=8,w=(bw-gp)/2,bx=r?W-24-bw:24,by=H-38,m=f.meter||0,fat=canFatal(f);
   X.fillStyle='#120a1c';X.fillRect(bx-6,by-8,bw+12,30);
   for(let k=0;k<2;k++){const x0=r?bx+bw-w-k*(w+gp):bx+k*(w+gp),v=Math.max(0,Math.min(1,(m-k*50)/50)),q=Math.round(w*v);
     X.fillStyle='#2a1640';X.fillRect(x0,by-2,w,18);X.globalAlpha=v>=1?1:.55;X.fillStyle=f.c.col;X.fillRect(r?x0+w-q:x0,by-2,q,18);
     X.fillStyle='rgba(255,255,255,.35)';X.fillRect(r?x0+w-q:x0,by,q,4);X.globalAlpha=1;X.strokeStyle=v>=1?'#ffd21f':'#8f7f9c';X.lineWidth=2;X.strokeRect(x0-1,by-3,w+2,20)}
   const kx=f.cpu?'':' ['+KEYN[keySet(side)].x+']',lab=fat?(tick%20<14?'GOLPE FATAL'+kx:''):m>=EX.cost?'TURBINAR'+kx:'ATAQUE';
   txt(lab,r?bx+bw:bx,by-18,fat?13:11,fat?'#ff5a4a':m>=EX.cost?'#ffd21f':'#e9d9f0',r?'right':'left','#120a1c','Press Start 2P',4)}
-function drawMeters(){for(const side of [0,1]){const f=side?P2:P1,r=side===1,bw=300,bx=r?W-24-bw:24,by=H-38,full=(f.meter||0)>=100;
-    if(mkB()){drawMeterMK(f,side);continue}
-    X.fillStyle='#120a1c';X.fillRect(bx-6,by-8,bw+12,30);
-    X.fillStyle='#2a1640';X.fillRect(bx,by-2,bw,18);
-    const w=Math.round(bw*(f.meter||0)/100),col=full?(tick%12<6?'#ffffff':f.c.col):f.c.col;
-    X.fillStyle=col;if(!r)X.fillRect(bx,by-2,w,18);else X.fillRect(bx+bw-w,by-2,w,18);
-    X.fillStyle='rgba(255,255,255,.35)';if(!r)X.fillRect(bx,by,w,4);else X.fillRect(bx+bw-w,by,w,4);
-    X.fillStyle='#120a1c';for(let k=1;k<4;k++)X.fillRect(bx+k*bw/4-2,by-2,4,18);
-    X.strokeStyle=full?'#ffd21f':'#e8d3a8';X.lineWidth=2;X.strokeRect(bx-1,by-3,bw+2,20);
-    const kx=f.cpu?'':' ['+KEYN[keySet(side)].x+']',fat=canFatal(f),ex=fat||!full&&(f.meter||0)>=EX.cost,lab=fat?(tick%20<14?'GOLPE FATAL'+kx:''):full?'SUPER!'+kx:ex?'TURBO'+kx:'SUPER';
-    X.fillStyle=ex||full?'#ffd21f':'#e8d3a8';X.fillRect(bx+bw/2-2,by-6,4,26);
-    txt(lab,r?bx+bw:bx,by-18,full?13:11,full||ex?'#ffd21f':'#e9d9f0',r?'right':'left','#120a1c','Press Start 2P',4)}}
+const drawMeters=()=>{drawMeter(P1,0);drawMeter(P2,1)};
 /* arte do supergolpe: uma ilustração por lutador, desenhada pelo Eduardo.
    Arquivo: jogo/assets/<id>_super.webp, gerado por codigo/arte_supergolpe.py a partir de artes/supergolpe/<id>.png. Dois formatos:
    - 'recorte': pixel art 1:1 até 560x560 com fundo transparente, lutador olhando para a DIREITA; salta para fora da faixa do golpe;
@@ -1116,15 +1092,15 @@ function recordDir(f){const i=inp(f);if(!i)return;const {fw,bk}=relDir(f,i);
   const L=f.dirs[f.dirs.length-1];if(!L||L.d!==dk)f.dirs.push({d:dk,t:tick});
   while(f.dirs.length>24)f.dirs.shift()}
 function special(f,pT,back){ // true if a recent, intentional ↓ ↘ → (back: ↓ ↙ ←) ends just before (or with) the button pressed at tick pT
-  const d=f.dirs,end1=back?'b':'f',mid=back?'db':'df',ok=back?CMD_OK2:CMD_OK;
+  const d=f.dirs,end1=back?'b':'f',ok=back?CMD_OK2:CMD_OK;
   for(let j=d.length-1;j>=0;j--){const e=d[j];if(e.d!==end1)continue;
     const gap=pT-e.t;if(gap>CMD.confirm)return false;if(gap<-CMD.early)continue;
-    let st=0;for(let k=j-1;k>=0;k--){const c=d[k],end=d[k+1].t;
+    for(let k=j-1;k>=0;k--){const c=d[k],end=d[k+1].t;
       if(e.t-end>CMD.seq)break;if(!ok[c.d])break;
-      if(st===0&&c.d===mid)st=1;else if((st===1||mk(f))&&c.d==='d')return true}}
+      if(c.d==='d')return true}}
   return false}
 /* agarrão */
-function canGrab(f,o){return f.y===0&&o.y===0&&['idle','walk','crouch','block','cblock','atk','land','dash','dizzy'].includes(o.st)&&!(mk(f)&&(o.st==='crouch'||o.st==='atk'&&o.mv&&o.mv.crouch))&&o.inv<=0&&!(o.noGrab>0)&&!o.supQ&&!cutin&&
+function canGrab(f,o){return f.y===0&&o.y===0&&['idle','walk','crouch','block','cblock','atk','land','dash','dizzy'].includes(o.st)&&!(o.st==='crouch'||o.st==='atk'&&o.mv&&o.mv.crouch)&&o.inv<=0&&!(o.noGrab>0)&&!o.supQ&&!cutin&&
   Math.abs(o.x-f.x)<=f.c.w+o.c.w+GRAB.reach}
 function startGrab(f,o,back){f.st='grab';f.t=0;f.mv=null;f.mvn='grab';f.vx=0;f.grabT=null;f.grabO=o;f.grabBack=back;f.atkId=(f.atkId||0)+1;SFX.whiff()}
 function holdGrab(f,o){f.grabT=o;f.grabAt=f.t;f.grabTk=tick;o.techNo=false;o.st='held';o.t=0;o.mv=null;o.vx=0;o.heldBy=f;o.inv=Math.max(o.inv,GRAB.throwAt-f.t+1);o.face=-f.face}
@@ -1138,8 +1114,8 @@ function stepGrab(f){
   if(f.t<GRAB.throwAt){o.x=f.x+f.face*(f.c.w+o.c.w+6);o.face=-f.face}
   const oi=inp(o);
   // qual botão a vítima apertou desde que foi pega: 1 solta deste lado, -1 é o lado errado
-  const tk=oi&&!o.fin&&!o.techNo?['p','k','P','K'].filter(k=>oi[k]&&(o.cpu||!mk(f)||pAt[oi.pre+k]>=f.grabTk)):[],good=!mk(f)?'P':f.grabBack?'pk':'PK';
-  if(tk.length&&!tk.some(k=>good.includes(k))){if(mk(f))o.techNo=true}
+  const tk=oi&&!o.fin&&!o.techNo?['p','k','P','K'].filter(k=>oi[k]&&(o.cpu||pAt[oi.pre+k]>=f.grabTk)):[],good=f.grabBack?'pk':'PK';
+  if(tk.length&&!tk.some(k=>good.includes(k)))o.techNo=true;
   else if(f.t-f.grabAt<=GRAB.tech&&tk.length){ // escapou: os dois se soltam, ninguém perde vida
     if(LIC&&o===P1)licEv({k:'tech'});eat(oi);endGrab(f,o);for(const g of [f,o]){g.st='bstun';g.t=0;g.stun=14;g.lastLow=false;g.pusher=null}
     f.vx=-f.face*6;o.vx=f.face*6;addSpark((f.x+o.x)/2,GROUND-170,'b',f.face);if(S.snd&&AC)HSFX.block();hitstop=Math.max(hitstop,6);return}
@@ -1155,12 +1131,12 @@ const DASH={tap:14,len:15,free:4,mul:3,blen:18,bmul:3.1,inv:7};
 function dtap(f){const d=f.dirs,n=d.length;if(n<3||d[n-1].t!==tick||d[n-2].d!=='n')return '';
   const k=d[n-1].d;return (k==='f'||k==='b')&&d[n-3].d===k&&tick-d[n-3].t<=DASH.tap?k:''}
 function startDash(f,back){f.st=back?'bdash':'dash';f.t=0;f.dashV=(back?-f.c.walk[1]*DASH.bmul:f.c.walk[0]*DASH.mul)*f.face;if(back)f.inv=Math.max(f.inv,DASH.inv);SFX.whiff();puff(f.x,-Math.sign(f.dashV),8)}
-/* especial turbinado: gasta metade da barra (1 dos 2 blocos nas regras MK). Começa EX.skip quadros adiantado, é invulnerável até o impacto, tira EX.dmg vezes
+/* especial turbinado: gasta 1 dos 2 blocos da barra de ataque. Começa EX.skip quadros adiantado, é invulnerável até o impacto, tira EX.dmg vezes
    o dano, sempre derruba e, se for projétil, anda mais rápido e apaga o projétil comum do adversário. */
 const EX={cost:50,skip:4,dmg:1.35,speed:1.3};
 const exMv=b=>({...b,ex:1,dmg:Math.round(b.dmg*EX.dmg),kd:1,pull:0,push:b.push||8,chip:(b.chip||2)+1});
 // turbinar: apertar o botão durante a preparação do especial comum também o transforma em turbinado
-function amplify(f,i){const b=f.mv;if(!mkB()||!b||b.sup||b.ex||(f.mvn!=='spec'&&f.mvn!=='spec2')||f.t>=b.act[0]-1||f.meter<EX.cost)return;
+function amplify(f,i){const b=f.mv;if(!b||b.sup||b.ex||(f.mvn!=='spec'&&f.mvn!=='spec2')||f.t>=b.act[0]-1||f.meter<EX.cost)return;
   eat(i);f.meter-=EX.cost;f.mv=exMv(b);f.inv=Math.max(f.inv,b.act[0]-f.t);call(f,'ex');elSnd(f.id,0);elBurst(f.id,f.x,GROUND-150,f.face,14)}
 function startEx(f,n){f.meter-=EX.cost;startMove(f,n);const b=f.mv;f.mv=exMv(b);
   f.t=Math.min(EX.skip,b.act[0]-3);f.inv=Math.max(f.inv,b.act[0]-f.t);call(f,'ex');elSnd(f.id,0);elBurst(f.id,f.x,GROUND-150,f.face,14)}
@@ -1169,12 +1145,7 @@ function trySpecial(f,i){
   const mine=projs.some(p=>p.o===f&&!p.dying);
   if(phase==='finish'){if(i.x&&(f.cpu?i.fin:finCmd(f))){eat(i);f.dirs=[];startSuper(f,'fin');return true}}
   else if(i.x&&canFatal(f)){eat(i);f.dirs=[];startSuper(f,true);return true}
-  if(i.x&&mkB()&&f.meter>=EX.cost){const m2=!!i.me&&!special(f,i.xT)&&special(f,i.xT,true),two=m2||!!i.d;
-    if(two||!mine){eat(i);f.dirs=[];startEx(f,two?'spec2':'spec');return true}}
-  else if(i.x&&!mkB()&&f.meter>=EX.cost){ // barra antiga: meia barra é o turbinado. Cheia, o botão solta o supergolpe, e a meia-lua + SUPER ainda escolhe o turbinado
-    const m1=!!i.me&&special(f,i.xT),m2=!!i.me&&!m1&&special(f,i.xT,true),full=f.meter>=100;
-    if(full&&!m1&&!m2){eat(i);f.dirs=[];startSuper(f);return true}
-    const two=m2||!m1&&!!i.d;
+  if(i.x&&f.meter>=EX.cost){const m2=!!i.me&&!special(f,i.xT)&&special(f,i.xT,true),two=m2||!!i.d;
     if(two||!mine){eat(i);f.dirs=[];startEx(f,two?'spec2':'spec');return true}}
   if(f.c.moves.spec2&&(i.s2||(i.s&&i.d)||((i.k||i.K)&&special(f,i.kT,true)))){eat(i);f.dirs=[];startMove(f,'spec2');return true}
   if((i.s||((i.p||i.P)&&special(f,i.pT)))&&!mine){eat(i);f.dirs=[];startMove(f,'spec');return true}
@@ -1186,21 +1157,23 @@ function trySeq(f,i){const q=f.sq;if(!q||f.t<f.mv.act[1]||f.t>f.mv.act[1]+SQWIN)
   if(!i.me){const k=['p','P','k','K'].find(k=>i[k]);f.sqQ=k?[k]:[]}
   while(f.sqQ.length){const k=f.sqQ.shift(),st=seqStep(f,q.pre,q.keys+k);if(!st)continue;const rest=f.sqQ;eat(i);startMove(f,st.mv);f.sq={pre:q.pre,keys:q.keys+k};f.sqQ=rest;return true}
   return false}
-/* contra-golpe (↑ + soco forte): sai da defesa perfeita ou ao levantar; invulnerável até o impacto */
-function tryRev(f,i){if(!(i.u&&i.P)||f.def<DEF.rev||mkB()&&f.meter<OFF.rev)return false;eat(i);f.def-=DEF.rev;if(mkB())f.meter-=OFF.rev;f.fb=0;const o=opp(f);if(o.x!==f.x)f.face=o.x>f.x?1:-1;f.y=0;startMove(f,'rev');call(f,'rev');return true}
+/* contra-golpe: sai da defesa perfeita ou ao levantar; invulnerável até o impacto. ↑ + soco forte é o rápido, de perto;
+   ↑ + chute forte avança e pega de mais longe, mas demora mais para sair e para se recuperar */
+function tryRev(f,i){if(!(i.u&&(i.P||i.K))||f.def<DEF.rev||f.meter<OFF.rev)return false;const n=i.P?'rev':'rev2';eat(i);f.def-=DEF.rev;f.meter-=OFF.rev;f.fb=0;const o=opp(f);if(o.x!==f.x)f.face=o.x>f.x?1:-1;f.y=0;startMove(f,n);call(f,'rev');return true}
 const NORMAIS={jab:1,strong:1,kick:1,hkick:1,cpunch:1,ckick:1},CANCEL=8; // quadros depois do impacto em que ainda dá para emendar
 const canCancel=f=>f.st==='atk'&&f.hitDone&&(!!NORMAIS[f.mvn]||f.mv.nor)&&!f.mv.sup&&!f.mv.kd&&f.t<=f.mv.act[1]+CANCEL;
 
 function updateF(f){
   const o=opp(f);const i=inp(f);const {fw,bk}=relDir(f,i);
   f.t++;if(f.flash>0)f.flash--;if(f.inv>0)f.inv--;
-  const fight=phase==='fight'||phase==='finish'&&f===finW,bkG=bk&&(f.cpu||!mk(f)); // regras MK: a defesa é só no botão; a CPU usa a direção por dentro
+  const fight=phase==='fight'||phase==='finish'&&f===finW,bkG=bk&&f.cpu; // a defesa é só no botão; a CPU usa a direção por dentro
   if(f.noGrab>0)f.noGrab--;
-  if(fight&&f.def<100)f.def=Math.min(100,f.def+DEF.regen);if(fight&&mkB()&&f.meter<100)f.meter=Math.min(100,f.meter+OFF.regen);if(f.fatalT>0)f.fatalT--;if(f.fbLock>0)f.fbLock--;
+  if(fight&&f.def<100)f.def=Math.min(100,f.def+DEF.regen);if(fight&&f.meter<100)f.meter=Math.min(100,f.meter+OFF.regen);if(f.fatalT>0)f.fatalT--;if(f.fbLock>0)f.fbLock--;
   // há quantos quadros a defesa está apertada; soltar sem ter defendido no tempo certo trava a defesa perfeita por um segundo
   if(i.g||bkG){f.gT++;if(f.gT===DEF.win+1&&!f.fb&&f.st!=='bstun')f.fbLock=DEF.lock}else f.gT=0;
   if(f.st!=='bstun')f.fb=0;
   if(fight&&f.fb&&tryRev(f,i))return;
+  if(canMercy(f)&&canAct(f)&&(f.cpu?i.mercy:i.g&&f.gT===1&&finCmd(f))){mercy(f);return}
   if(f.st==='hit'||f.st==='bstun'){f.x+=f.vx;f.vx*=.82;if(--f.stun<=0){setSt(f,f.fin?'dizzy':f.st==='bstun'&&i.d?'crouch':'idle');f.noGrab=GRAB.prot}}
   else if(f.st==='fall'){
     if(fight&&f.jug&&f.inv<=0&&i.d&&i.g&&f.def>=DEF.esc){f.def-=DEF.esc;f.inv=999;f.vy=Math.min(f.vy,1);f.vx=-f.face*7;call(f,'esc');addSpark(f.x,GROUND-f.y-110,'b',-f.face);if(S.snd&&AC)HSFX.block()}
@@ -1223,7 +1196,7 @@ function updateF(f){
     if(gap<=0||f.t>SRUSH.t){if(f.supQ)nextSuperSeg(f);else setSt(f,'idle')}else f.x+=f.face*Math.min(SRUSH.v,gap)}
   else if(f.st==='swhiff'){if(f.t>=SRUSH.whiff)setSt(f,'idle')}
   else if(f.st==='held'){if(!f.heldBy||f.heldBy.st!=='grab'||f.heldBy.grabT!==f){f.heldBy=null;setSt(f,'idle')}}
-  else if(f.st==='atk'&&fight&&i.me&&mk(f)&&f.t<=2&&!f.mv.crouch&&(f.mvn==='jab'&&i.k||f.mvn==='kick'&&i.p)){eat(i);startGrab(f,o,!fw)}
+  else if(f.st==='atk'&&fight&&i.me&&f.t<=2&&!f.mv.crouch&&(f.mvn==='jab'&&i.k||f.mvn==='kick'&&i.p)){eat(i);startGrab(f,o,!fw)}
   else if(f.st==='atk'&&fight&&canCancel(f)&&trySpecial(f,i)){}
   else if(f.st==='atk'&&fight&&trySeq(f,i)){}
   else if(f.st==='atk'){const m=f.mv;if(f.slide){f.x+=f.slide;f.slide*=PHYS.slide;if(Math.abs(f.slide)<.15)f.slide=0}
@@ -1256,10 +1229,9 @@ function updateF(f){
       if(i.g){setSt(f,i.d?'cblock':'block')}
       else if(trySpecial(f,i)){}
       else if(i.u&&!i.d&&(i.p||i.k||i.P||i.K)){setSt(f,'prejump');f.hop=i.k||i.K?'jk':'jp';f.jd=fw?1:bk?-1:0}
-      else if(!mk(f)&&i.P&&!i.p&&!i.d&&(fw||bk)&&canGrab(f,o)){eat(i);startGrab(f,o,!!bk)}
-      else if(mk(f)&&i.p&&i.k&&!i.d){eat(i);startGrab(f,o,!fw)}
+      else if(i.p&&i.k&&!i.d){eat(i);startGrab(f,o,!fw)}
       else if(i.p||i.P){const st=i.P&&!i.p;eat(i);const key=st?'P':'p',pre=fw?'f':bk?'b':'';if(i.d)startMove(f,st?'upper':'cpunch');else if(!(pre&&startSeq(f,pre,key))&&!startSeq(f,'',key))startMove(f,KBASE[key])}
-      else if(i.k||i.K){const st=i.K&&!i.k;eat(i);const key=st?'K':'k',pre=fw?'f':bk?'b':'';if(i.d)startMove(f,st&&mk(f)?'sweep':'ckick');else if(!(pre&&startSeq(f,pre,key))&&!startSeq(f,'',key))startMove(f,KBASE[key])}
+      else if(i.k||i.K){const st=i.K&&!i.k;eat(i);const key=st?'K':'k',pre=fw?'f':bk?'b':'';if(i.d)startMove(f,st?'sweep':'ckick');else if(!(pre&&startSeq(f,pre,key))&&!startSeq(f,'',key))startMove(f,KBASE[key])}
       else if(i.u){setSt(f,'prejump');f.hop=false;f.jd=fw?1:bk?-1:0}
       else if(f.cpu?i.df:dtap(f)==='f')startDash(f,false)
       else if((f.cpu?i.db:dtap(f)==='b')&&!(bkG&&threat(o)))startDash(f,true)
@@ -1343,10 +1315,10 @@ function hurt(f){if(f.st==='down'||f.st==='ko')return null;return hurtRel(f,curF
 /* Attack area, in the fighter's forward/up space, of a move's impact drawing. */
 /* Socos e chute fraco em pé descem até LOWCAP (altura do pé para cima): o braço e a perna têm espessura e o golpe
    pega quem está agachado colado, como nos outros jogos de luta. Sem isso, lutadores altos (Lastro) socavam por cima
-   de quem fica agachado. O chute forte continua alto de propósito. */
+   de quem fica agachado. Soco fraco e chute forte (hi) não pegam quem se abaixa: isso é decidido em ducking, não pela caixa. */
 let LOWCAP=205;  // 205: a Umbra se encolhe ao apanhar, e com 222 o soco seguinte passava por cima dela
 function atkRel(m){if(m.box)return m.nor&&!m.low?[Math.min(40,m.box[0]),m.box[1],Math.min(130,m.box[2]),m.box[3]]:m.box;const p=m.frames[m.k].reach||m.frames[m.k].front;
-  const lowOk=!m.air&&!m.crouch&&(m.anim==='jab'||m.anim==='strong'||m.anim==='kick');
+  const lowOk=!m.air&&!m.crouch&&(m.anim==='jab'||m.anim==='strong'||m.anim==='kick'||m.anim==='hkick');
   return [Math.max(p[0],p[1]-m.depth),p[1],(m.sup||m.nor&&!m.low)&&!m.air?Math.min(p[2],m.sup?150:110):lowOk?Math.min(p[2],m.cap||LOWCAP):p[2],p[3]]} // supergolpe é coreografado: nenhum golpe da sequência passa por cima
 function hitbox(f){
   if(!activeNow(f)||f.hitDone)return null;const m=f.mv;
@@ -1356,7 +1328,7 @@ const ov=(a,b)=>a.x0<b.x1&&a.x1>b.x0&&a.y0<b.y1&&a.y1>b.y0;
 
 function blocking(d,m){
   if(!['idle','walk','crouch','block','cblock','bstun','land'].includes(d.st))return false;
-  const i=inp0(d);const bk=i.g||(d.cpu||!mk(d))&&(d.face>0?i.l:i.r);if(!bk)return false; // segurar para trás ou o botão de defesa
+  const i=inp0(d);const bk=i.g||d.cpu&&(d.face>0?i.l:i.r);if(!bk)return false; // o botão de defesa (a CPU usa a direção)
   if(m.low&&!i.d)return false;if(m.high&&i.d)return false;return true}
 function inp0(f){const q=MODE==='2p'&&f===P2?'2':'';return f.cpu?f.ai.in:{l:held[q+'left'],r:held[q+'right'],u:held[q+'up'],d:held[q+'down'],g:held[q+'g']}}
 
@@ -1365,7 +1337,7 @@ const ducking=d=>d.y===0&&(d.st==='crouch'||d.st==='cblock'||d.st==='atk'&&!!d.m
 
 /* avisos de combate ao lado da tela de quem acertou */
 const CTR={dmg:1.2,stun:6,stop:4};
-const CALLS={first:['PRIMEIRO GOLPE','#ffd21f'],ctr:['CONTRA-ATAQUE','#ff6a3a'],pun:['PUNIÇÃO','#2fd1bd'],ex:['TURBINADO!','#ffd21f'],esm:['GOLPE ESMAGADOR','#ff2a4a'],perf:['DEFESA PERFEITA','#7cc8ff'],rev:['CONTRA-GOLPE','#7cc8ff'],esc:['ESCAPE','#7cc8ff'],fatal:['GOLPE FATAL','#ff2a4a']};
+const CALLS={first:['PRIMEIRO GOLPE','#ffd21f'],ctr:['CONTRA-ATAQUE','#ff6a3a'],pun:['PUNIÇÃO','#2fd1bd'],ex:['TURBINADO!','#ffd21f'],esm:['GOLPE ESMAGADOR','#ff2a4a'],perf:['DEFESA PERFEITA','#7cc8ff'],rev:['CONTRA-GOLPE','#7cc8ff'],esc:['ESCAPE','#7cc8ff'],mercy:['MISERICÓRDIA','#7cf0a0'],fatal:['GOLPE FATAL','#ff2a4a']};
 let calls=[],firstHit=false;
 function call(f,k){calls=calls.filter(c=>c.f!==f||c.k!==k);calls.push({f,k,t:0})}
 function drawCalls(){for(const f of [P1,P2]){const left=f===P1;calls.filter(c=>c.f===f).forEach((c,i)=>{const k=Math.min(1,c.t/7),[s,col]=CALLS[c.k];X.save();X.globalAlpha=c.t>55?Math.max(0,1-(c.t-55)/15):1;
@@ -1375,20 +1347,20 @@ function perfect(d,m){if(m.sup||MODE==='treino'&&d.cpu)return false;return d.cpu
 function applyHit(a,d,m,cx,cy,isProj,blk){
   const dir=isProj?Math.sign(m.vx||a.face):(d.x>a.x?1:-1);
   if(blk==null?blocking(d,m):blk){
-    if(perfect(d,m)){d.st='bstun';d.t=0;d.fb=1;d.pusher=null;d.stun=Math.max(5,Math.round(m.stun*.35));d.vx=dir*2;d.lastLow=!!inp0(d).d;call(d,'perf');if(LIC&&d===P1)licEv({k:'perf'});addSpark(cx,cy,'b',dir);tone(1320,.16,'sine',.12,300);gainMeter(d,5);hitstop=Math.max(hitstop,9);d.hs=0;if(!isProj&&a.y===0)a.x-=dir*10;if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:true};return true}
+    if(perfect(d,m)){d.st='bstun';d.t=0;d.fb=1;d.pusher=null;d.stun=Math.max(5,Math.round(m.stun*.35));d.vx=dir*2;d.lastLow=!!inp0(d).d;call(d,'perf');if(LIC&&d===P1)licEv({k:'perf'});addSpark(cx,cy,'b',dir);tone(1320,.16,'sine',.12,300);hitstop=Math.max(hitstop,9);d.hs=0;if(!isProj&&a.y===0)a.x-=dir*10;if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:true};return true}
     if(LIC&&d===P1)licEv({k:'blk',low:m.low});
     d.hp=Math.max(1,d.hp-(m.chip||0));d.st='bstun';d.t=0;d.pusher=isProj?null:a;d.stun=m.sup&&m.kd?SUPER_BLK:Math.round(m.stun*(isProj&&!m.sup?.4:.6));d.vx=dir*m.push*(isProj&&!m.sup?.4:.9)/mass(d);d.lastLow=!!inp0(d).d;
-    addSpark(cx,cy,'b',dir);if(m.sup&&m.kd)finale(a,d,dir,true);if(S.snd&&AC)HSFX.block();if(!m.sup&&!m.ex)gainMeter(a,2);gainMeter(d,3);hitstop=Math.max(hitstop,4);d.hs=4;if(!isProj&&Math.abs(a.x-d.x)<200&&a.y===0)a.x-=dir*4;if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:true};return true}
+    addSpark(cx,cy,'b',dir);if(m.sup&&m.kd)finale(a,d,dir,true);if(S.snd&&AC)HSFX.block();hitstop=Math.max(hitstop,4);d.hs=4;if(!isProj&&Math.abs(a.x-d.x)<200&&a.y===0)a.x-=dir*4;if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:true};return true}
   // combo: a hit that lands while the opponent is still reeling continues the chain
   const chain=d.st==='hit'||(d.st==='fall'&&d.hp>0);a.combo=chain?(a.combo||1)+1:1;
   if(m.sup&&a.fatalOn)a.fatalUsed=true;
   /* golpe esmagador: cada golpe tem a sua condição e vale uma vez por luta. g gancho e s fim de sequência: contra-ataque ou punição;
      e especial turbinado: punição; r rasteira: em quem defende em pé; a agarrão: o terceiro que o adversário não conseguiu soltar */
-  const M=mk(a),gi=inp0(d),ek=!M?a.mvn==='upper'?'g':'s':m.grab?'a':m.ex?'e':m.sweep?'r':a.mvn==='upper'?'g':'s',
-    esm=!a.esmUsed[ek]&&!a.finOn&&!!(!M?m.esm&&(m.ctr||m.pun):m.grab?a.grabN>=3:m.ex?m.pun:m.sweep?d.st==='block'&&!gi.d:m.esm&&(m.ctr||m.pun));if(esm){a.esmUsed[ek]=1;call(a,'esm')}
-  if(!firstHit){firstHit=true;call(a,'first');gainMeter(a,8)}
+  const ek=m.grab?'a':m.ex?'e':m.sweep?'r':a.mvn==='upper'?'g':'s',
+    esm=!a.esmUsed[ek]&&!a.finOn&&!!(m.grab?a.grabN>=3:m.ex?m.pun:m.sweep?d.st==='block'&&!inp0(d).d:m.esm&&(m.ctr||m.pun));if(esm){a.esmUsed[ek]=1;call(a,'esm')}
+  if(!firstHit){firstHit=true;call(a,'first')}
   if(esm)SFX.ko();else if(m.ctr){call(a,'ctr');tone(880,.12,'square',.08,-500)}else if(m.pun)call(a,'pun');
-  const scale=(m.sup?1:Math.max(.4,1-.12*(a.combo-1)))*(m.ctr?CTR.dmg:1)*(esm?ESM.dmg:1);if(!m.sup&&!m.ex)gainMeter(a,m.dmg*1.7);gainMeter(d,m.dmg*1.1);
+  const scale=(m.sup?1:Math.max(.4,1-.12*(a.combo-1)))*(m.ctr?CTR.dmg:1)*(esm?ESM.dmg:1);
   const dealt=Math.max(1,Math.round(m.dmg*(d.c.armor||1)*scale));d.hp=Math.max(MODE==='treino'?1:0,d.hp-dealt);d.flash=6;d.idleT=0;
   if(MODE==='treino'&&a===P1)advTrack={t:0,c1:-1,c2:-1,blk:false};
   if(a.combo===1)a.cDmg=0;a.cDmg=(a.cDmg||0)+dealt;if(MODE==='treino'&&a===P1)trainStat={n:a.combo,dmg:a.cDmg,t:0};
@@ -1396,7 +1368,7 @@ function applyHit(a,d,m,cx,cy,isProj,blk){
   const heavy=m.dmg>=9||esm,ko=d.hp<=0&&!(a.finOn&&m.sup&&!m.kd); // na finalização só o último golpe derruba
   const power=isProj||m.sup||m.pw;addSpark(cx,cy,ko||(m.sup&&m.kd)?'k':heavy||m.sup?'h':'s',dir,power?ELEM[a.id].pal:null);sndHit(m,heavy||ko,isProj);
   if(power){elBurst(a.id,cx,cy,dir,m.sup?m.kd?40:9:m.ex?26:14);if(!m.sup||m.kd)elSnd(a.id,m.sup||m.ex?1:0)}
-  if(m.sup&&m.kd)finale(a,d,dir,false);if(ko){koSup=!!m.sup;koEsm=esm&&M;d.fin=0;if(a.finOn||koEsm)elBurst(a.id,cx,cy,dir,60)}
+  if(m.sup&&m.kd)finale(a,d,dir,false);if(ko){koSup=!!m.sup;koEsm=esm;d.fin=0;if(a.finOn||koEsm)elBurst(a.id,cx,cy,dir,60)}
   shake=Math.max(shake,ko?20:m.sup&&m.kd?18:heavy?13:5);
   hitstop=Math.max(hitstop,(ko?24:m.sup&&m.kd?16:heavy?11:m.dmg>=6?7:5)+(m.ctr&&!ko?CTR.stop:0));d.hs=hitstop;
   if(esm&&!ko){hitstop=Math.max(hitstop,20);d.hs=hitstop;slow=Math.max(slow,26);kflash=Math.max(kflash,4)}
@@ -1511,48 +1483,48 @@ function drawVfxArt(){X.save();X.imageSmoothingEnabled=true;for(const v of vfx){
 const DIF=[{re:26,blk:.25,agg:.45,sp:.15,pun:.12,read:.03},{re:14,blk:.55,agg:.62,sp:.25,pun:.5,read:.08},{re:7,blk:.82,agg:.78,sp:.35,pun:.85,read:.12}];
 const STYLE={
   // Íris: pressão de boxeadora, cola no adversário e encaixa sequências rápidas
-  iris:{ideal:135,adv:.9,retreat:.08,chain:['jab','jab','strong'],aa:'spec2',aaP:1,blkMul:0.95,jumpMul:.6,ginga:0,wait:.1,spMode:'mid'},
+  iris:{ideal:135,adv:.9,retreat:.08,chain:['jab','jab','strong'],aa:'spec2',aaP:1,blkMul:0.81,jumpMul:.6,ginga:0,wait:.1,spMode:'mid'},
   // Breu: tanque paciente, espera o adversário chegar e pune com golpes pesados
-  breu:{ideal:170,adv:.75,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:0.66,jumpMul:.6,ginga:0,wait:.3,spMode:'close'},
+  breu:{ideal:170,adv:.75,retreat:0,chain:['strong','hkick'],aa:'strong',aaP:.85,blkMul:0.86,jumpMul:.6,ginga:0,wait:.3,spMode:'close'},
   // Dália: ginga de capoeira, vai e volta, rasteira e pulo com chute
-  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:1.17,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
+  dalia:{ideal:195,adv:.8,retreat:.3,chain:['ckick','hkick'],aa:'hkick',aaP:.7,blkMul:1.26,jumpMul:1.2,ginga:1,wait:.15,spMode:'mid'},
   // Brasa: contra-ataque, espera o erro do adversário, defende muito e responde com palmas e o Estalo de Brasa
-  brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:0.97,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
+  brasa:{ideal:165,adv:.4,retreat:.3,chain:['jab','strong'],aa:'strong',aaP:.9,blkMul:0.74,jumpMul:.5,ginga:0,wait:.35,spMode:'mid'},
   // Faísca: kickboxer de longo alcance, mantém distância e controla com chutes e o Curto-Circuito
-  faisca:{ideal:245,adv:.55,retreat:.45,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1.19,jumpMul:.8,ginga:0,wait:.15,spMode:'far'},
+  faisca:{ideal:245,adv:.55,retreat:.45,chain:['kick','hkick'],aa:'hkick',aaP:.95,blkMul:1.48,jumpMul:.8,ginga:0,wait:.15,spMode:'far'},
   // Garança: esquiva, entra e sai da distância e derruba com varreduras baixas e a Vazante
-  garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:1.02,jumpMul:.8,ginga:1,wait:.15,spMode:'rush'},
+  garanca:{ideal:200,adv:.6,retreat:.5,chain:['ckick','hkick'],aa:'hkick',aaP:.75,blkMul:1.01,jumpMul:.8,ginga:1,wait:.15,spMode:'rush'},
   // Lastro: caratê de base baixa, firme no meio da tela, golpes secos e a Âncora rasteira pelo chão
-  lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:0.90,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'},
+  lastro:{ideal:180,adv:.45,retreat:.15,chain:['jab','strong'],aa:'strong',aaP:.85,blkMul:1.01,jumpMul:.35,ginga:0,wait:.4,spMode:'mid'},
   // Elástica: luta de longe, cutuca com o soco forte esticado e fecha a distância com o Estalo Elástico
-  elastica:{ideal:205,adv:.6,retreat:.4,chain:['jab','strong'],aa:'hkick',aaP:.85,blkMul:0.78,jumpMul:.6,ginga:0,wait:.2,spMode:'mid'},
+  elastica:{ideal:205,adv:.6,retreat:.4,chain:['jab','strong'],aa:'hkick',aaP:.85,blkMul:0.64,jumpMul:.6,ginga:0,wait:.2,spMode:'mid'},
   // Pulso: esquiva baixa, entra agachada com socos e rasteiras e sobe com a joelhada do Pulso Ascendente
-  pulso:{ideal:140,adv:.85,retreat:.15,chain:['cpunch','cpunch','ckick'],aa:'hkick',aaP:.8,blkMul:1.15,jumpMul:.6,ginga:1,wait:.15,spMode:'rush'},
+  pulso:{ideal:140,adv:.85,retreat:.15,chain:['cpunch','cpunch','ckick'],aa:'hkick',aaP:.8,blkMul:1.05,jumpMul:.6,ginga:1,wait:.15,spMode:'rush'},
   // Matinta: distância e surpresa, solta o Assobio de longe e some com o Voo da Rasga-Mortalha para cair em cima
-  matinta:{ideal:230,adv:.55,retreat:.4,chain:['jab','kick'],aa:'hkick',aaP:.9,blkMul:0.99,jumpMul:.6,ginga:0,wait:.2,spMode:'far'},
+  matinta:{ideal:230,adv:.55,retreat:.4,chain:['jab','kick'],aa:'hkick',aaP:.9,blkMul:0.96,jumpMul:.6,ginga:0,wait:.2,spMode:'far'},
   // Umbra: solta o orbe lento e avança atrás dele, controla o espaço com os golpes de energia e atravessa o portal
-  umbra:{ideal:190,adv:.6,retreat:.25,chain:['jab','kick'],aa:'hkick',aaP:.9,blkMul:1.22,jumpMul:.6,ginga:0,wait:.25,spMode:'far'}};
+  umbra:{ideal:190,adv:.6,retreat:.25,chain:['jab','kick'],aa:'hkick',aaP:.9,blkMul:1.19,jumpMul:.6,ginga:0,wait:.25,spMode:'far'}};
 // chance de a CPU trocar o resto da sequência pelo especial (a decisão fica no trecho da emenda)
 function canCancelNow(f,o,D){return canCancel(f)&&o.st==='hit'&&f.ai.canc!==f.atkId}
 function ai(f){
   const o=opp(f),D=DIF[curDif()],a=f.ai,st=f.c.ai,ST=STYLE[f.id],dx=o.x-f.x,dist=Math.abs(dx);
   const fwd=dx>0?'r':'l',back=dx>0?'l':'r';
   const I={l:false,r:false,u:false,d:false,p:false,k:false,P:false,K:false,s:false,x:false,s2:false,df:false,db:false};
-  const press=act=>{if(mk(f)){if(ducking(o)){if(act==='jab')act='cpunch';if(act==='hkick')act='ckick';if(act==='grab')act='upper'}if(act==='ckick'&&Math.random()<.35)act='sweep';if(act==='grab'){I.p=I.k=true;if(Math.random()<.5)I[fwd]=true;return}}
+  const press=act=>{if(ducking(o)){if(act==='jab')act='cpunch';if(act==='hkick')act='ckick';if(act==='grab')act='upper'}if(act==='ckick'&&Math.random()<.35)act='sweep';if(act==='grab'){I.p=I.k=true;if(Math.random()<.5)I[fwd]=true;return}
     if(act==='sweep'){I.d=true;I.K=true}if(act==='jab')I.p=true;if(act==='strong')I.P=true;if(act==='hkick')I.K=true;if(act==='kick')I.k=true;
-    if(act==='ckick'){I.d=true;I.k=true}if(act==='cpunch'){I.d=true;I.p=true}if(act==='spec'){if(f.meter>=EX.cost&&(mkB()?!canFatal(f):f.meter<100)&&Math.random()<(mkB()?.7:.25))I.x=true;else I.s=true}if(act==='spec2')I.s2=true;if(act==='grab'){I.P=true;I[fwd]=true}if(act==='upper'){I.d=true;I.P=true}
+    if(act==='ckick'){I.d=true;I.k=true}if(act==='cpunch'){I.d=true;I.p=true}if(act==='spec'){if(f.meter>=EX.cost&&!canFatal(f)&&Math.random()<.7)I.x=true;else I.s=true}if(act==='spec2')I.s2=true;if(act==='upper'){I.d=true;I.P=true}
     if(act==='seqf'||act==='seqb'){const qs=f.c.seq.filter(q=>q.pre===act[3]),q=qs[qs.length>1?Math.floor(Math.random()*qs.length):0];if(q){I[q.keys[0]]=true;I[act[3]==='f'?fwd:back]=true}}if(act==='hop'){I.u=true;I.k=true;I[fwd]=true}};
   if(phase==='finish'&&f===finW){ // CPU que venceu: às vezes finaliza, às vezes só derruba
-    if(pt===40)a.finGo=Math.random()<.55;if(pt>70&&canAct(f)&&!f.finOn){if(a.finGo)I.x=I.fin=true;else if(dist>150)I[fwd]=true;else if(pt>100)press('upper')}a.in=I;return}
+    if(pt===40){a.finGo=Math.random()<.55;a.pity=Math.random()<.06}if(pt>70&&canAct(f)&&!f.finOn){if(a.pity&&canMercy(f))I.mercy=true;else if(a.finGo)I.x=I.fin=true;else if(dist>150)I[fwd]=true;else if(pt>100)press('upper')}a.in=I;return}
   if(phase!=='fight'){a.in=I;return}
   if(LIC){licAI(f,o,I,press,dist,fwd,back);a.in=I;return}
-  // agarrada: tenta escapar (soco forte) uma vez por agarrão, com chance que cresce com a dificuldade
-  if(f.st==='held'){const g=f.heldBy;if(g&&a.tech!==g.atkId){a.tech=g.atkId;a.willTech=mk(g)?Math.random()<D.blk*.6?(Math.random()<.7?1:-1):0:Math.random()<D.blk*.45?1:0}if(a.willTech&&g&&g.grabT===f&&g.t>=g.grabAt+3)I[mk(g)&&g.grabBack===(a.willTech>0)?'p':'P']=true;a.in=I;return}
+  // agarrada: tenta escapar uma vez por agarrão (às vezes erra o lado), com chance que cresce com a dificuldade
+  if(f.st==='held'){const g=f.heldBy;if(g&&a.tech!==g.atkId){a.tech=g.atkId;a.willTech=Math.random()<D.blk*.6?(Math.random()<.7?1:-1):0}if(a.willTech&&g&&g.grabT===f&&g.t>=g.grabAt+3)I[g.grabBack===(a.willTech>0)?'p':'P']=true;a.in=I;return}
   if(MODE!=='treino'||dummy===2){const df=curDif();
     // apanhando no ar: gasta a barra de defesa para escapar; caído: às vezes rola; levantando: às vezes contra-golpeia
     if(f.st==='fall'){if(f.jug>=2&&f.inv<=0&&f.def>=DEF.esc&&a.esc!==o.atkId){a.esc=o.atkId;if(Math.random()<[.05,.3,.5][df]){I.d=I.g=true}}a.in=I;return}
     if(f.st==='down'){if(f.t===12&&f.def>=DEF.roll&&dist<260&&Math.random()<[.02,.08,.14][df])I[Math.random()<.5?'df':'db']=true;a.in=I;return}
-    if(f.st==='rise'){if(f.t===1)a.rev=dist<190&&f.def>=DEF.rev&&(!mkB()||f.meter>=OFF.rev)&&(o.st==='atk'||Math.random()<.4)&&Math.random()<[.05,.15,.3][df];if(a.rev&&f.t>=6)I.u=I.P=true;a.in=I;return}
+    if(f.st==='rise'){if(f.t===1)a.rev=dist<270&&f.def>=DEF.rev&&f.meter>=OFF.rev&&(o.st==='atk'||Math.random()<.4)&&Math.random()<[.05,.15,.3][df];if(a.rev&&f.t>=6){I.u=true;I[dist<170?'P':'K']=true}a.in=I;return}
     if(f.st==='bstun'&&f.fb&&f.def>=DEF.rev&&Math.random()<.12){I.u=I.P=true;a.in=I;return}
     // continua a sequência que começou: quase sempre se acertou, às vezes se foi defendida
     if(f.st==='atk'&&f.sq&&!canCancelNow(f,o,D)){if(a.sqId!==f.atkId&&f.t>=f.mv.act[0]){a.sqId=f.atkId;const nx=['p','P','k','K'].filter(k=>seqStep(f,f.sq.pre,f.sq.keys+k)),p=!f.hitDone?.04:o.st==='bstun'?D.agg*.55:D.agg+.2;a.sqK=nx.length&&Math.random()<p?nx[Math.floor(Math.random()*nx.length)]:''}
@@ -1562,8 +1534,8 @@ function ai(f){
   if(MODE==='treino'&&dummy<2){if(dummy===1&&(threat(o)||cutin||o.supQ)){I[back]=true;I.d=(o.st==='atk'&&o.mv&&!!o.mv.low)||(o.st==='crouch')}a.in=I;return}
   if(a.aaCd>0)a.aaCd--;
   // emenda: o golpe entrou, decide uma vez se solta o especial (ou o supergolpe) em cima
-  if(canCancel(f)&&o.st==='hit'&&a.canc!==f.atkId){a.canc=f.atkId;if(Math.random()<D.sp*1.2){if((mkB()?canFatal(f):f.meter>=100)||f.meter>=EX.cost&&f.mv.stun>=15&&Math.random()<(mkB()?.85:.4))I.x=true;else if(f.mv.stun>=15)I.s=true;a.in=I;return}}
-  if((canFatal(f)||!mkB()&&f.meter>=100)&&canAct(f)&&dist<270&&!['fall','down','rise','jump','airatk'].includes(o.st)&&Math.random()<.015+.025*curDif()){I.x=true;a.in=I;return}
+  if(canCancel(f)&&o.st==='hit'&&a.canc!==f.atkId){a.canc=f.atkId;if(Math.random()<D.sp*1.2){if(canFatal(f)||f.meter>=EX.cost&&f.mv.stun>=15&&Math.random()<.85)I.x=true;else if(f.mv.stun>=15)I.s=true;a.in=I;return}}
+  if(canFatal(f)&&canAct(f)&&dist<270&&!['fall','down','rise','jump','airatk'].includes(o.st)&&Math.random()<.015+.025*curDif()){I.x=true;a.in=I;return}
   // anti-aéreo: adversário pulando em cima
   const air=(o.st==='jump'||o.st==='airatk')&&o.y!==0;
   if(air&&canAct(f)&&dist<240&&!a.aaCd){a.aaCd=45;if(Math.random()<D.blk*ST.aaP){press(dist<170&&Math.random()<.35?'upper':ST.aa);a.in=I;a.act='wait';a.t=10;return}}
@@ -1597,8 +1569,8 @@ function ai(f){
     if(a.willBlock){if(eta<5){I[back]=true;I.d=!!pr.m.low}else if(dist>st.range+40)I[fwd]=true;a.in=I;return}}
   else if(atk){const id='a'+o.atkId;
     if(a.blk!==id){a.blk=id;a.willBlock=f.st==='bstun'&&a.willBlock?Math.random()<.9:Math.random()<Math.min(.95,D.blk*ST.blkMul+habit(o.mvn)*D.read)}
-    if(mk(f)&&o.mv.hi&&f.st!=='bstun'&&a.dkId!==o.atkId){a.dkId=o.atkId;a.duck=Math.random()<[.04,.15,.32][curDif()]} // golpe alto: às vezes se abaixa e pune
-    if(mk(f)&&o.mv.hi&&a.duck&&dist<330){I.d=true;if(o.t>=o.mv.act[1]&&dist<170&&canAct(f)){press('upper');a.duck=false}a.in=I;return}
+    if(o.mv.hi&&f.st!=='bstun'&&a.dkId!==o.atkId){a.dkId=o.atkId;a.duck=Math.random()<[.04,.15,.32][curDif()]} // golpe alto: às vezes se abaixa e pune
+    if(o.mv.hi&&a.duck&&dist<330){I.d=true;if(o.t>=o.mv.act[1]&&dist<170&&canAct(f)){press('upper');a.duck=false}a.in=I;return}
     if(a.willBlock&&dist<330){I[back]=true;I.d=!!(o.mv.low||(o.mv.proj&&o.c.sp.low));a.in=I;return}}
   else a.blk=-1;
   // sequência: o golpe entrou, emenda o próximo do estilo
@@ -1619,7 +1591,7 @@ function ai(f){
     // segundo especial na distância em que ele funciona
     const s2=SP2[f.id];if(s2&&dist>=s2.ai[0]&&dist<=s2.ai[1]&&Math.random()<D.sp*.45*s2.ai[2])a.act='spec2';
     // agarrão: colado em quem defende ou fica agachado esperando
-    if(dist<f.c.w+o.c.w+GRAB.reach-8&&o.y===0&&Math.random()<D.agg*((['block','cblock','bstun'].includes(o.st)||!mk(f)&&o.st==='crouch')?.55:.18))a.act='grab';
+    if(dist<f.c.w+o.c.w+GRAB.reach-8&&o.y===0&&Math.random()<D.agg*(['block','cblock','bstun'].includes(o.st)?.55:.18))a.act='grab';
     a.fire=true}
   // com projétil do adversário vindo, pular de longe é cair em cima dele
   if(a.act==='jumpin'&&projs.some(p=>p.o===o&&!p.dying&&Math.sign(p.vx)===Math.sign(f.x-p.x)))a.act='fwd';
@@ -1700,7 +1672,7 @@ function stepFight(){
     const live=projs.filter(p=>!p.dying);if(live.length>1){const [a,b]=live;if(a.o!==b.o&&Math.abs(a.x-b.x)<60){if(a.pow>b.pow){b.dying=true;b.dt=0;SFX.block()}else if(b.pow>a.pow){a.dying=true;a.dt=0;SFX.block()}else{a.dying=b.dying=true;a.dt=b.dt=0;addSpark((a.x+b.x)/2,(a.y+b.y)/2,'h');SFX.block()}}}
     projs=projs.filter(p=>!p.dead&&p.x>-80&&p.x<W+80)}
   stepParts();stepTrails();stepCam();
-  if(MODE==='treino'){P1.meter=LIC?licMeter():100;if(LIC)stepLic();for(const f of [P1,P2]){if(['hit','fall','down','bstun','rise'].includes(f.st))f.idleT=0;else if(++f.idleT>70&&f.hp<100){f.hp=f.lag=100}}
+  if(MODE==='treino'){P1.meter=100;if(LIC)stepLic();for(const f of [P1,P2]){if(['hit','fall','down','bstun','rise'].includes(f.st))f.idleT=0;else if(++f.idleT>70&&f.hp<100){f.hp=f.lag=100}}
     if(LIC&&LIC.list[LIC.i].hp){P1.hp=P1.lag=LIC.list[LIC.i].hp;if(!P1.supQ&&!cutin){P1.fatalUsed=false;P1.fatalT=0}}}
   for(const f of [P1,P2]){const o=opp(f);if(!(o.st==='hit'||o.st==='fall'))f.combo=0}
   for(const c of calls)c.t++;calls=calls.filter(c=>c.t<70);
@@ -1708,7 +1680,7 @@ function stepFight(){
   for(const f of [P1,P2]){if(f.lag>f.hp){f.lag-=f.st==='hit'||f.st==='fall'?0:.6;if(f.lag<f.hp)f.lag=f.hp}}
   // timer
   if(phase==='fight'&&timer>0){if(++tf>=60){tf=0;timer--;if(timer===0)timeUp()}}
-  if(phase==='fight'&&(P1.hp<=0||P2.hp<=0)){const both=P1.hp<=0&&P2.hp<=0,w=P1.hp>0?P1:P2;if(!both&&mkB()&&w.wins===1&&!koSup&&!koEsm&&MODE!=='treino')startFinish(w,opp(w));else{phase='ko';pt=0;msg=both?'DUPLO K.O.!':koSup?mkB()?'K.O. FATAL!':'SUPER K.O.!':koEsm?'K.O. BRUTAL!':'K.O.!';playMusic(null);say(both?'Duplo nocaute!':'Nocaute!')}}
+  if(phase==='fight'&&(P1.hp<=0||P2.hp<=0)){const both=P1.hp<=0&&P2.hp<=0,w=P1.hp>0?P1:P2;if(!both&&w.wins===1&&!koSup&&!koEsm&&MODE!=='treino')startFinish(w,opp(w));else{phase='ko';pt=0;msg=both?'DUPLO K.O.!':koSup?'K.O. FATAL!':koEsm?'K.O. BRUTAL!':'K.O.!';playMusic(null);say(both?'Duplo nocaute!':'Nocaute!')}}
   else if(phase==='finish')stepFinish();
   if(phase==='ko'){if(pt>150&&!['fall'].includes(P1.st)&&!['fall'].includes(P2.st))endRound()}
   if(phase==='end'){if(pt>170)nextRound()}
@@ -1744,9 +1716,13 @@ let cam={z:1,x:W/2,y:H/2},camT=0,camF=null,camZ=1,trails=[],dimK=0;
 function resetCam(){cam={z:1,x:W/2,y:H/2};camT=0;camF=null;dimK=0}
 // y = H deixa o chão na tela: a aproximação corta o céu, nunca os pés
 function punch(x,y,z,t){if(z<camZ&&camT>0)return;camF={x,y};camZ=z;camT=t}
-function stepCam(){const on=camT>0&&camF;if(camT>0)camT--;
-  const z=on?camZ:1,k=on?.22:.1;cam.z+=(z-cam.z)*k;if(!on&&cam.z<1.002)cam.z=1;
-  const hw=W/2/cam.z,hh=H/2/cam.z,tx=on?camF.x:W/2,ty=on?camF.y:H/2;cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
+/* enquadramento: com os dois perto a câmera chega mais (até CAMF.z); longe ou com alguém no ar ela volta a mostrar a arena toda.
+   Só muda o desenho. Golpe forte, esmagador e nocaute continuam com a aproximação própria (punch). */
+const CAMF={z:1.13,near:190,far:560,k:.05};
+function frameCam(){if(LIC||!['fight','finish'].includes(phase))return 1;const d=Math.abs(P2.x-P1.x),v=Math.max(0,Math.min(1,(CAMF.far-d)/(CAMF.far-CAMF.near)))*Math.max(0,1-Math.max(P1.y,P2.y)/130);return 1+(CAMF.z-1)*v*v*(3-2*v)}
+function stepCam(){const on=camT>0&&camF,base=frameCam();if(camT>0)camT--;
+  const z=on?Math.max(camZ,base):base,k=on?.22:phase==='fight'||phase==='finish'?CAMF.k:.1;cam.z+=(z-cam.z)*k;if(!on&&base===1&&cam.z<1.002)cam.z=1;
+  const hw=W/2/cam.z,hh=H/2/cam.z,tx=on?camF.x:base>1?(P1.x+P2.x)/2:W/2,ty=on?camF.y:base>1||cam.z>1?H:H/2;cam.x+=(tx-cam.x)*(on?k:.1);cam.y+=(ty-cam.y)*(on?k:.1);
   cam.x=Math.max(hw,Math.min(W-hw,cam.x));cam.y=Math.max(hh,Math.min(H-hh,cam.y));
   const sup=[P1,P2].some(f=>f.supQ&&(f.st==='atk'||f.st==='srush'));dimK+=((sup?1:0)-dimK)*.15;if(!sup&&dimK<.02)dimK=0}
 const TRAIL=12;
@@ -1965,8 +1941,9 @@ function drawFight(){gxInit();
   if(kflash>0){X.fillStyle='rgba(255,255,255,'+(kflash/10)+')';X.fillRect(0,0,W,H)}
   hud();drawMeters();drawCombo();drawCalls();if(LIC)drawLic();else if(MODE==='treino')drawTrain();drawCutin();if(MODE==='historia'&&ARC&&ARC.bark&&tick-ARC.bark<210)drawBark();
   if(phase==='intro'){const a=pt<70?'ROUND '+round:'LUTEM!';const s=pt<70?1:1+Math.max(0,(80-pt))/30;if(pt>8)gradTxt(a,W/2,H/2-40,86*Math.min(1.3,s),'#fff6c2','#ff8a1f')}
-  if(phase==='finish'&&pt>14&&!finW.finOn){const hu=!finW.cpu;gradTxt('FINALIZE!',W/2,H/2-128,84*(1+Math.max(0,24-pt)/30),'#ffffff','#ff2a2a');
-    if(hu){const k=KEYN[keySet(finW===P2?1:0)];cmdTxt('↓ ↓ + '+k.x,W/2,H/2-66,24,'#ffd21f','center','#120a1c','Bungee',6)}}
+  if(phase==='finish'&&pt>14&&!finW.finOn){ // o aviso some depois de um segundo e meio, para não tapar os dois; os comandos ficam embaixo, entre as barras
+    if(pt<110){X.save();X.globalAlpha=Math.min(1,(110-pt)/20);gradTxt('FINALIZE!',W/2,H/2-138,84*(1+Math.max(0,24-pt)/30),'#ffffff','#ff2a2a');X.restore()}
+    if(!finW.cpu){const k=KEYN[keySet(finW===P2?1:0)],m=canMercy(finW);cmdTxt('FINALIZAR: ↓ ↓ + '+k.x,W/2,H-(m?52:36),22,'#ffd21f','center','#120a1c','Bungee',6);if(m)cmdTxt('MISERICÓRDIA: ↓ ↓ + '+k.g,W/2,H-22,15,'#7cf0a0','center','#120a1c','Bungee',5)}}
   if(phase==='ko'&&pt>10){gradTxt(msg,W/2,H/2-40,msg==='K.O.!'?150:msg.length>10?78:96,'#ffffff','#ff4a2e')}
   if(phase==='end'&&pt>20){gradTxt(msg,W/2,H/2-40,80,'#fff6c2','#ff9a2e')}
   if(paused){X.fillStyle='rgba(12,6,20,.8)';X.fillRect(0,0,W,H);gradTxt('PAUSA',W/2,inLadder()?92:66,inLadder()?70:64,'#fff6c2','#ff9a2e');
@@ -1988,53 +1965,39 @@ function cmdTxt(str,x,y,size,fill,align,stroke,font,lw){const parts=[...str].red
     X.beginPath();X.moveTo(-u,-u*.3);X.lineTo(u*.1,-u*.3);X.lineTo(u*.1,-u*.8);X.lineTo(u,0);X.lineTo(u*.1,u*.8);X.lineTo(u*.1,u*.3);X.lineTo(-u,u*.3);X.closePath();
     X.lineJoin='round';X.lineWidth=lw||3;X.strokeStyle=stroke;X.stroke();X.fillStyle=fill;X.fill();X.restore()}cx+=wid[i]})}
 const KEYN={kb:{},j1:{},j2:{},
-  toque:{p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESP.',x:'SUPER',g:'DEFESA'},pad:{p:'□',P:'△',k:'✕',K:'○',s:'R1',x:'L1',g:'R2'}};
+  toque:{p:'SOCO',P:'SOCO FORTE',k:'CHUTE',K:'CHUTE FORTE',s:'ESP.',x:'TURBO',g:'DEFESA'},pad:{p:'□',P:'△',k:'✕',K:'○',s:'R1',x:'L1',g:'R2'}};
 // nomes das teclas (lista de golpes, ficha da seleção e legenda embaixo do jogo) seguem o que foi trocado em CONTROLES
 function refreshKeyNames(){for(const pr of KPROF)for(const a of KACT)KEYN[pr][a]=keyLbl(KMAP[pr][a]);
   const kb=a=>'<kbd>'+KEYN.kb[a].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</kbd>',
     row=pr=>['up','left','down','right','p','P','k','K','s','x','g'].map(a=>'<kbd>'+KEYN[pr][a].replace(/</g,'&lt;')+'</kbd>').join(''),set=(id,h)=>{const el=document.getElementById(id);if(el)el.innerHTML=h};
   set('hk1',kb('left')+kb('right')+' andar &nbsp; '+kb('up')+' pular &nbsp; '+kb('down')+' agachar &nbsp; '+kb('right')+kb('right')+' arrancar &nbsp; '+kb('left')+kb('left')+' recuar');
-  set('hk2',kb('p')+' soco &nbsp; '+kb('P')+' soco forte &nbsp; '+kb('k')+' chute &nbsp; '+kb('K')+' chute forte &nbsp; '+kb('s')+' especial &nbsp; '+kb('x')+' supergolpe &nbsp; '+kb('g')+' defesa');
-  set('hk3','Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + '+KEYN.kb.s+'</b> &nbsp; Agarrão: colado, <b>→ + '+KEYN.kb.P+'</b> &nbsp; Supergolpe: barra <b>SUPER</b> cheia + '+kb('x')+' &nbsp; Turbinado: <b>meia barra</b> + '+kb('x')+' &nbsp; Gancho: <b>↓ + '+KEYN.kb.P+'</b> &nbsp; Sequências de cada lutador: na <b>pausa</b>, ← →');
+  set('hk2',kb('p')+' soco &nbsp; '+kb('P')+' soco forte &nbsp; '+kb('k')+' chute &nbsp; '+kb('K')+' chute forte &nbsp; '+kb('s')+' especial &nbsp; '+kb('x')+' turbinar &nbsp; '+kb('g')+' defesa');
+  set('hk3','Especial: <b>↓ ↘ → + soco</b> &nbsp; Especial 2: <b>↓ + '+KEYN.kb.s+'</b> &nbsp; Agarrão: <b>'+KEYN.kb.p+' + '+KEYN.kb.k+'</b> &nbsp; Turbinar: '+kb('x')+' durante o especial &nbsp; Golpe fatal: '+kb('x')+' com pouca vida &nbsp; Gancho: <b>↓ + '+KEYN.kb.P+'</b> &nbsp; Sequências de cada lutador: na <b>pausa</b>, ← →');
   set('hk4','2 jogadores: <b>J1</b> '+row('j1')+' &nbsp; <b>J2</b> '+row('j2')+' &nbsp; (Opções → CONTROLES troca as teclas)')}
 refreshKeyNames();
 function keySet(side){try{if([...(navigator.getGamepads?navigator.getGamepads():[])].some(g=>g))return 'pad'}catch(e){}
   if(matchMedia('(pointer:coarse)').matches)return 'toque';return MODE==='2p'?(side?'j2':'j1'):'kb'}
 function moveRows(id,side){const c=CH[id],k=KEYN[keySet(side)],sp=c.sp,su=SUPER[id],m=c.moves.spec;
   const kind=sp.type==='proj'?(sp.low?'PROJÉTIL RASTEIRO: DEFENDA AGACHADO':'PROJÉTIL'):'INVESTIDA QUE ATRAVESSA PROJÉTEIS';
-  if(MK[id])return [['ESPECIAL',sp.name,'↓ → + SOCO  ou  '+k.s,kind+(m.kd||sp.kd?' · DERRUBA':'')],
+  return [['ESPECIAL',sp.name,'↓ → + SOCO  ou  '+k.s,kind+(m.kd||sp.kd?' · DERRUBA':'')],
     ['ESP. 2',SP2[id].name,'↓ ← + CHUTE  ou  ↓ + '+k.s,SP2[id].desc],
     ['TURBINAR',k.x+' DURANTE O ESPECIAL','','GASTA 1 DOS 2 BLOCOS DA BARRA DE ATAQUE'],
     ['FATAL',su.name,'VIDA EM 30% OU MENOS: '+k.x,'DE GRAÇA, UMA VEZ POR LUTA'],
     ['AGARRÃO',k.p+' + '+k.k+' JUNTOS · COM → PARA A FRENTE','','NÃO SE DEFENDE, MAS PASSA POR CIMA DE QUEM SE ABAIXA'],
     ['ALTOS',k.p+' E '+k.K+' EM PÉ','','PASSAM POR CIMA DE QUEM SE ABAIXA'],
-    ['BAIXOS','↓ + '+k.k+' CUTUCA · ↓ + '+k.K+' DERRUBA','','DEFENDA COM ↓ + '+k.g+' · '+k.K+' EM QUEM DEFENDE EM PÉ: ESMAGADOR']];
-  const rows=[['ESPECIAL',sp.name,'↓ ↘ → + SOCO  ou  '+k.s,kind+(m.kd||sp.kd?' · DERRUBA':'')],
-    ['ESP. 2',SP2[id].name,'↓ ↙ ← + CHUTE  ou  ↓ + '+k.s,SP2[id].desc],
-    ['AGARRÃO','PERTO: → OU ← + '+k.P,'','NÃO SE DEFENDE · ESCAPE COM '+k.P+' NA HORA'],
-    ['SUPER',su.name,'BARRA SUPER CHEIA + '+k.x,'MEIA BARRA + '+k.x+': TURBO · ↓ + '+k.x+': TURBO DO ESP. 2'],
-    ['GOLPES','SOCO '+k.p+' · FORTE '+k.P+' · CHUTE '+k.k+' · FORTE '+k.K,'','ACERTOU? EMENDE NO ESPECIAL OU NO SUPER'],
-    ['MOVER','→ → ARRANCA · ← ← RECUA','',''],
-    ['DEFESA','SEGURE ← OU '+k.g+' · COM ↓ CONTRA RASTEIRA','','RASTEIRA DERRUBA · PULO COM GOLPE: DEFENDA EM PÉ']];
-  return rows}
+    ['BAIXOS','↓ + '+k.k+' CUTUCA · ↓ + '+k.K+' DERRUBA','','DEFENDA COM ↓ + '+k.g+' · '+k.K+' EM QUEM DEFENDE EM PÉ: ESMAGADOR']]}
 let listPg=0;const LISTN=['GOLPES','SEQUÊNCIAS','DEFESA E PULO'];
 function seqRows(id,side){const k=KEYN[keySet(side)],fl=q=>[q.st.some(s=>s.fl.includes('L'))&&'LANÇA NO AR: CONTINUE BATENDO',q.st.some(s=>s.fl.includes('l'))&&'TEM GOLPE BAIXO',q.st.some(s=>s.fl.includes('o'))&&'O FIM SÓ SE DEFENDE EM PÉ',q.st.some(s=>s.fl.includes('D'))&&'DERRUBA'].filter(Boolean).join(' · ')||'EMENDE NO ESPECIAL';
   return [...CH[id].seq.map((q,i)=>['SEQ. '+(i+1),q.name,(q.pre==='f'?'→ + ':q.pre==='b'?'← + ':'')+[...q.keys].map(c=>k[c]).join(', '),fl(q)]),
-    ['GANCHO','LANÇA O ADVERSÁRIO','↓ + '+k.P,MK[id]?'EM PUNIÇÃO, GANCHO E FIM DE SEQUÊNCIA: ESMAGADOR':'EM CONTRA-ATAQUE OU PUNIÇÃO: GOLPE ESMAGADOR']]}
-function defRows(id,side){const k=KEYN[keySet(side)];if(MK[id])return [
+    ['GANCHO','LANÇA O ADVERSÁRIO','↓ + '+k.P,'EM PUNIÇÃO, GANCHO E FIM DE SEQUÊNCIA: ESMAGADOR']]}
+function defRows(id,side){const k=KEYN[keySet(side)];return [
     ['DEFESA','SEGURE '+k.g+' · ANDAR PARA TRÁS NÃO DEFENDE','','COM ↓ CONTRA GOLPE BAIXO · EM PÉ CONTRA GOLPE DE CIMA'],
     ['PERFEITA','DEFENDA NA HORA DO GOLPE','','SEM DESGASTE, E ABRE O CONTRA-GOLPE'],
-    ['CONTRA','PERFEITA OU LEVANTANDO: ↑ + '+k.P,'','GASTA 1 BLOCO DE ATAQUE E 1 DE DEFESA'],
+    ['CONTRA','PERFEITA OU LEVANTANDO: ↑ + '+k.P,'','OU ↑ + '+k.K+', QUE AVANÇA · GASTA 1 BLOCO DE CADA BARRA'],
     ['SOLTAR','PARA A FRENTE: '+k.P+' OU '+k.K+' · PARA TRÁS: '+k.p+' OU '+k.k,'','DO AGARRÃO. SÓ VALE O PRIMEIRO BOTÃO'],
     ['ROLAR','CAÍDO: → → OU ← ←','','1 BLOCO · SEGURE ↓ PARA LEVANTAR DEPOIS'],
     ['ESCAPE','APANHANDO NO AR: ↓ + '+k.g,'','GASTA OS 2 BLOCOS DE DEFESA'],
-    ['FIM','NO "FINALIZE!": ↓ ↓ + '+k.x,'','ROUND QUE DECIDE A LUTA']];return [
-    ['PERFEITA','DEFENDA NA HORA DO GOLPE','','SEM DESGASTE, E ABRE O CONTRA-GOLPE'],
-    ['CONTRA','DEPOIS DA PERFEITA OU AO LEVANTAR','↑ + '+k.P,'GASTA 1 BLOCO DE DEFESA'],
-    ['ROLAR','CAÍDO: → → OU ← ←','','1 BLOCO · SEGURE ↓ PARA LEVANTAR DEPOIS'],
-    ['ESCAPE','APANHANDO NO AR: ↓ + '+k.g,'','GASTA OS 2 BLOCOS DE DEFESA'],
-    ['PULO','CURTO: ↑ JUNTO COM O GOLPE','','RÁPIDO, E SÓ SE DEFENDE EM PÉ'],
-    ['FATAL','COM POUCA VIDA: '+k.x,'','SUPERGOLPE DE GRAÇA, UMA VEZ POR LUTA']]}
+    ['FIM','NO "FINALIZE!": ↓ ↓ + '+k.x,'','NO 3º ROUND, ↓ ↓ + '+k.g+' DÁ MISERICÓRDIA']]}
 const listRows=(id,side)=>[moveRows,seqRows,defRows][listPg](id,side);
 function moveList(f,side,x,y){const c=f.c,w=W/2-44,h=H-y-12;
   X.fillStyle='rgba(14,15,38,.92)';X.fillRect(x,y,w,h);X.strokeStyle=c.col;X.lineWidth=3;X.strokeRect(x,y,w,h);
@@ -2230,7 +2193,7 @@ function drawTrain(){const bx=W/2-250,by=118,bh=trainAdv?80:58;X.fillStyle='rgba
   if(trainAdv){const v=trainAdv.v,t=trainAdv.kd?'ÚLTIMO GOLPE: DERRUBOU':'VANTAGEM '+(trainAdv.blk?'NA DEFESA':'NO ACERTO')+': '+(v>0?'+':'')+v+(v<0?' (PODE SER PUNIDO)':'');
     txt(t,W/2,by+64,11,trainAdv.kd?'#f6e7c6':v>=0?'#2fd1bd':'#ff6a5a','center','#120a1c','Press Start 2P',3)}
   txt('BONECO: '+['PARADO','DEFENDE','LUTA'][dummy]+' [T]   CAIXAS: '+(showBoxes?'SIM':'NÃO')+' [V]',W/2,by+18,11,'#f6e7c6','center','#120a1c','Press Start 2P',3);
-  txt(trainStat?'ÚLTIMO COMBO: '+trainStat.n+(trainStat.n>1?' GOLPES':' GOLPE')+' • '+trainStat.dmg+' DE DANO':'BATA NO BONECO • SUPER SEMPRE CHEIO',W/2,by+42,11,'#ffd21f','center','#120a1c','Press Start 2P',3)}
+  txt(trainStat?'ÚLTIMO COMBO: '+trainStat.n+(trainStat.n>1?' GOLPES':' GOLPE')+' • '+trainStat.dmg+' DE DANO':'BATA NO BONECO • BARRA SEMPRE CHEIA',W/2,by+42,11,'#ffd21f','center','#120a1c','Press Start 2P',3)}
 const MROW0=180,MROWH=48;
 function drawMode(){X.fillStyle='rgba(12,6,20,.82)';X.fillRect(0,0,W,H);
   X.fillStyle='#1d1030';oct(W/2-320,80,640,490,24);X.fill();X.strokeStyle='#ffd21f';X.lineWidth=4;oct(W/2-320,80,640,490,24);X.stroke();
@@ -2426,7 +2389,7 @@ let last=0,acc=0,manual=false;
 function loop(ts){if(!last)last=ts;watchSpeed(ts-last);acc+=Math.min(100,ts-last);last=ts;
   while(acc>=1000/60){if(!manual)update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 /* test hook, only with ?teste in the address (testes/combate.test.mjs drives the simulation step by step) */
-if(/teste/.test(location.search)){window.PB={need3d,use3d,poseName,TEM3D,licList,licDone,licGo,LEAN,LEANK,leanNow,pauseOpts,resultOpts,rowAt,get LIC(){return LIC},set learn(v){learn=v},set pauseSel(v){pauseSel=v},get pauseSel(){return pauseSel},get modeSel(){return modeSel},SEQ,JUG,DEF,OFF,FIN,MK,licFoe,get finW(){return finW},FATAL,ESM,HOP,ROLL,canFatal,seqRows,defRows,get slow(){return slow},set listPg(v){listPg=v},get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
+if(/teste/.test(location.search)){window.PB={need3d,use3d,poseName,TEM3D,licList,licDone,licGo,LEAN,LEANK,leanNow,pauseOpts,resultOpts,rowAt,get LIC(){return LIC},set learn(v){learn=v},set pauseSel(v){pauseSel=v},get pauseSel(){return pauseSel},get modeSel(){return modeSel},SEQ,JUG,DEF,OFF,FIN,licFoe,get finW(){return finW},MERCY,FATAL,ESM,HOP,ROLL,canFatal,seqRows,defRows,get slow(){return slow},set listPg(v){listPg=v},get RS(){return RS},set RS(v){rsMax=2;rsFix=v;fitRS()},EX,SRUSH,SUPER,ELEM,FINAL,get vfx(){return vfx},DASH,CTR,get calls(){return calls},get cutinOn(){return !!cutin},watchSpeed,PHYS,MASS,silBuf,litBuf,draw,BUFMAX,bufCount:()=>BUFS.size,hasSheet:id=>!!A[id],get trails(){return trails},get cam(){return cam},get GX(){return LUZ},get GXQ(){return GXQ},set GXQ(v){GXQ=v},sheet:id=>A[id],addSpark,puff,get FXQ(){return FXQ},set FXQ(v){FXQ=v},CH,CMD,STYLE,DIF,get META(){return META},
   get P1(){return P1},get P2(){return P2},get phase(){return phase},set phase(v){phase=v},get tick(){return tick},
   set tick(v){tick=v},get loaded(){return Object.keys(A)},get projs(){return projs},get scene(){return scene},get selCur(){return selCur},get SELVIEW(){return SELVIEW},get SCVIEW(){return SCVIEW},get locked(){return locked},get hitstop(){return hitstop},set hitstop(v){hitstop=v},get msg(){return msg},
   get MODE(){return MODE},get ARC(){return ARC},QUOTES,ENDINGS,curDif,startArcade,STORY,ABERTURA,CHAL,CAMPF,STORY_N,startStory,storyCamp,storyPre,loadStory,storyDone,get TALK(){return TALK},set modeSel(v){modeSel=v},get quote(){return quote},set scene(v){scene=v},get P1ID(){return P1ID},get P2ID(){return P2ID},get AIR_G(){return AIR_G},set AIR_G(v){AIR_G=v},get PROJ_HB(){return PROJ_HB},set LOWCAP(v){LOWCAP=v},moveRows,get PAUSEVIEW(){return PAUSEVIEW},SP2,GRAB,canGrab,get paused(){return paused},set paused(v){paused=v},get arena(){return arena},set arena(v){arena=v},ARENAS,pickArena,get S(){return S},get round(){return round},set showBoxes(v){showBoxes=v},set dummy(v){dummy=v},get winner(){return winner},get trainAdv(){return trainAdv},

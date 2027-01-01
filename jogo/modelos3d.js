@@ -29,10 +29,10 @@ float vn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h
 void main(){vec3 n=normalize(vN),c;float ro=.5,me=0.,pele=0.,ao=vX.w;int m=int(vX.x+.5);
   if(uPano>.5){ // capa e faixa: por fora, forro por dentro e vivo dourado na borda
     bool dentro=n.z*(gl_FrontFacing?1.:-1.)<0.;n=faceforward(n,vec3(0,0,-1),n);c=(vC.a>.5)?vC.rgb:uForro;
-    float e=min(min(vUV.x,1.-vUV.x)*uNu,(1.-vUV.y)*vX.z*40.);float b=uTemBorda*smoothstep(.62,.5,e);
-    float fio=(vn(vUV.x*900.)+vn(vUV.y*700.))*.5;c*=.86+.28*fio;ro=.72;c=mix(c,uBorda*(.8+.4*fio),b);ro=mix(ro,.32,b);me=b;ao=1.;}
+    float e=min(min(vUV.x,1.-vUV.x)*uNu*.84*(1.+1.3*vUV.y),(1.-vUV.y)*vX.z*40.);float b=uTemBorda*smoothstep(.72,.60,e);
+    float fio=(vn(vUV.x*900.)+vn(vUV.y*700.))*.5;c*=.86+.28*fio;ro=.72;c=mix(c,uBorda*(.8+.4*fio),b);ro=mix(ro,.45,b);me=b*.45;ao=1.;}
   else if(m==0){vec4 t=texture(uCor,vUV);c=t.rgb;c*=c;vec3 q=texture(uRel,vUV).rgb*2.-1.;n=normalize(mat3(r0,r1,r2)*q);vec3 x=texture(uMat,vUV).rgb;ao=x.r;ro=x.g;me=smoothstep(.72,.9,x.b);pele=me>.1?0.:smoothstep(.25,.45,x.b);c=sqrt(c);}
-  else if(m==1){float u=vX.z*9.,f=vn(u*3.+vC.r*40.)*.6+vn(u*9.+vC.g*60.)*.4;c=vC.rgb*(.62+.75*f);n=normalize(n+vec3(f-.5,0.,0.)*.55);ro=.40+.16*f;ao*=.7+.3*f;}
+  else if(m==1){float u=vX.z*9.,f=vn(u*3.+vC.r*40.)*.6+vn(u*9.+vC.g*60.)*.4;c=vC.rgb*(.74+.5*f);n=normalize(n+vec3(f-.5,0.,0.)*.55);ro=.40+.16*f;ao*=.7+.3*f;}
   else if(m==2){c=vC.rgb;ro=.74;}
   else if(m==3){c=vC.rgb;ro=.24;me=1.;}
   else if(m==4){c=vC.rgb;ro=.42;}
@@ -111,7 +111,7 @@ function create(gl,tools){
   const CAPS=[['quadril','col2',.150],['col2','peito',.140],['bracoL','bracoR',.082],['bracoL','anteL',.062],['bracoR','anteR',.062],['anteL','maoL',.05],['anteR','maoR',.05],['coxaL','pernaL',.100],['coxaR','pernaR',.100],['pernaL','peL',.068],['pernaR','peR',.068],['coxaL','coxaR',.125],['pescoco','cabeca',.075]];
   function passoPano(M,e,q,dx,dy){const d=q.d,p=q.p,o=q.o,nu=d.nu,nv=d.nv,g=-.00235,t=e.tick;pinos(M,e,q);
     // o lutador anda: para o pano, é como um vento ao contrário
-    for(let k=nu;k<q.n;k++){const a=k*3,vx=(p[a]-o[a])*.965-dx*.07,vy=(p[a+1]-o[a+1])*.965-dy*.07,vz=(p[a+2]-o[a+2])*.965,w=.00030*Math.sin(t*.045+p[a+1]*3.+p[a+2]*5.)-.00080;o[a]=p[a];o[a+1]=p[a+1];o[a+2]=p[a+2];p[a]+=Math.max(-.06,Math.min(.06,vx))+w;p[a+1]+=Math.max(-.06,Math.min(.06,vy))+g;p[a+2]+=Math.max(-.06,Math.min(.06,vz))-.00006}
+    for(let k=nu;k<q.n;k++){const a=k*3,vx=(p[a]-o[a])*.965-dx*.07,vy=(p[a+1]-o[a+1])*.965-dy*.07,vz=(p[a+2]-o[a+2])*.965,ic=(k%nu)*3,inf=d.infla?.00085*Math.min(1,(k/nu)/6):0,w=.00030*Math.sin(t*.045+p[a+1]*3.+p[a+2]*5.)-.00080;o[a]=p[a];o[a+1]=p[a+1];o[a+2]=p[a+2];p[a]+=Math.max(-.06,Math.min(.06,vx))+w+q.dir[ic]*inf;p[a+1]+=Math.max(-.06,Math.min(.06,vy))+g;p[a+2]+=Math.max(-.06,Math.min(.06,vz))-.00006+q.dir[ic+2]*inf}
     const caps=CAPS.map(([a,b,r])=>{const i=M.I[a]*3,j=M.I[b]*3,X=e.X;return [X[i],X[i+1],X[i+2],X[j]-X[i],X[j+1]-X[i+1],X[j+2]-X[i+2],r]});
     const liga=(a,b,c,fa)=>{a*=3;b*=3;const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2],l=Math.hypot(x,y,z)||1e-6;let f=(l-c)/l*.5*fa;if(a<nu*3){f*=2;p[b]-=x*f;p[b+1]-=y*f;p[b+2]-=z*f}else{p[a]+=x*f;p[a+1]+=y*f;p[a+2]+=z*f;p[b]-=x*f;p[b+1]-=y*f;p[b+2]-=z*f}};
     if(!q.lu){q.lu=[];for(let i=0;i<nu-1;i++){const A=d.pinos[i],B=d.pinos[i+1];q.lu.push(Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]))}}

@@ -45,7 +45,7 @@ def pintar(nome, c, N, AO):
     face = (cab > .6) & (y < -.05)
     # ---------- pele ----------
     u = nome == 'umbra'
-    pele = cor('#e9c3b4') if u else cor('#b9784c')
+    pele = cor('#dcb5a8') if u else cor('#c4855a')
     C = np.tile(pele, (len(p), 1)); v = fbm(p, 60) - .5; C = C * (1 + .10 * v[:, None]); C *= 1 + (fbm(p, 420, 1)[:, None] - .5) * .10
     C = mix(C, C * ([1.06, .86, .82] if u else [1.05, .84, .78]), .7 * sm(.52, .7, fbm(p, 24, 2)))
     H = (fbm(p, 900, 1) - .5) * .00022 + (fbm(p, 260, 2) - .5) * .0003                       # poros
@@ -63,46 +63,61 @@ def pintar(nome, c, N, AO):
     def costura(d, w=.0011, f=.0012):
         nonlocal C, H
         g = np.exp(-(d / w) ** 2); C = C * (1 - .45 * g)[:, None]; H = H - f * g + .0006 * np.exp(-((abs(d) - .0035) / .0018) ** 2)
+    def sulco(d, w=.004, f=.0016, e=.30):                         # vinco macio de músculo ou de painel
+        nonlocal C, H
+        g = np.exp(-(d / w) ** 2); C = C * (1 - e * g)[:, None]; H = H - f * g
+    def membro(a, b):                                             # posição no membro: altura 0..1 e ângulo (0 = frente, + = lado de fora)
+        q = J[I[b + 'L']] - J[I[a + 'L']]; L_ = np.linalg.norm(q); q = q / L_; v = pm - J[I[a + 'L']]; t = v @ q; v = v - t[:, None] * q; return t / L_, np.arctan2(v[:, 0], -v[:, 1]), np.linalg.norm(v, axis=1)
     rugas = lambda e, k=1: (fbm(p * [1, 1, 2.2], e, 1) - .5) * .0035 * k
     ouro = cor('#d9a441') if u else cor('#d98f3a')
     alto_cabelo = sm(0, .006, hairline(c, p))
     if u:
-        couro = cor('#3a2531'); couro = np.tile(couro, (len(p), 1)) * (1 + .35 * (fbm(p, 30) - .5))[:, None]
+        couro = cor('#2e2129'); couro = np.tile(couro, (len(p), 1)) * (1 + .35 * (fbm(p, 30) - .5))[:, None]
         poly = .0004 * np.sin(x * 900) * 0
         # maiô de couro
         d_top = np.minimum(.745 - z, .142 - ax + np.clip(.63 - z, 0, 1) * 1.1); d_bx = z - (.045 + .58 * ax); d = np.minimum(d_top, d_bx); d = np.where(br > .35, -.02, d); d = np.where(cab > .5, -.02, d)
         veste(d, couro, .44, None, dobra=rugas(16) * .8)
         e = (d > 0); bd = np.exp(-((d - .005) / .003) ** 2) * (d > 0); H += bd * .001
         for s0 in (.088 + .05 * np.clip(z - .45, -1, 1),): costura(np.where(e, ax - s0, 1.))
+        Ro = np.maximum(Ro, .72 * e * np.exp(-((ax / .07) ** 2 + ((z - .13) / .10) ** 2)))
         # painel de couro violeta na frente
         pn = (1 - np.abs(z - .40) / .175) * .062 - ax; pn = np.where((y < -.04) & e, pn * .9, -.02); veste(pn, cor('#6d2f5f') * (1 + .3 * (fbm(p, 50) - .5))[:, None], .42, ouro, .0055, esp=.001)
         ml = np.minimum(abs(((x + z) / .026) % 1 - .5), abs(((x - z) / .026) % 1 - .5)) * .026; costura(np.where(pn > .008, ml, 1.), .0009, .0011)
         # faixa da cintura
-        fx = .021 - abs(z - (.262 + .03 * sm(-.05, .05, -y) * 0)); veste(np.where(br > .3, -.02, fx), cor('#7a2f5a') * (1 + .25 * (fbm(p * [1, 1, 7], 26) - .5))[:, None], .72, None, esp=.006, dobra=(fbm(p * [.4, .4, 9], 24) - .5) * .006)
+        fx = .034 - abs(z - (.262 + .03 * sm(-.05, .05, -y) * 0)); veste(np.where(br > .3, -.02, fx), cor('#93406e') * (1 + .25 * (fbm(p * [1, 1, 7], 26) - .5))[:, None], .72, None, esp=.006, dobra=(fbm(p * [.4, .4, 9], 24) - .5) * .006)
         # luvas e botas
         gl = np.where(fora > .5, .2, np.where(br > .3, s_br - .125, -.02)); veste(gl, couro, .40, ouro, .012, dobra=rugas(26, .9) * (1 + 1.2 * np.exp(-((s_br - La) / .05) ** 2)))
         bt = np.where((z < .05) & (br < .3), -.055 + .05 * (-y - .05) - z, -.02); dob = rugas(18, 1.0) * (1 + 1.5 * np.exp(-((z + .29) / .05) ** 2) + 1.8 * np.exp(-((z + .70) / .06) ** 2)); veste(bt, couro, .38, ouro, .014, dobra=dob)
         costura(np.where((bt > .02) & (y > -.01) & (pe < .5), x - lado * np.interp(z, [-.75, -.29, .0], [.192, .152, .125]), 1.))
         for zz in (-.40, -.52): costura(np.where(bt > .02, z - zz - .02 * (y + .05) * 8, 1.))
     else:
-        verm = cor('#8a1022'); verm2 = cor('#5f0a1a'); teal = cor('#1d4a50')
+        verm = cor('#7d0e1f'); verm2 = cor('#6c0c1c'); teal = cor('#1f4c58')
         tec = (np.sin(p[:, 0] * 2600) * np.sin(p[:, 2] * 2600)) * .00012
-        d_top = np.minimum(np.minimum(.90 - z, .150 - ax + np.clip(.66 - z, 0, 1) * 1.1 - .62 * np.clip(z - .70, 0, 1) * 1.0), .2); d_lo = z + .075 + .035 * sm(0, .1, -y - .05) * (1 - 2 * abs(ax - .13) / .2)
+        d_top = np.minimum(np.minimum(.90 - z, .150 - ax + np.clip(.66 - z, 0, 1) * 1.1 - .62 * np.clip(z - .70, 0, 1) * 1.0), .2); d_lo = z + .060 + .105 * np.clip(1 - abs(ax - .135) / .095, 0, 1) * sm(-.02, .03, -y)
         d = np.minimum(d_top, d_lo); d = np.where((br > .35) & (z < .9), -.02, d); d = np.where(W[:, I['cabeca']] > .6, -.02, d)
-        listra = sm(.5, .62, np.sin((z * 1.0 + abs(ax - .11) * 1.9) * 62 + 2.5 * (fbm(p, 9) - .5)) * .5 + .5) * sm(.16, .05, z) * .8
+        listra = sm(.5, .62, np.sin((z * 1.0 + abs(ax - .11) * 1.9) * 62 + 2.5 * (fbm(p, 9) - .5)) * .5 + .5) * 0
         abd = np.exp(-(ax / .004) ** 2) * (y < -.05) * sm(.24, .3, z) * sm(.60, .54, z)
-        base = np.tile(verm, (len(p), 1)) * (1 + .18 * (fbm(p, 40) - .5))[:, None]; base = mix(base, np.tile(verm2, (len(p), 1)), listra); veste(d, base, .62, ouro, .012, dobra=tec + rugas(14, .55) - .0014 * abd)
+        base = np.tile(verm, (len(p), 1)) * (1 + .18 * (fbm(p, 40) - .5))[:, None]; base = mix(base, np.tile(verm2, (len(p), 1)), listra); veste(d, base, .62, ouro, .017, dobra=tec + rugas(14, .55) - .0014 * abd)
         w = np.interp(z, [.16, .22, .30, .40, .5, .6, .70, .78, .86], [.40, .22, .115, .078, .098, .125, .090, .075, .09]); lat = np.where(d > .012, np.minimum(ax - w, d - .012), -.02); lat = np.where(z > .79, -.02, lat)
         veste(lat, np.tile(teal, (len(p), 1)) * (1 + .22 * (fbm(p, 40, 1) - .5))[:, None], .42, ouro, .0085, esp=.0012, dobra=tec + rugas(18, .5))
+        # músculos marcados na roupa: abdome, peitoral e coxas
+        ok = (d > .02) & (y < -.03) & (br < .3); dz_ = z - .012 * np.cos(ax * 60)
+        sulco(np.where(ok & (z > .26) & (z < .60), ax, 1.), .0045, .0020, .28)
+        for zz in (.345, .415, .485): sulco(np.where(ok & (ax < .060), dz_ - zz, 1.), .0045, .0018, .22)
+        sulco(np.where(ok & (z > .24) & (z < .56), ax - (.064 + .10 * (z - .42) ** 2 * 6), 1.), .0055, .0020, .25)
+        tc, ac, rc_ = membro('coxa', 'perna'); cx = (z < .12) & (pe < .1) & (d > 0)
+        for a0, a1, t0, t1 in ((-.55, -.05, .12, .62), (.95, .35, .05, .62), (.35, .15, .30, .75)): sulco(np.where(cx & (tc > t0) & (tc < t1), (ac - np.interp(tc, [t0, t1], [a0, a1])) * rc_, 1.), .006, .0026, .28)
         gola = np.where((cab > .15) & (d > 0), z - .872, -.02)
         # botas altas
-        bt = np.where((z < 0) & (br < .3), -.078 - .035 * sm(0, .1, -y - .05) * (1 - 2 * abs(ax - .13) / .2) - z, -.02)
+        bt = np.where((z < 0) & (br < .3), -.063 - .105 * np.clip(1 - abs(ax - .135) / .095, 0, 1) * sm(-.02, .03, -y) - z, -.02)
         cb = np.tile(cor('#1f5257'), (len(p), 1)) * (1 + .25 * (fbm(p, 36, 1) - .5))[:, None]; veste(bt, cb, .48, None, dobra=rugas(17, .8) + tec)
-        for zz, k in ((-.215, 1), (-.36, -1)): costura(np.where(bt > .015, z - zz - .05 * k * np.clip(1 - abs(ax - .153) / .07, 0, 1) * (y < 0), 1.))
-        for k in (-1, 1): costura(np.where((bt > .01) & (pe < .3), ax - np.interp(z, [-.72, -.50, -.29, -.08], [.195, .172, .153, .13]) - k * np.interp(z, [-.72, -.5, -.36, -.215, -.08], [.03, .045, .034, .05, .065]), 1.))
-        jo = np.where(y < -.01, .047 - np.hypot((ax - .152) * 1.05, (z + .29) * .8), -.02); veste(np.where(bt > 0, jo, -.02), cb * .8, .3, cor('#d98f3a') * .0 + cor('#123338'), .005, esp=.004)
+        tp, ap, rp_ = membro('perna', 'pe'); bo = (bt > .006) & (pe < .6); L2 = lambda m, d_: sulco(np.where(bo & m, d_, 1.), .0028, .0022, .62)
+        jo = np.where(y < .02, .058 - np.hypot((ax - .152) * 1.0, (z + .30) * .78), -.02); veste(np.where(bt > 0, jo, -.02), cb * 1.08, .42, None, esp=.007); L2(jo < .004, jo)
+        an_ = abs(ap); L2(tp > .02, (tp - (.16 + .10 * np.cos(ap))) * .42)                                     # volta de baixo da joelheira
+        for s0 in (-1, 1): L2((tp > .22) & (tp < .82), (ap * s0 - np.interp(tp, [.22, .48, .82], [.55, 1.15, .62])) * rp_)   # canela
+        L2(tp > .3, (tp - (.56 - .09 * np.cos(ap * 2))) * .42 + (an_ < 1.0) * .1); L2(tp > .5, (tp - (.86 + .03 * np.cos(ap))) * .42); L2(tp > .5, (tp - (.91 + .03 * np.cos(ap))) * .42)
         # luvas pretas
-        gl = np.where(br > .5, s_mao + .012, -.02); veste(gl, np.tile(cor('#26232b'), (len(p), 1)) * (1 + .3 * (fbm(p, 60) - .5))[:, None], .5, None, dobra=rugas(30, .8))
+        gl = np.where(br > .5, s_mao + .012, -.02); veste(gl, np.tile(cor('#3a393f'), (len(p), 1)) * (1 + .3 * (fbm(p, 60) - .5))[:, None], .5, None, dobra=rugas(30, .8))
     # ---------- solado pintado ----------
     solo = pe * sm(.012, .004, z - c['V'][:, 2].min()); C = mix(C, np.tile(cor('#181216') if u else cor('#2a1a14'), (len(p), 1)), solo)
     # ---------- rosto ----------

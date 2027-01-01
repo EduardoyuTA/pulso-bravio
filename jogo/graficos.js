@@ -105,12 +105,13 @@ void main(){vec2 t=(vec2(w.x-uLean*max(0.,uPos.y-w.y)*min(1.2,max(0.,uPos.y-w.y)
       float nl=dot(n,L);vec3 dif=vec3(smoothstep(-.02,1.,nl)*som);
       // pele: a luz entra e sai avermelhada na passagem para a sombra
       dif=mix(dif,vec3(smoothstep(-.38,1.,nl),smoothstep(-.16,1.,nl),smoothstep(-.08,1.,nl))*mix(vec3(.30,.10,.06),vec3(1),som),skin);
-      vec3 ceu=mix(vec3(1),env(eN,5.)*1.15,.45)*(.62+.38*eN.y)*mix(.35,1.,ao)*pe;
+      vec3 ceu=mix(vec3(1),env(eN,5.)*1.15,.26)*(.62+.38*eN.y)*mix(.35,1.,ao)*pe;
       vec3 f0=mix(vec3(mix(.045,.032,skin)),alb*1.25,metal),hv=normalize(L+V);float a2=rough*rough;a2*=a2;float nh=max(dot(n,hv),0.),dn=nh*nh*(a2-1.)+1.,ggx=min(a2/(3.1416*dn*dn),22.);
       float nv=max(n.z,.05),vis=.25/mix(nv*max(nl,0.),1.,rough*.6+.1);vec3 fk=f0+(1.-f0)*pow(1.-max(dot(hv,V),0.),5.),fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,4.);
-      vec3 lin=alb*(1.-metal)*(ceu*.42+uKey*dif*1.2)+uKey*min(ggx*vis,.9)*fk*max(nl,0.)*som*1.4;
-      vec3 rf=env(reflect(-V,n)*vec3(1,-1,1),rough*6.);lin+=rf*rf*fe*mix(.3,1.,ao)*mix(.75,.12,rough)*mix(.8,1.5,metal);
+      vec3 lin=alb*(1.-metal)*(ceu*.37+uKey*dif*1.3)+uKey*min(ggx*vis,.9)*fk*max(nl,0.)*som*1.4;
+      vec3 rf=env(reflect(-V,n)*vec3(1,-1,1),rough*6.);lin+=rf*rf*fe*mix(.3,1.,ao)*mix(.6,.08,rough)*mix(.7,1.5,metal);
       float borda=pow(1.-nv,3.)*smoothstep(-.3,.7,n.x*sign(uSun.x-uPos.x)-n.y*.35);lin+=uRim*borda*.28*mix(.5,1.,ao)*(1.-.6*os);
+      lin*=1.12/(1.+.42*max(lin.r,max(lin.g,lin.b))); // claros não estouram
       col=sqrt(max(lin,vec3(0)));
     }else{
     vec3 amb=mix(vec3(1),env(eN,5.),.3);

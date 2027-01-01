@@ -11,7 +11,7 @@ CORPOS = {
              'chin-jaw-drop-incr': -.2, 'chin-width-incr': -.3, 'l-cheek-bones-incr': .5, 'r-cheek-bones-incr': .5, 'nose-scale-horiz-incr': -.35,
              'nose-point-up': .25, 'mouth-upperlip-volume-incr': .5, 'mouth-lowerlip-volume-incr': .5, 'l-eye-scale-incr': .35, 'r-eye-scale-incr': .35,
              'l-eye-corner2-up': .35, 'r-eye-corner2-up': .35, 'eyebrows-angle-up': .4, 'measure-neck-circ-incr': -.25, 'breast-point-incr': -1., 'breast-volume-vert-up': .3},
-        face={'mouthSmileLeft': .35, 'mouthSmileRight': .15, 'browDownLeft': .55, 'browDownRight': .55, 'eyeSquintLeft': .25, 'eyeSquintRight': .25}),
+        face={'mouthSmileLeft': .35, 'mouthSmileRight': .15, 'browDownLeft': .85, 'browDownRight': .85, 'eyeSquintLeft': .25, 'eyeSquintRight': .25}),
     'elastica': dict(
         fen=dict(gender=.9, age=.71, muscle=1., weight=.6, height=.66, proportions=.75),
         loc={'measure-waist-circ-incr': -.35, 'measure-hips-circ-incr': .9, 'measure-thigh-circ-incr': 1., 'torso-vshape-incr': .5, 'measure-calf-circ-incr': .6,
@@ -20,7 +20,7 @@ CORPOS = {
              'l-lowerleg-muscle-incr': .7, 'r-lowerleg-muscle-incr': .7, 'measure-upperarm-circ-incr': .35, 'nose-scale-horiz-incr': .1, 'mouth-lowerlip-volume-incr': .4,
              'mouth-upperlip-volume-incr': .35, 'l-eye-scale-incr': .3, 'r-eye-scale-incr': .3, 'chin-width-incr': -.15, 'l-cheek-bones-incr': .4, 'r-cheek-bones-incr': .4,
              'l-foot-scale-incr': .25, 'r-foot-scale-incr': .25, 'torso-muscle-pectoral-incr': .3, 'torso-muscle-dorsi-incr': .6, 'breast-point-incr': -1., 'breast-volume-vert-up': .3},
-        face={'mouthSmileLeft': .3, 'mouthSmileRight': .3, 'browDownLeft': .45, 'browDownRight': .45}),
+        face={'mouthSmileLeft': .3, 'mouthSmileRight': .3, 'browDownLeft': .75, 'browDownRight': .75}),
 }
 # osso reduzido: (nome, pai, osso do anny que dá a posição, ossos do anny cujos pesos entram nele)
 def ossos():
